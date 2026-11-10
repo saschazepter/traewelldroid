@@ -1,6 +1,7 @@
 package de.hbch.traewelling.ui.manualTrip
 
 import android.annotation.SuppressLint
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -109,6 +110,10 @@ fun ManualTripCreation(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     var selectedTab by remember { mutableIntStateOf(0) }
+
+    BackHandler(enabled = selectedTab == 1) {
+        selectedTab = 0
+    }
 
     var columnModifier = modifier
     if (selectedTab == 0)
