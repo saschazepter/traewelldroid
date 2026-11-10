@@ -226,6 +226,9 @@ fun StatusDetail(
                                     .setShowTitle(false)
                                     .build()
 
+                                // Extract the train type, if available (e.g., RE, ICE)
+                                val trainType = dStatus.journey.line.takeWhile { it.isLetter() }
+
                                 val isoDate =
                                     DateTimeFormatter.ISO_INSTANT.format(dStatus.journey.origin.departurePlanned)
 
@@ -233,7 +236,7 @@ fun StatusDetail(
                                     .scheme("https")
                                     .authority("bahn.expert")
                                     .appendPath("details")
-                                    .appendPath(journeyNumber)
+                                    .appendPath(trainType + journeyNumber)
                                     .appendPath(isoDate)
                                     .build()
 
