@@ -716,8 +716,10 @@ fun ManualTripCreation(
 
                     map.animateCameraToBounds(
                         boundingBox = bbox,
-                        fitPadding = org.maplibre.compose.util.DpPadding(72.dp, 72.dp, 72.dp, 72.dp),
-                        animation = org.maplibre.compose.camera.CameraAnimation.Ease(100.milliseconds)
+                        fit = org.maplibre.compose.camera.CameraFit(
+                            fitPadding = org.maplibre.compose.util.DpPadding(72.dp, 72.dp, 72.dp, 72.dp)
+                        ),
+                        animation = org.maplibre.compose.camera.CameraAnimation.Ease { duration = 100.milliseconds }
                     )
                 }
             }

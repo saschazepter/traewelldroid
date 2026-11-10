@@ -16,14 +16,15 @@ import kotlinx.coroutines.launch
 import kotlinx.io.files.Path
 import okhttp3.OkHttpClient
 import org.maplibre.compose.map.DefaultMapRuntime
-import org.maplibre.compose.map.MapRuntimeOptions
 import org.maplibre.compose.resource.MapRequestInterceptor
+import org.maplibre.compose.util.ExperimentalMaplibreComposeApi
 
 class TraewelldroidApplication : Application(), ImageLoaderFactory {
 
     lateinit var traewellingApi: TraewellingApi
         private set
 
+    @OptIn(ExperimentalMaplibreComposeApi::class)
     override fun onCreate() {
         super.onCreate()
         DynamicColors.applyToActivitiesIfAvailable(this)
@@ -32,14 +33,12 @@ class TraewelldroidApplication : Application(), ImageLoaderFactory {
 
         Logger.getInstance().initialize(this)
 
-        DefaultMapRuntime.configure(
-            MapRuntimeOptions(
-                cacheFile = Path(cacheDir.resolve("maplibre-cache.db").absolutePath),
-                requestInterceptor = MapRequestInterceptor(
-                    headers = { mapOf("User-Agent" to "${BuildConfig.APPLICATION_ID}/${BuildConfig.VERSION_NAME}") }
-                )
+        DefaultMapRuntime.configure {
+            cacheFile = Path(cacheDir.resolve("maplibre-cache.db").absolutePath)
+            requestInterceptor = MapRequestInterceptor(
+                headers = { mapOf("User-Agent" to "${BuildConfig.APPLICATION_ID}/${BuildConfig.VERSION_NAME}") }
             )
-        )
+        }
 
         val migrationPrefs = getSharedPreferences("migrations", MODE_PRIVATE)
         if (!migrationPrefs.getBoolean("osmdroid_cleaned", false)) {

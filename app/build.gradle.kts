@@ -5,8 +5,8 @@ plugins {
     id("com.android.application")
     id("com.mikepenz.aboutlibraries.plugin")
     id("com.google.gms.google-services")
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.4.10"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.4.10"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.4.21"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
 }
 
 aboutLibraries {
@@ -143,7 +143,7 @@ android {
 
 dependencies {
     // Jetpack Compose
-    val composeVersion = "1.12.0"
+    val composeVersion = "1.12.1"
     implementation("androidx.compose.runtime:runtime:$composeVersion")
     implementation("androidx.compose.ui:ui:$composeVersion")
     implementation("androidx.compose.foundation:foundation:$composeVersion")
@@ -157,7 +157,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.constraintlayout:constraintlayout-compose:1.1.2")
 
-    implementation("androidx.core:core-ktx:1.19.0")
+    implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("com.google.android.material:material:1.14.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.2")
@@ -171,21 +171,21 @@ dependencies {
     implementation("org.greenrobot:eventbus:3.3.1")
 
     // Widgets
-    val glanceVersion = "1.1.1"
+    val glanceVersion = "1.2.0"
     implementation("androidx.glance:glance-appwidget:$glanceVersion")
     implementation("androidx.glance:glance-material3:$glanceVersion")
 
     // MapLibre integration
-    implementation("org.maplibre.compose:maplibre-compose:0.19.0")
-    implementation("org.maplibre.compose:maplibre-compose-material3:0.19.0")
-    runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-android:0.19.0")
+    implementation("org.maplibre.compose:maplibre-compose:0.20.0")
+    implementation("org.maplibre.compose:maplibre-compose-material3:0.20.0")
+    runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-android:0.20.0")
 
     // Secure Storage
-    implementation("com.google.code.gson:gson:2.14.0")
+    implementation("com.google.code.gson:gson:2.15.0")
     implementation("com.github.jcloquell:android-secure-storage:0.1.3")
 
     // Navigation Component
-    implementation("androidx.navigation:navigation-compose:2.9.8")
+    implementation("androidx.navigation:navigation-compose:2.10.2")
 
     // Retrofit
     implementation("com.squareup.retrofit2:converter-gson:3.0.0")
@@ -198,7 +198,7 @@ dependencies {
     implementation("de.c1710:filemojicompat-autoinit:3.3.1")
 
     // OSS licenses
-    implementation("com.mikepenz:aboutlibraries-compose:15.0.4")
+    implementation("com.mikepenz:aboutlibraries-compose:15.3.0")
 
     // Feature flags
     implementation("io.getunleash:unleash-android-proxy-sdk:1.0.0")
@@ -215,7 +215,7 @@ dependencies {
     "playImplementation"("com.google.android.play:review:2.0.2")
     "playImplementation"("com.google.android.play:review-ktx:2.0.2")
 
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
 
     val acraVersion = "5.13.1"
     "playImplementation"("ch.acra:acra-http:$acraVersion")

@@ -48,7 +48,6 @@ import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.rememberMapState
 import org.maplibre.compose.sources.GeoJsonData
-import org.maplibre.compose.sources.TileSetOptions
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.sources.rememberRasterTileSource
 import org.maplibre.compose.style.BaseStyle
@@ -83,11 +82,10 @@ fun OpenRailwayMapView(
     ) {
         val ormSource = rememberRasterTileSource(
             tiles = listOf("https://tiles.openrailwaymap.org/${selectedOrmLayer.key}/{z}/{x}/{y}.png"),
-            options = TileSetOptions(
-                attributionHtml = "<a href=\"https://www.openrailwaymap.org/\">OpenRailwayMap</a> (<a href=\"https://creativecommons.org/licenses/by-sa/2.0/\">CC-BY-SA 2.0</a>)"
-            ),
             tileSize = 256
-        )
+        ) {
+            attributionHtml = "<a href=\"https://www.openrailwaymap.org/\">OpenRailwayMap</a> (<a href=\"https://creativecommons.org/licenses/by-sa/2.0/\">CC-BY-SA 2.0</a>)"
+        }
         RasterLayer(
             id = "orm-layer",
             source = ormSource,
@@ -108,7 +106,7 @@ fun OpenRailwayMapView(
 
                 LaunchedEffect(mapState) {
                     snapshotFlow {
-                        (mapState.isCameraMoving && mapState.cameraMoveReason == CameraMoveReason.GESTURE)
+                        (mapState.isCameraMoving && mapState.cameraMoveReason == CameraMoveReason.Gesture)
                     }
                         .filter { it }
                         .collect { isAutoCollapsed = true }
@@ -225,7 +223,7 @@ fun List<Position>.toInitialCameraPosition(zoomOffset: Double = 1.2): CameraPosi
     val zoom = (kotlin.math.ln(360.0 / maxDelta) / kotlin.math.ln(2.0) - zoomOffset).coerceIn(1.0, 18.0)
 
     return CameraPosition(
-        target = Position(longitude = centerLng, latitude = centerLat),
+        center = Position(longitude = centerLng, latitude = centerLat),
         zoom = zoom
     )
 }
