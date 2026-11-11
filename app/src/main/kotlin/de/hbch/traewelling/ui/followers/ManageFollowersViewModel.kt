@@ -9,7 +9,7 @@ import de.hbch.traewelling.api.models.user.User
 class ManageFollowersViewModel(application: Application) : AndroidViewModel(application) {
     private val traewellingApi = (application as TraewelldroidApplication).traewellingApi
 
-    suspend fun getFollowers(page: Int = 0): List<User> {
+    suspend fun getFollowers(page: Int = 1): List<User> {
         val users = try {
             val response = traewellingApi.userService.getFollowers(page)
             response.body()?.data ?: listOf()
@@ -30,7 +30,7 @@ class ManageFollowersViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
-    suspend fun getFollowings(page: Int = 0): List<User> {
+    suspend fun getFollowings(page: Int = 1): List<User> {
         val users = try {
             val response = traewellingApi.userService.getFollowings(page)
             response.body()?.data ?: listOf()
@@ -51,7 +51,7 @@ class ManageFollowersViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
-    suspend fun getFollowRequests(page: Int = 0): List<User> {
+    suspend fun getFollowRequests(page: Int = 1): List<User> {
         return try {
             val response = traewellingApi.userService.getFollowRequests(page)
             response.body()?.data ?: listOf()
