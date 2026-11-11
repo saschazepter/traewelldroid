@@ -1,5 +1,6 @@
 package de.hbch.traewelling.util
 
+import android.provider.Settings
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
@@ -7,6 +8,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -16,6 +19,7 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.sp
+import androidx.core.text.util.LocalePreferences
 import com.auth0.android.jwt.JWT
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.station.Station
@@ -33,18 +37,38 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
+@Composable
+private fun getLocaleWithTimeFormat(): Locale {
+    val context = LocalContext.current
+    val timeFormat = Settings.System.getString(context.contentResolver, Settings.System.TIME_12_24)
+    val defaultLocale = LocalConfiguration.current.locales[0]
+    return when (timeFormat) {
+        "12" -> Locale.Builder()
+            .setLocale(defaultLocale)
+            .setUnicodeLocaleKeyword("hc", LocalePreferences.HourCycle.H12)
+            .build()
+        "24" -> Locale.Builder()
+            .setLocale(defaultLocale)
+            .setUnicodeLocaleKeyword("hc", LocalePreferences.HourCycle.H23)
+            .build()
+        else -> defaultLocale
+    }
+}
+
+@Composable
 fun getLocalTimeString(date: ZonedDateTime): String
     = DateTimeFormatter
         .ofLocalizedTime(FormatStyle.SHORT)
         .withZone(ZoneId.systemDefault())
-        .withLocale(Locale.getDefault())
+        .withLocale(getLocaleWithTimeFormat())
         .format(date)
 
+@Composable
 fun getLocalDateTimeString(date: ZonedDateTime): String
     = DateTimeFormatter
         .ofLocalizedDateTime(FormatStyle.SHORT)
         .withZone(ZoneId.systemDefault())
-        .withLocale(Locale.getDefault())
+        .withLocale(getLocaleWithTimeFormat())
         .format(date)
 
 fun getLocalDateString(date: ZonedDateTime): String
