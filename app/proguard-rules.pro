@@ -32,3 +32,7 @@
 
 -dontwarn com.google.firebase.analytics.connector.AnalyticsConnector
 -dontobfuscate
+
+-keep class kotlinx.coroutines.flow.FlowKt__LimitKt {
+    *** *emitAbort*(...);
+}
