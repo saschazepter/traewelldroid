@@ -19,8 +19,8 @@ val enableSplits = project.findProperty("splitApks") == "true" && !isBuildingBun
 
 android {
     val packageName = "de.hbch.traewelling"
-    val name = "2.27.1"
-    val code = 231
+    val name = "2.27.2"
+    val code = 232
     compileSdk = 37
 
     dependenciesInfo {
