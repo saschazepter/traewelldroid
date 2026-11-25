@@ -17,12 +17,15 @@ elif [ -f "app/build/outputs/apk/foss/release/app-foss-universal-release-unsigne
 fi
 cp app/build/outputs/apk/foss/release/app-foss-*.apk release/
 
-# Play Release APKs & Bundle (AAB) bauen
-./gradlew assemblePlayRelease bundlePlayRelease -PsplitApks=true
+# Play Release APKs bauen
+./gradlew assemblePlayRelease -PsplitApks=true
 if [ -f "app/build/outputs/apk/play/release/app-play-universal-release.apk" ]; then
     cp app/build/outputs/apk/play/release/app-play-universal-release.apk release/app-play-release.apk
 elif [ -f "app/build/outputs/apk/play/release/app-play-universal-release-unsigned.apk" ]; then
     cp app/build/outputs/apk/play/release/app-play-universal-release-unsigned.apk release/app-play-release.apk
 fi
 cp app/build/outputs/apk/play/release/app-play-*.apk release/
+
+# Play Release Bundle (AAB) bauen
+./gradlew bundlePlayRelease
 cp app/build/outputs/bundle/playRelease/app-play-release.aab release/

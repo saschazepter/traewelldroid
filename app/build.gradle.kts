@@ -14,7 +14,8 @@ aboutLibraries {
     collect.configPath.set(rootProject.file("config"))
 }
 
-val enableSplits = project.findProperty("splitApks") == "true"
+val isBuildingBundle = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
+val enableSplits = project.findProperty("splitApks") == "true" && !isBuildingBundle
 
 android {
     val packageName = "de.hbch.traewelling"
