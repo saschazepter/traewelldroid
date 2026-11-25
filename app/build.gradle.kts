@@ -4,6 +4,7 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("com.mikepenz.aboutlibraries.plugin")
+    id("com.google.gms.google-services")
     id("org.jetbrains.kotlin.plugin.serialization") version "2.4.21"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
 }
@@ -218,11 +219,10 @@ dependencies {
 }
 
 
-if (gradle.startParameter.taskNames.any { it.contains("Play", ignoreCase = true) }) {
-    apply(plugin = "com.google.gms.google-services")
-    println("Play services will be applied!")
-} else {
-    println("Play services were not applied!")
+tasks.configureEach {
+    if (name.contains("Foss", ignoreCase = true) && name.contains("GoogleServices", ignoreCase = true)) {
+        enabled = false
+    }
 }
 
 val abiCodes = mapOf(
