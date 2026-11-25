@@ -16,16 +16,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DockedSearchBar
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExpandedDockedSearchBar
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -56,7 +59,6 @@ import de.hbch.traewelling.util.getStationNameWithRL100
 import de.hbch.traewelling.util.useDebounce
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Search(
     modifier: Modifier = Modifier,
@@ -79,11 +81,11 @@ fun Search(
     val viewModel: SearchViewModel = viewModel()
     val coroutineScope = rememberCoroutineScope()
 
-    var expanded by remember { mutableStateOf(false) }
-    var query by rememberSaveable { mutableStateOf(initQuery) }
+    val searchBarState = rememberSearchBarState()
+    val textFieldState = rememberTextFieldState(initQuery)
     var debouncedQuery by rememberSaveable { mutableStateOf("") }
 
-    query.useDebounce(
+    textFieldState.text.toString().useDebounce(
         onChange = {
             debouncedQuery = it
         },
@@ -154,39 +156,49 @@ fun Search(
         )
     }
 
-    DockedSearchBar(
-        modifier = modifier,
-        inputField = {
-            SearchBarDefaults.InputField(
-                modifier = Modifier.fillMaxWidth(),
-                query = query,
-                onQueryChange = { query = it },
-                onSearch = { expanded = false },
-                expanded = expanded,
-                onExpandedChange = { expanded = it },
-                placeholder = {
-                    Text(searchInstruction)
-                },
-                trailingIcon = {
-                    if (queryStations) {
-                        if (isLocating) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp)
+    val inputField = @Composable {
+        SearchBarDefaults.InputField(
+            modifier = Modifier.fillMaxWidth(),
+            textFieldState = textFieldState,
+            searchBarState = searchBarState,
+            onSearch = {
+                coroutineScope.launch {
+                    searchBarState.animateToCollapsed()
+                }
+            },
+            placeholder = {
+                Text(searchInstruction)
+            },
+            trailingIcon = {
+                if (queryStations) {
+                    if (isLocating) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp)
+                        )
+                    } else {
+                        IconButton(
+                            onClick = { isLocating = true },
+                            shapes = IconButtonDefaults.shapes()
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_locate),
+                                contentDescription = stringResource(id = R.string.locate)
                             )
-                        } else {
-                            IconButton(onClick = { isLocating = true }) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_locate),
-                                    contentDescription = stringResource(id = R.string.locate)
-                                )
-                            }
                         }
                     }
                 }
-            )
-        },
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
+            }
+        )
+    }
+
+    SearchBar(
+        state = searchBarState,
+        inputField = inputField,
+        modifier = modifier
+    )
+    ExpandedDockedSearchBar(
+        state = searchBarState,
+        inputField = inputField
     ) {
         if (isLoading) {
             LinearProgressIndicator(
@@ -217,7 +229,9 @@ fun Search(
                             )
                         },
                         onClick = { station ->
-                            expanded = false
+                            coroutineScope.launch {
+                                searchBarState.animateToCollapsed()
+                            }
                             stationSelected(station)
                         }
                     )
@@ -233,7 +247,9 @@ fun Search(
                             )
                         },
                         onClick = { station ->
-                            expanded = false
+                            coroutineScope.launch {
+                                searchBarState.animateToCollapsed()
+                            }
                             stationSelected(station)
                         }
                     )
@@ -253,7 +269,9 @@ fun Search(
                     },
                     addition = additions,
                     onClick = { station ->
-                        expanded = false
+                        coroutineScope.launch {
+                            searchBarState.animateToCollapsed()
+                        }
                         stationSelected(station)
                     }
                 )

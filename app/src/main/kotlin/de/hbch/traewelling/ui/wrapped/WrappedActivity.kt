@@ -16,10 +16,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.BottomAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -48,7 +48,6 @@ import kotlinx.coroutines.launch
 
 class WrappedActivity : ComponentActivity() {
 
-    @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -89,7 +88,8 @@ class WrappedActivity : ComponentActivity() {
                                 IconButton(
                                     onClick = {
                                         finish()
-                                    }
+                                    },
+                                    shapes = IconButtonDefaults.shapes()
                                 ) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_close),
@@ -239,6 +239,7 @@ class WrappedActivity : ComponentActivity() {
                                         onClick = {
                                             currentStep--
                                         },
+                                        shapes = IconButtonDefaults.shapes(),
                                         enabled = currentStep > 0
                                     ) {
                                         Icon(
@@ -255,6 +256,7 @@ class WrappedActivity : ComponentActivity() {
                                         onClick = {
                                             currentStep++
                                         },
+                                        shapes = IconButtonDefaults.shapes(),
                                         enabled = currentStep < 13
                                     ) {
                                         Icon(

@@ -13,13 +13,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -170,60 +171,57 @@ fun SearchConnection(
                     HorizontalDivider(
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (loading) {
-                        DataLoading()
-                    } else {
-                        SearchConnection(
-                            stationId = stationId,
-                            searchTime = searchDate,
-                            trips = trips,
-                            onPreviousTime = {
-                                val time = times?.previous
-                                time?.let {
-                                    searchDate = it
-                                }
-                            },
-                            onNextTime = {
-                                val time = times?.next
-                                time?.let {
-                                    searchDate = it
-                                }
-                            },
-                            onTripSelection = { trip ->
-                                checkInViewModel.reset()
-                                checkInViewModel.lineName =
-                                    trip.line?.name ?: trip.line?.journeyNumber ?: ""
-                                checkInViewModel.lineId = trip.line?.id
-                                checkInViewModel.lineColor = trip.line?.lineColor
-                                checkInViewModel.textColor = trip.line?.textColor
-                                checkInViewModel.tripId = trip.tripId
-                                checkInViewModel.originId = trip.station?.id ?: -1
-                                checkInViewModel.originEvaIdentifier = trip.station?.evaIdentifier
-                                checkInViewModel.departureTime = trip.plannedDeparture
-                                checkInViewModel.category =
-                                    trip.line?.safeProductType ?: ProductType.UNKNOWN
-                                checkInViewModel.origin = trip.station?.name ?: ""
-
-                                onTripSelected()
-                            },
-                            onTimeSelection = {
+                    SearchConnection(
+                        stationId = stationId,
+                        searchTime = searchDate,
+                        trips = trips,
+                        isLoading = loading,
+                        onPreviousTime = {
+                            val time = times?.previous
+                            time?.let {
                                 searchDate = it
-                            },
-                            onHomelandStationSelection = {
-                                coroutineScope.launch {
-                                    val s = viewModel.setUserHomelandStation(stationId)
-                                    if (s != null) {
-                                        loggedInUserViewModel.setHomelandStation(s)
-                                        onHomelandSelected(s)
-                                    }
-                                }
-                            },
-                            appliedFilter = selectedFilter,
-                            onFilter = {
-                                selectedFilter = it
                             }
-                        )
-                    }
+                        },
+                        onNextTime = {
+                            val time = times?.next
+                            time?.let {
+                                searchDate = it
+                            }
+                        },
+                        onTripSelection = { trip ->
+                            checkInViewModel.reset()
+                            checkInViewModel.lineName =
+                                trip.line?.name ?: trip.line?.journeyNumber ?: ""
+                            checkInViewModel.lineId = trip.line?.id
+                            checkInViewModel.lineColor = trip.line?.lineColor
+                            checkInViewModel.textColor = trip.line?.textColor
+                            checkInViewModel.tripId = trip.tripId
+                            checkInViewModel.originId = trip.station?.id ?: -1
+                            checkInViewModel.originEvaIdentifier = trip.station?.evaIdentifier
+                            checkInViewModel.departureTime = trip.plannedDeparture
+                            checkInViewModel.category =
+                                trip.line?.safeProductType ?: ProductType.UNKNOWN
+                            checkInViewModel.origin = trip.station?.name ?: ""
+
+                            onTripSelected()
+                        },
+                        onTimeSelection = {
+                            searchDate = it
+                        },
+                        onHomelandStationSelection = {
+                            coroutineScope.launch {
+                                val s = viewModel.setUserHomelandStation(stationId)
+                                if (s != null) {
+                                    loggedInUserViewModel.setHomelandStation(s)
+                                    onHomelandSelected(s)
+                                }
+                            }
+                        },
+                        appliedFilter = selectedFilter,
+                        onFilter = {
+                            selectedFilter = it
+                        }
+                    )
                 }
             }
             ButtonWithIconAndText(
@@ -245,13 +243,13 @@ fun SearchConnection(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchConnection(
     modifier: Modifier = Modifier,
     stationId: Int? = null,
     searchTime: ZonedDateTime = ZonedDateTime.now(),
     trips: List<Departure>? = null,
+    isLoading: Boolean = false,
     onPreviousTime: () -> Unit = { },
     onNextTime: () -> Unit = { },
     appliedFilter: FilterType? = null,
@@ -285,6 +283,7 @@ fun SearchConnection(
                         datePickerVisible = false
                         timePickerVisible = true
                     },
+                    shapes = ButtonDefaults.shapes(),
                     enabled = datePickerState.selectedDateMillis != null
                 ) {
                     Text(
@@ -316,7 +315,8 @@ fun SearchConnection(
 
                             onTimeSelection(dateTime)
                         }
-                    }
+                    },
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text(
                         text = stringResource(id = R.string.ok)
@@ -349,7 +349,10 @@ fun SearchConnection(
                     datePickerVisible = true
                 }
             )
-            IconButton(onClick = onHomelandStationSelection) {
+            IconButton(
+                onClick = onHomelandStationSelection,
+                shapes = IconButtonDefaults.shapes()
+            ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_home),
                     contentDescription = null
@@ -375,66 +378,70 @@ fun SearchConnection(
             modifier = Modifier.fillMaxWidth()
         )
 
-        // Previous/Next top
-        PreviousNextButtons(
-            modifier = itemModifier
-                .fillMaxWidth(),
-            nextSelected = onNextTime,
-            previousSelected = onPreviousTime
-        )
-        HorizontalDivider(
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        // Connections
-        trips?.forEach { trip ->
-            ConnectionListItem(
+        if (isLoading) {
+            DataLoading()
+        } else {
+            // Previous/Next top
+            PreviousNextButtons(
                 modifier = itemModifier
-                    .fillMaxWidth()
-                    .clickable {
-                        onTripSelection(trip)
-                    }
-                    .padding(vertical = 8.dp),
-                productType = trip.line?.safeProductType ?: ProductType.UNKNOWN,
-                travelType = trip.line?.travelType,
-                departurePlanned = trip.plannedDeparture ?: ZonedDateTime.now(),
-                departureReal = trip.departure,
-                isCancelled = trip.isCancelled,
-                destination = getLastDestination(trip),
-                departureStation =
-                    if (!trip.station?.name.isNullOrBlank() && stationId != null && trip.station.id != stationId && displayDivergentStop)
-                        trip.station.name
-                    else
-                        null,
-                line = trip.line,
-                platformPlanned = trip.plannedPlatform,
-                platformReal = trip.platform
+                    .fillMaxWidth(),
+                nextSelected = onNextTime,
+                previousSelected = onPreviousTime
             )
-
             HorizontalDivider(
                 modifier = Modifier.fillMaxWidth()
             )
-        }
 
-        if (trips.isNullOrEmpty()) {
-            Text(
-                text = stringResource(id = R.string.no_departures),
-                modifier = itemModifier.fillMaxWidth(),
-                textAlign = TextAlign.Center
+            // Connections
+            trips?.forEach { trip ->
+                ConnectionListItem(
+                    modifier = itemModifier
+                        .fillMaxWidth()
+                        .clickable {
+                            onTripSelection(trip)
+                        }
+                        .padding(vertical = 8.dp),
+                    productType = trip.line?.safeProductType ?: ProductType.UNKNOWN,
+                    travelType = trip.line?.travelType,
+                    departurePlanned = trip.plannedDeparture ?: ZonedDateTime.now(),
+                    departureReal = trip.departure,
+                    isCancelled = trip.isCancelled,
+                    destination = getLastDestination(trip),
+                    departureStation =
+                        if (!trip.station?.name.isNullOrBlank() && stationId != null && trip.station.id != stationId && displayDivergentStop)
+                            trip.station.name
+                        else
+                            null,
+                    line = trip.line,
+                    platformPlanned = trip.plannedPlatform,
+                    platformReal = trip.platform
+                )
+
+                HorizontalDivider(
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            if (trips.isNullOrEmpty()) {
+                Text(
+                    text = stringResource(id = R.string.no_departures),
+                    modifier = itemModifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
+                )
+
+                HorizontalDivider(
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            // Previous/Next bottom
+            PreviousNextButtons(
+                modifier = itemModifier
+                    .fillMaxWidth(),
+                nextSelected = onNextTime,
+                previousSelected = onPreviousTime
             )
-
-            HorizontalDivider(
-                modifier = Modifier.fillMaxWidth()
-            )
         }
-
-        // Previous/Next bottom
-        PreviousNextButtons(
-            modifier = itemModifier
-                .fillMaxWidth(),
-            nextSelected = onNextTime,
-            previousSelected = onPreviousTime
-        )
     }
 }
 

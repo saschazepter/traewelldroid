@@ -1,12 +1,14 @@
 package de.hbch.traewelling.ui.composables
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,10 +16,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.hbch.traewelling.R
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun <T> FilterChipGroup(
     modifier: Modifier = Modifier,
@@ -27,32 +31,43 @@ fun <T> FilterChipGroup(
     selectionRequired: Boolean = true
 ) {
     var selection by rememberSaveable { mutableStateOf(preSelection) }
+    val entries = chips.entries.toList()
     FlowRow(
-        modifier = modifier
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        chips.forEach { (key, label) ->
-            FilterChip(
-                modifier = Modifier.padding(end = 4.dp),
-                selected = selection == key,
-                label = {
-                    Text(
-                        text = label
-                    )
-                },
-                leadingIcon = {
-                    if (selection == key) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_check),
-                            contentDescription = null
-                        )
-                    }
-                },
-                onClick = {
-                    val newSelection = if (selectionRequired || selection != key) key else null
+        entries.forEachIndexed { index, (key, label) ->
+            val isSelected = selection == key
+            ToggleButton(
+                checked = isSelected,
+                onCheckedChange = {
+                    val newSelection = if (selectionRequired || !isSelected) key else null
                     selection = newSelection
                     onSelectionChanged(newSelection)
+                },
+                shapes = when {
+                    entries.size <= 1 -> ToggleButtonDefaults.shapesFor(ToggleButtonDefaults.size)
+                    index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    index == entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                modifier = if (selectionRequired) {
+                    Modifier.semantics { role = Role.RadioButton }
+                } else {
+                    Modifier
                 }
-            )
+            ) {
+                if (isSelected) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_check),
+                        contentDescription = null,
+                        modifier = Modifier.size(ToggleButtonDefaults.IconSize)
+                    )
+                    Spacer(Modifier.size(ToggleButtonDefaults.IconSpacing))
+                }
+                Text(text = label)
+            }
         }
     }
 }

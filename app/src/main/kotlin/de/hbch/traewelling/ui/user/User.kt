@@ -140,6 +140,7 @@ private fun UserCardContent(
             if (isOwnProfile) {
                 IconButton(
                     onClick = editProfile,
+                    shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                 ) {

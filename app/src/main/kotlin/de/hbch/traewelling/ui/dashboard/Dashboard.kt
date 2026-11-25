@@ -1,20 +1,17 @@
 package de.hbch.traewelling.ui.dashboard
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.pullrefresh.PullRefreshIndicator
-import androidx.compose.material.pullrefresh.pullRefresh
-import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
@@ -37,6 +34,7 @@ import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.getBTModern
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
+import de.hbch.traewelling.ui.composables.PullToRefreshInlineIndicator
 import de.hbch.traewelling.ui.include.cardSearchStation.CardSearch
 import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
 import de.hbch.traewelling.ui.wrapped.WrappedTeaser
@@ -46,7 +44,6 @@ import de.hbch.traewelling.util.openLink
 import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
 
-@OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun Dashboard(
     loggedInUserViewModel: LoggedInUserViewModel,
@@ -64,17 +61,7 @@ fun Dashboard(
     val alerts = remember { dashboardViewModel.alerts }
     val coroutineScope = rememberCoroutineScope()
     var currentPage by remember { mutableIntStateOf(1) }
-    val pullRefreshState = rememberPullRefreshState(
-        refreshing = refreshing,
-        onRefresh = {
-            currentPage = 1
-            dashboardViewModel.refresh()
-            loggedInUserViewModel.getLastVisitedStations {}
-            coroutineScope.launch {
-                loggedInUserViewModel.updateCurrentStatus()
-            }
-        }
-    )
+    val pullRefreshState = rememberPullToRefreshState()
     val checkInListState = rememberLazyListState()
 
     val featureFlags = remember { FeatureFlags.getInstance() }
@@ -91,10 +78,19 @@ fun Dashboard(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .pullRefresh(pullRefreshState)
+    PullToRefreshBox(
+        modifier = Modifier.fillMaxWidth(),
+        state = pullRefreshState,
+        isRefreshing = refreshing,
+        onRefresh = {
+            currentPage = 1
+            dashboardViewModel.refresh()
+            loggedInUserViewModel.getLastVisitedStations {}
+            coroutineScope.launch {
+                loggedInUserViewModel.updateCurrentStatus()
+            }
+        },
+        indicator = {}
     ) {
         LazyColumn(
             modifier = Modifier
@@ -104,16 +100,24 @@ fun Dashboard(
             state = checkInListState
         ) {
             item {
-                CardSearch(
-                    onStationSelected = { station ->
-                        searchConnectionsAction(station, null)
-                    },
-                    homelandStationData = loggedInUserViewModel.home,
-                    recentStationsData = loggedInUserViewModel.lastVisitedStations,
-                    onUserSelected = {
-                        userSelectedAction(it.username, it.privateProfile, it.following)
-                    }
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    CardSearch(
+                        onStationSelected = { station ->
+                            searchConnectionsAction(station, null)
+                        },
+                        homelandStationData = loggedInUserViewModel.home,
+                        recentStationsData = loggedInUserViewModel.lastVisitedStations,
+                        onUserSelected = {
+                            userSelectedAction(it.username, it.privateProfile, it.following)
+                        }
+                    )
+                    PullToRefreshInlineIndicator(
+                        state = pullRefreshState,
+                        isRefreshing = refreshing
+                    )
+                }
             }
 
             if (alerts.isNotEmpty()) {
@@ -195,11 +199,5 @@ fun Dashboard(
                 userSelectedAction,
             )
         }
-
-        PullRefreshIndicator(
-            modifier = Modifier.align(Alignment.TopCenter),
-            refreshing = refreshing,
-            state = pullRefreshState
-        )
     }
 }

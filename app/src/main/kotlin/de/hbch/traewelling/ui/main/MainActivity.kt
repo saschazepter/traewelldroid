@@ -15,7 +15,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -200,7 +199,7 @@ class MainActivity : ComponentActivity()
 }
 
 @SuppressLint("RestrictedApi")
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TraewelldroidApp(
     navController: NavHostController,
@@ -297,7 +296,8 @@ fun TraewelldroidApp(
                             IconButton(
                                 onClick = {
                                     navController.popBackStack()
-                                }
+                                },
+                                shapes = androidx.compose.material3.IconButtonDefaults.shapes()
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_arrow_left),
@@ -310,7 +310,10 @@ fun TraewelldroidApp(
                         if (menuItems.isNotEmpty()) {
                             if (menuItems.size <= 2) {
                                 menuItems.forEach { item ->
-                                    IconButton(onClick = item.onClick) {
+                                    IconButton(
+                                        onClick = item.onClick,
+                                        shapes = androidx.compose.material3.IconButtonDefaults.shapes()
+                                    ) {
                                         Icon(
                                             painter = painterResource(id = item.icon),
                                             contentDescription = stringResource(id = item.label)
@@ -320,7 +323,10 @@ fun TraewelldroidApp(
                             } else {
                                 var menuExpanded by remember { mutableStateOf(false) }
                                 Box {
-                                    IconButton(onClick = { menuExpanded = true }) {
+                                    IconButton(
+                                        onClick = { menuExpanded = true },
+                                        shapes = androidx.compose.material3.IconButtonDefaults.shapes()
+                                    ) {
                                         Icon(
                                             painterResource(id = R.drawable.ic_more),
                                             contentDescription = null

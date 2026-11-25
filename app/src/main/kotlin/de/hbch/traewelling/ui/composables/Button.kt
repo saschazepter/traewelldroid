@@ -10,10 +10,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LoadingIndicatorDefaults
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,6 +35,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun OutlinedButtonWithIconAndText(
@@ -47,6 +49,7 @@ fun OutlinedButtonWithIconAndText(
 ) {
     OutlinedButton(
         onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
         modifier = modifier,
         colors = colors,
         enabled = !isLoading
@@ -91,6 +94,7 @@ fun ButtonWithIconAndText(
 ) {
     Button(
         onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
         modifier = modifier,
         colors = colors,
         enabled = isEnabled && !isLoading
@@ -125,11 +129,12 @@ fun ButtonWithIconAndText(
     )
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun RowWithIconAndText(
     text: String,
     @DrawableRes drawableId: Int? = null,
-    progressColor: Color = ProgressIndicatorDefaults.circularColor,
+    progressColor: Color = LoadingIndicatorDefaults.indicatorColor,
     isLoading: Boolean = false,
     drawableOnStart: Boolean = true
 ) {
@@ -145,10 +150,9 @@ private fun RowWithIconAndText(
                     modifier = iconModifier
                 )
             } else if (isLoading) {
-                CircularProgressIndicator(
+                LoadingIndicator(
                     modifier = iconModifier.size(24.dp),
-                    color = progressColor,
-                    strokeWidth = 3.dp
+                    color = progressColor
                 )
             }
             Text(
@@ -217,7 +221,7 @@ private fun ButtonPreview() {
                     onClick = {
                         isLoading = true
                         CoroutineScope(Dispatchers.Main).launch {
-                            delay(5000)
+                            delay(5.seconds)
                             isLoading = false
                         }
                     }

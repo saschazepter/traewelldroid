@@ -19,12 +19,14 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -42,7 +44,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -320,7 +321,6 @@ private fun TraewellingProviderSettings(
 }
 
 @SuppressLint("LocalContextGetResourceValueCall")
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun TravelynxProviderSettings(
     snackbarHostState: SnackbarHostState,
@@ -398,7 +398,8 @@ private fun TravelynxProviderSettings(
                 }
             )
             FilledIconButton(
-                onClick = saveTokenAction
+                onClick = saveTokenAction,
+                shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_check_in),
@@ -426,7 +427,6 @@ private fun TravelynxProviderSettings(
 
 
 @SuppressLint("LocalContextGetResourceValueCall")
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun HashtagSettings(
     snackbarHostState: SnackbarHostState,
@@ -483,7 +483,8 @@ private fun HashtagSettings(
                 }
             )
             FilledIconButton(
-                onClick = saveHashtagAction
+                onClick = saveHashtagAction,
+                shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_check_in),
@@ -729,10 +730,13 @@ private fun TagValueSetting(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(text = defaultValue, modifier = Modifier.weight(1f))
-                            OutlinedButton(onClick = {
-                                val newList = defaultValues.filter { it != defaultValue }
-                                updateAndSaveValues(newList)
-                            }) {
+                            OutlinedButton(
+                                onClick = {
+                                    val newList = defaultValues.filter { it != defaultValue }
+                                    updateAndSaveValues(newList)
+                                },
+                                shapes = ButtonDefaults.shapes()
+                            ) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_delete),
                                     contentDescription = stringResource(id = R.string.delete)
@@ -741,7 +745,10 @@ private fun TagValueSetting(
                         }
                     }
                 }
-                Button(onClick = { listVisible = false }) {
+                Button(
+                    onClick = { listVisible = false },
+                    shapes = ButtonDefaults.shapes()
+                ) {
                     Text(
                         text = stringResource(id = R.string.ok),
                         modifier = Modifier.padding(16.dp, 0.dp)
@@ -752,7 +759,6 @@ private fun TagValueSetting(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsCard(
     modifier: Modifier = Modifier,
@@ -794,7 +800,8 @@ private fun SettingsCard(
                 if (expandable) {
                     IconToggleButton(
                         checked = expanded,
-                        onCheckedChange = { expanded = !expanded }
+                        onCheckedChange = { expanded = !expanded },
+                        shapes = IconButtonDefaults.toggleableShapes()
                     ) {
                         val icon = if (expanded)
                             R.drawable.ic_expand_less

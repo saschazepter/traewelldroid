@@ -18,6 +18,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -136,6 +137,7 @@ fun StatusTags(
                 } else {
                     OutlinedIconButton(
                         onClick = onAddTagClick,
+                        shapes = IconButtonDefaults.shapes(),
                         content = {
                             Icon(
                                 painter = painterResource(id = addTagIcon),
@@ -282,6 +284,7 @@ fun TagForm(
                         onClick = {
                             tagVisibilitySelectionVisible = true
                         },
+                        shapes = IconButtonDefaults.shapes(),
                         enabled = !(saving || deleting)
                     ) {
                         Icon(
@@ -339,6 +342,7 @@ fun TagForm(
                     } else {
                         OutlinedIconButton(
                             onClick = { tagTypeSelectionVisible = true },
+                            shapes = IconButtonDefaults.shapes(),
                             enabled = !(saving || deleting || !isCreationMode)
                         ) {
                             Icon(

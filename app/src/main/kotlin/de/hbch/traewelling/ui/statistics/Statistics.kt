@@ -122,6 +122,7 @@ fun Statistics(
                             )
                             dateRangePickerVisible = false
                         },
+                        shapes = androidx.compose.material3.ButtonDefaults.shapes(),
                         enabled = dateRangePickerState.selectedEndDateMillis != null
                     ) {
                         Text(

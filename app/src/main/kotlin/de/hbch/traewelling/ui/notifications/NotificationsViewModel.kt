@@ -36,7 +36,11 @@ class NotificationsViewModel(application: Application) : AndroidViewModel(applic
             )
     }
 
-    fun getNotifications(page: Int, successfulCallback: (NotificationPage) -> Unit) {
+    fun getNotifications(
+        page: Int,
+        successfulCallback: (NotificationPage) -> Unit,
+        failureCallback: () -> Unit = {}
+    ) {
         traewellingApi
             .notificationService
             .getNotifications(page)
@@ -49,11 +53,16 @@ class NotificationsViewModel(application: Application) : AndroidViewModel(applic
                         val data = response.body()
                         if (data != null) {
                             successfulCallback(data)
+                        } else {
+                            failureCallback()
                         }
+                    } else {
+                        failureCallback()
                     }
                 }
                 override fun onFailure(call: Call<NotificationPage>, t: Throwable) {
                     Logger.captureException(t)
+                    failureCallback()
                 }
             })
     }

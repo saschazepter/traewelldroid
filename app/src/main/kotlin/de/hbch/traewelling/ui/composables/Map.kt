@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
@@ -139,7 +140,8 @@ fun OpenRailwayMapView(
                     DisappearingCompassButton()
                     FilledIconToggleButton(
                         checked = ormEnabled,
-                        onCheckedChange = { ormEnabled = it }
+                        onCheckedChange = { ormEnabled = it },
+                        shapes = IconButtonDefaults.toggleableShapes()
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_train),

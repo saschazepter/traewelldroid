@@ -1,15 +1,10 @@
 package de.hbch.traewelling.ui.user
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.pullrefresh.PullRefreshIndicator
-import androidx.compose.material.pullrefresh.pullRefresh
-import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,19 +14,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.api.models.status.Status
 import de.hbch.traewelling.shared.LoggedInUserViewModel
+import de.hbch.traewelling.ui.composables.PullToRefreshPushedBox
 import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
 import de.hbch.traewelling.util.OnBottomReached
 import de.hbch.traewelling.util.checkInList
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
-@OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun Profile(
     username: String?,
@@ -57,13 +51,6 @@ fun Profile(
     val loggedInUserState by loggedInUserViewModel.loggedInUser.observeAsState()
 
     val refreshing by userStatusViewModel.isRefreshing.observeAsState(false)
-    val pullRefreshState = rememberPullRefreshState(
-        refreshing = refreshing,
-        onRefresh = {
-            currentPage = 1
-            userStatusViewModel.loadUser(user, (isPrivateProfile && !isFollowing))
-        }
-    )
     val listState = rememberLazyListState()
     var initialized by remember { mutableStateOf(false) }
 
@@ -80,8 +67,12 @@ fun Profile(
         }
     }
 
-    Box(
-        modifier = Modifier.pullRefresh(pullRefreshState)
+    PullToRefreshPushedBox(
+        isRefreshing = refreshing,
+        onRefresh = {
+            currentPage = 1
+            userStatusViewModel.loadUser(user, (isPrivateProfile && !isFollowing))
+        }
     ) {
         LazyColumn(
             modifier = Modifier
@@ -113,10 +104,5 @@ fun Profile(
                 userSelectedAction = userSelectedAction
             )
         }
-        PullRefreshIndicator(
-            modifier = Modifier.align(Alignment.TopCenter),
-            refreshing = refreshing,
-            state = pullRefreshState
-        )
     }
 }

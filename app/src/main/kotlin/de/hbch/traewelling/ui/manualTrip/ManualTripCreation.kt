@@ -23,12 +23,12 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SnackbarHostState
@@ -99,7 +99,6 @@ private data class InternalStopover(
 )
 
 @SuppressLint("LocalContextGetResourceValueCall")
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManualTripCreation(
     modifier: Modifier = Modifier,
@@ -342,7 +341,8 @@ fun ManualTripCreation(
                                         onClick = {
                                             selectedOperator = null
                                             operatorTextFieldState.clearText()
-                                        }
+                                        },
+                                        shapes = IconButtonDefaults.shapes()
                                     ) {
                                         Icon(
                                             painter = painterResource(R.drawable.ic_delete),
@@ -487,10 +487,13 @@ fun ManualTripCreation(
                                     text = "${stringResource(R.string.stopover)} #${index + 1}",
                                     modifier = Modifier.weight(1f)
                                 )
-                                IconButton(onClick = {
-                                    itemHeights.remove(stopover.id)
-                                    stopovers.removeAt(currentIndexState.value)
-                                }) {
+                                IconButton(
+                                    onClick = {
+                                        itemHeights.remove(stopover.id)
+                                        stopovers.removeAt(currentIndexState.value)
+                                    },
+                                    shapes = IconButtonDefaults.shapes()
+                                ) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_delete),
                                         contentDescription = null
@@ -812,7 +815,10 @@ private fun StationSelection(
             readOnly = station != null,
             trailingIcon = {
                 if (station != null) {
-                    IconButton(onClick = { onStationChange(null) }) {
+                    IconButton(
+                        onClick = { onStationChange(null) },
+                        shapes = IconButtonDefaults.shapes()
+                    ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_delete),
                             contentDescription = null

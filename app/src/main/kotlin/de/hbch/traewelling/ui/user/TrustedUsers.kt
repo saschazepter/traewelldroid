@@ -143,6 +143,7 @@ fun TrustedUsers(
                         }
                         IconButton(
                             enabled = !isRemoving,
+                            shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
                             onClick = {
                                 isRemoving = true
                                 coroutineScope.launch {

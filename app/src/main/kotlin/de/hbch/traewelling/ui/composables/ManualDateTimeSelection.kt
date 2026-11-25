@@ -7,11 +7,12 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,7 +39,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DateTimeSelection(
     initDate: ZonedDateTime?,
@@ -77,6 +77,7 @@ fun DateTimeSelection(
                         datePickerVisible = false
                         timePickerVisible = true
                     },
+                    shapes = ButtonDefaults.shapes(),
                     enabled = datePickerState.selectedDateMillis != null
                 ) {
                     Text(
@@ -108,7 +109,8 @@ fun DateTimeSelection(
 
                         timePickerVisible = false
                         focusManager.clearFocus(true)
-                    }
+                    },
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text(
                         text = stringResource(id = R.string.ok)
@@ -163,7 +165,8 @@ fun DateTimeSelection(
                                 val now = ZonedDateTime.now()
                                 dateTime = now
                                 dateSelected(now)
-                            }
+                            },
+                            shapes = ButtonDefaults.shapes()
                         ) {
                             Text(
                                 text = stringResource(id = R.string.now)
@@ -171,11 +174,14 @@ fun DateTimeSelection(
                         }
                     }
                 } else {
-                    IconButton(onClick = {
-                        dateTime = null
-                        dateSelected(null)
-                        focusManager.clearFocus(true)
-                    }) {
+                    IconButton(
+                        onClick = {
+                            dateTime = null
+                            dateSelected(null)
+                            focusManager.clearFocus(true)
+                        },
+                        shapes = IconButtonDefaults.shapes()
+                    ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_delete),
                             contentDescription = null

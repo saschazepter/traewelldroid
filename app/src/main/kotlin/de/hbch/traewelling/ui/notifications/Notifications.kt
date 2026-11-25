@@ -10,15 +10,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.pullrefresh.PullRefreshIndicator
-import androidx.compose.material.pullrefresh.pullRefresh
-import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.Card
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,10 +35,10 @@ import androidx.navigation.NavHostController
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.notifications.Notification
 import de.hbch.traewelling.theme.LocalFont
+import de.hbch.traewelling.ui.composables.PullToRefreshPushedBox
 import de.hbch.traewelling.util.OnBottomReached
 import de.hbch.traewelling.util.getLocalDateTimeString
 
-@OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun Notifications(
     notificationsViewModel: NotificationsViewModel,
@@ -50,39 +46,60 @@ fun Notifications(
     unreadNotificationsChanged: () -> Unit = { },
 ) {
     var isLoading by remember { mutableStateOf(false) }
+    var hasMore by remember { mutableStateOf(true) }
     var currentPage by remember { mutableIntStateOf(1) }
+    var refreshTrigger by remember { mutableIntStateOf(0) }
     val notifications = remember { mutableStateListOf<Notification>() }
     val listState = rememberLazyListState()
-    val pullRefreshState = rememberPullRefreshState(
-        refreshing = isLoading,
-        onRefresh = { currentPage = 1 }
-    )
 
-    LaunchedEffect(currentPage) {
-        if (currentPage == 1) {
+    LaunchedEffect(currentPage, refreshTrigger) {
+        val page = currentPage
+        val trigger = refreshTrigger
+        if (page == 1) {
             notifications.clear()
         }
         isLoading = true
-        notificationsViewModel.getNotifications(currentPage) {
-            notifications.addAll(it.data)
-            isLoading = false
-        }
+        notificationsViewModel.getNotifications(
+            page = page,
+            successfulCallback = { result ->
+                if (page == currentPage && trigger == refreshTrigger) {
+                    val existingIds = notifications.mapTo(HashSet()) { it.id }
+                    val newNotifications = result.data.filter { it.id !in existingIds }
+                    hasMore = newNotifications.isNotEmpty()
+                    notifications.addAll(newNotifications)
+                    isLoading = false
+                }
+            },
+            failureCallback = {
+                if (page == currentPage && trigger == refreshTrigger) {
+                    hasMore = false
+                    isLoading = false
+                }
+            }
+        )
     }
 
     listState.OnBottomReached {
-        currentPage++
+        if (!isLoading && hasMore && notifications.isNotEmpty()) {
+            currentPage++
+        }
     }
 
 
-    Box(
-        modifier = Modifier.pullRefresh(pullRefreshState)
+    PullToRefreshPushedBox(
+        isRefreshing = isLoading,
+        onRefresh = {
+            hasMore = true
+            currentPage = 1
+            refreshTrigger++
+        }
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             state = listState
         ) {
-            items(notifications) {
+            items(notifications, key = { it.id }) {
                 Notification(
                     notification = it,
                     notificationsViewModel = notificationsViewModel,
@@ -96,11 +113,6 @@ fun Notifications(
                 Box { }
             }
         }
-        PullRefreshIndicator(
-            modifier = Modifier.align(Alignment.TopCenter),
-            refreshing = isLoading,
-            state = pullRefreshState
-        )
     }
 }
 
@@ -149,7 +161,6 @@ private fun Notification(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun UnreadNotification(
     notification: Notification,
@@ -173,7 +184,6 @@ private fun UnreadNotification(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ReadNotification(
     notification: Notification,
@@ -236,7 +246,10 @@ private fun NotificationBody(
                 } else {
                     R.drawable.ic_mark_as_read
                 }
-            IconButton(onClick = onRead) {
+            IconButton(
+                onClick = onRead,
+                shapes = IconButtonDefaults.shapes()
+            ) {
                 Icon(
                     painter = painterResource(id = markReadIcon),
                     contentDescription = null

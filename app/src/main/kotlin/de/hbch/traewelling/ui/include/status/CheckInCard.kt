@@ -386,7 +386,6 @@ fun CheckInCardContent(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatusDetailsRow(
     icon: Int,
@@ -434,7 +433,7 @@ fun StatusDetailsRow(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CheckInCardFooter(
     modifier: Modifier = Modifier,
@@ -483,7 +482,8 @@ private fun CheckInCardFooter(
             },
             dismissButton = {
                 TextButton(
-                    onClick = { deleteDialogVisible = false }
+                    onClick = { deleteDialogVisible = false },
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text(
                         text = stringResource(id = R.string.abort)

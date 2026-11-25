@@ -1,29 +1,23 @@
 package de.hbch.traewelling.ui.activeCheckins
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.pullrefresh.PullRefreshIndicator
-import androidx.compose.material.pullrefresh.pullRefresh
-import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.api.models.status.Status
 import de.hbch.traewelling.shared.LoggedInUserViewModel
+import de.hbch.traewelling.ui.composables.PullToRefreshPushedBox
 import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
 import de.hbch.traewelling.util.checkInList
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun EnRoute(
     loggedInUserViewModel: LoggedInUserViewModel,
@@ -38,21 +32,18 @@ fun EnRoute(
 
     val refreshing by viewModel.isRefreshing.observeAsState(false)
     val coroutineScope = rememberCoroutineScope()
-    val pullRefreshState = rememberPullRefreshState(
-        refreshing = refreshing,
+
+    PullToRefreshPushedBox(
+        modifier = Modifier
+            .fillMaxWidth()
+            .fillMaxHeight(),
+        isRefreshing = refreshing,
         onRefresh = {
             viewModel.getActiveCheckins()
             coroutineScope.launch {
                 loggedInUserViewModel.updateCurrentStatus()
             }
         }
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .fillMaxHeight()
-            .pullRefresh(pullRefreshState)
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
@@ -70,10 +61,5 @@ fun EnRoute(
                 userSelectedAction = userSelectedAction
             )
         }
-        PullRefreshIndicator(
-            modifier = Modifier.align(Alignment.TopCenter),
-            refreshing = refreshing,
-            state = pullRefreshState
-        )
     }
 }

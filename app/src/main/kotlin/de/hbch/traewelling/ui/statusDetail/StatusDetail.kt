@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -38,7 +37,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -58,7 +56,6 @@ import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.theme.AppTypography
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
-import de.hbch.traewelling.theme.PolylineColor
 import de.hbch.traewelling.ui.checkInResult.CoTraveller
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.DataLoading
@@ -68,7 +65,6 @@ import de.hbch.traewelling.ui.composables.ProfilePicture
 import de.hbch.traewelling.ui.tag.StatusTags
 import de.hbch.traewelling.ui.include.status.CheckInCard
 import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
-import de.hbch.traewelling.util.colorFromHex
 import androidx.compose.runtime.snapshotFlow
 import de.hbch.traewelling.ui.composables.extractPositionsFromGeoJson
 import de.hbch.traewelling.ui.composables.toBoundingBox
@@ -76,7 +72,6 @@ import de.hbch.traewelling.ui.composables.toInitialCameraPosition
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import org.maplibre.compose.expressions.dsl.*
 import org.maplibre.compose.map.MapState
 import java.time.format.DateTimeFormatter
 
@@ -147,6 +142,7 @@ fun StatusDetail(
                             onCheckedChange = {
                                 mapExpanded = it
                             },
+                            shapes = IconButtonDefaults.toggleableShapes(),
                             colors = IconButtonDefaults.filledIconToggleButtonColors()
                         ) {
                             AnimatedContent(mapExpanded, label = "MapExpansionIcon") {
@@ -301,7 +297,7 @@ private fun StatusDetailMap(
 ) {
     var featureCollection: de.hbch.traewelling.api.models.polyline.FeatureCollection? by remember { mutableStateOf(null) }
     var requested by remember { mutableStateOf(false) }
-    var mapView: org.maplibre.compose.map.MapState? = remember { null }
+    var mapView: MapState? = remember { null }
 
     LaunchedEffect(requested) {
         if (!requested && featureCollection == null) {
@@ -366,7 +362,6 @@ private fun StatusDetailMap(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StatusLikes(
     statusId: Int,
@@ -417,7 +412,10 @@ private fun StatusLikes(
                     text = stringResource(id = R.string.likes, likes),
                     style = LocalFont.current.bodyLarge
                 )
-                IconButton(onClick = expandAction) {
+                IconButton(
+                    onClick = expandAction,
+                    shapes = IconButtonDefaults.shapes()
+                ) {
                     AnimatedContent(cardExpanded, label = "CardExpansionIcon") {
                         val icon =
                             if (it)
@@ -538,7 +536,10 @@ private fun CoTravellers(
                         text = stringResource(id = R.string.co_travellers_count, coTravellerCount),
                         style = LocalFont.current.bodyLarge
                     )
-                    IconButton(onClick = expandAction) {
+                    IconButton(
+                        onClick = expandAction,
+                        shapes = IconButtonDefaults.shapes()
+                    ) {
                         AnimatedContent(cardExpanded, label = "CardExpansionIcon") {
                             val icon =
                                 if (it)

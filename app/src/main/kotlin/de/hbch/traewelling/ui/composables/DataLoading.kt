@@ -4,7 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.sp
 import de.hbch.traewelling.R
 import de.hbch.traewelling.theme.MainTheme
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DataLoading() {
     Box(
@@ -27,7 +29,7 @@ fun DataLoading() {
         Row(
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CircularProgressIndicator()
+            ContainedLoadingIndicator()
             Text(
                 text = stringResource(id = R.string.data_loading),
                 fontSize = 20.sp,

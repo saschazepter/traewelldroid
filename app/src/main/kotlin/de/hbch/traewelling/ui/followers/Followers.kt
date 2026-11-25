@@ -3,7 +3,6 @@ package de.hbch.traewelling.ui.followers
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,12 +12,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.pullrefresh.PullRefreshIndicator
-import androidx.compose.material.pullrefresh.pullRefresh
-import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -35,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -46,6 +41,7 @@ import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.user.User
 import de.hbch.traewelling.theme.AppTypography
 import de.hbch.traewelling.ui.composables.ProfilePicture
+import de.hbch.traewelling.ui.composables.PullToRefreshPushedBox
 import kotlinx.coroutines.launch
 
 @Composable
@@ -115,7 +111,6 @@ fun ManageFollowers(
     }
 }
 
-@OptIn(ExperimentalMaterialApi::class)
 @Composable
 private fun Followers(
     snackbarHostState: SnackbarHostState,
@@ -130,6 +125,7 @@ private fun Followers(
     val removeSuccessMessage = stringResource(removeSuccessString)
     val removeErrorMessage = stringResource(removeErrorString)
     var currentPage by remember { mutableIntStateOf(1) }
+    var refreshTrigger by remember { mutableIntStateOf(0) }
     val users = remember { mutableStateListOf<User>() }
     val columnState = rememberLazyListState()
     var isLoading by remember { mutableStateOf(false) }
@@ -140,15 +136,8 @@ private fun Followers(
             lastVisibleItem != null && lastVisibleItem.index == columnState.layoutInfo.totalItemsCount - 1
         }
     }
-    val pullRefreshState = rememberPullRefreshState(
-        refreshing = isLoading,
-        onRefresh = {
-            hasMore = true
-            currentPage = 1
-        }
-    )
 
-    LaunchedEffect(currentPage) {
+    LaunchedEffect(currentPage, refreshTrigger) {
         isLoading = true
         val page = currentPage
         if (page == 1) {
@@ -168,8 +157,14 @@ private fun Followers(
         }
     }
 
-    Box(
-        modifier = Modifier.fillMaxWidth().pullRefresh(pullRefreshState)
+    PullToRefreshPushedBox(
+        modifier = Modifier.fillMaxSize(),
+        isRefreshing = isLoading,
+        onRefresh = {
+            hasMore = true
+            currentPage = 1
+            refreshTrigger++
+        }
     ) {
         if (users.isNotEmpty()) {
             LazyColumn(
@@ -203,6 +198,7 @@ private fun Followers(
                                         )
                                     }
                                 },
+                                shapes = IconButtonDefaults.shapes(),
                                 enabled = !isRemoving
                             ) {
                                 Icon(
@@ -215,16 +211,9 @@ private fun Followers(
                 }
             }
         }
-
-        PullRefreshIndicator(
-            refreshing = isLoading,
-            state = pullRefreshState,
-            modifier = Modifier.align(Alignment.TopCenter)
-        )
     }
 }
 
-@OptIn(ExperimentalMaterialApi::class)
 @Composable
 private fun FollowRequests(
     snackbarHostState: SnackbarHostState,
@@ -238,6 +227,7 @@ private fun FollowRequests(
     val requestDeclinedMessage = stringResource(R.string.follow_request_declined)
 
     var currentPage by remember { mutableIntStateOf(1) }
+    var refreshTrigger by remember { mutableIntStateOf(0) }
     val users = remember { mutableStateListOf<User>() }
     val columnState = rememberLazyListState()
     var isLoading by remember { mutableStateOf(false) }
@@ -248,15 +238,8 @@ private fun FollowRequests(
             lastVisibleItem != null && lastVisibleItem.index == columnState.layoutInfo.totalItemsCount - 1
         }
     }
-    val pullRefreshState = rememberPullRefreshState(
-        refreshing = isLoading,
-        onRefresh = {
-            hasMore = true
-            currentPage = 1
-        }
-    )
 
-    LaunchedEffect(currentPage) {
+    LaunchedEffect(currentPage, refreshTrigger) {
         isLoading = true
         val page = currentPage
         if (page == 1) {
@@ -276,8 +259,14 @@ private fun FollowRequests(
         }
     }
 
-    Box(
-        modifier = Modifier.fillMaxWidth().pullRefresh(pullRefreshState)
+    PullToRefreshPushedBox(
+        modifier = Modifier.fillMaxSize(),
+        isRefreshing = isLoading,
+        onRefresh = {
+            hasMore = true
+            currentPage = 1
+            refreshTrigger++
+        }
     ) {
         if (users.isNotEmpty()) {
             LazyColumn(
@@ -311,6 +300,7 @@ private fun FollowRequests(
                                         )
                                     }
                                 },
+                                shapes = IconButtonDefaults.shapes(),
                                 enabled = !isRemoving
                             ) {
                                 Icon(
@@ -336,6 +326,7 @@ private fun FollowRequests(
                                         )
                                     }
                                 },
+                                shapes = IconButtonDefaults.shapes(),
                                 enabled = !isRemoving
                             ) {
                                 Icon(
@@ -348,12 +339,6 @@ private fun FollowRequests(
                 }
             }
         }
-
-        PullRefreshIndicator(
-            refreshing = isLoading,
-            state = pullRefreshState,
-            modifier = Modifier.align(Alignment.TopCenter)
-        )
     }
 }
 

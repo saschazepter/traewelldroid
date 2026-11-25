@@ -3,7 +3,6 @@ package de.hbch.traewelling.ui.statistics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -14,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
@@ -125,7 +123,6 @@ fun DailyStatistics(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun DailyStatisticsView(
     statistics: DailyStatistics,
@@ -160,6 +157,7 @@ private fun DailyStatisticsView(
                             LocalDate.from(zdt.toLocalDate())
                         )
                     },
+                    shapes = androidx.compose.material3.ButtonDefaults.shapes(),
                     enabled = datePickerState.selectedDateMillis != null
                 ) {
                     Text(
