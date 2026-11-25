@@ -4,7 +4,6 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("com.mikepenz.aboutlibraries.plugin")
-    id("com.google.gms.google-services")
     id("org.jetbrains.kotlin.plugin.serialization") version "2.4.21"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
 }
@@ -14,8 +13,7 @@ aboutLibraries {
     collect.configPath.set(rootProject.file("config"))
 }
 
-val isBuildingBundle = gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) }
-val enableSplits = project.findProperty("splitApks") == "true" && !isBuildingBundle
+val enableSplits = project.findProperty("splitApks") == "true"
 
 android {
     val packageName = "de.hbch.traewelling"
@@ -106,8 +104,6 @@ android {
         }
     }
     buildFeatures {
-        dataBinding = true
-        viewBinding = true
         compose = true
         buildConfig = true
     }
@@ -131,7 +127,6 @@ android {
         create("play") {
             dimension = "libs"
             versionNameSuffix = "-play"
-            apply(plugin = "com.google.gms.google-services")
         }
         create("foss") {
             dimension = "libs"
@@ -223,7 +218,8 @@ dependencies {
 }
 
 
-if (getGradle().startParameter.getTaskNames().stream().anyMatch { f -> f.contains("Play") }) {
+if (gradle.startParameter.taskNames.any { it.contains("Play", ignoreCase = true) }) {
+    apply(plugin = "com.google.gms.google-services")
     println("Play services will be applied!")
 } else {
     println("Play services were not applied!")
