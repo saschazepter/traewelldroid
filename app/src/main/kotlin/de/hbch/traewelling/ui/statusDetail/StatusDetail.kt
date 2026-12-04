@@ -561,7 +561,7 @@ private fun CoTravellers(
                         Text(
                             text = stringResource(R.string.co_traveller_visibility_restriction),
                             modifier = Modifier.padding(bottom = 6.dp),
-                            style = AppTypography.labelMedium
+                            style = LocalFont.current.labelMedium
                         )
                         coTravellers.forEach {
                             CoTraveller(
