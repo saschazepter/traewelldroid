@@ -5,8 +5,8 @@ plugins {
     id("com.android.application")
     id("com.mikepenz.aboutlibraries.plugin")
     id("com.google.gms.google-services")
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.4.21"
-    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.5.0"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"
 }
 
 aboutLibraries {
@@ -144,7 +144,7 @@ android {
 
 dependencies {
     // Jetpack Compose
-    val composeVersion = "1.13.0"
+    val composeVersion = "1.13.1"
     implementation("androidx.compose.runtime:runtime:$composeVersion")
     implementation("androidx.compose.ui:ui:$composeVersion")
     implementation("androidx.compose.foundation:foundation:$composeVersion")
@@ -176,9 +176,10 @@ dependencies {
     implementation("androidx.glance:glance-material3:$glanceVersion")
 
     // MapLibre integration
-    implementation("org.maplibre.compose:maplibre-compose:0.20.0")
-    implementation("org.maplibre.compose:maplibre-compose-material3:0.20.0")
-    runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-android:0.20.0")
+    val mapLibreVersion = "0.21.0"
+    implementation("org.maplibre.compose:maplibre-compose:$mapLibreVersion")
+    implementation("org.maplibre.compose:maplibre-compose-material3:$mapLibreVersion")
+    runtimeOnly("org.maplibre.compose:maplibre-compose-runtime-vulkan-android:$mapLibreVersion")
 
     // Secure Storage
     implementation("com.google.code.gson:gson:2.15.0")
