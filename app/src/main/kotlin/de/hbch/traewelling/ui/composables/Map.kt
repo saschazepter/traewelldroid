@@ -3,6 +3,7 @@ package de.hbch.traewelling.ui.composables
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -45,6 +46,7 @@ import org.maplibre.compose.material3.AttributionButtonDefaults
 import org.maplibre.compose.material3.DisappearingCompassButton
 import org.maplibre.compose.material3.ExpandingAttributionButton
 import org.maplibre.compose.overlay.MaplibreLogo
+import org.maplibre.compose.map.MapUiOptions
 import org.maplibre.compose.map.MaplibreMap
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.map.rememberMapState
@@ -55,11 +57,29 @@ import org.maplibre.compose.style.BaseStyle
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
 
+internal const val OPEN_RAILWAY_MAP_ATTRIBUTION_HTML =
+    "<a href=\"https://www.openrailwaymap.org/\">OpenRailwayMap</a> (<a href=\"https://creativecommons.org/licenses/by-sa/2.0/\">CC-BY-SA 2.0</a>)"
+
+fun traewelldroidMapBaseStyleUri(isDark: Boolean): String = if (isDark) {
+    "https://app.traewelldroid.de/assets/map_styles/dark.json"
+} else {
+    "https://app.traewelldroid.de/assets/map_styles/light.json"
+}
+
+fun openRailwayMapTileUrl(layer: OpenRailwayMapLayer): String =
+    "https://tiles.openrailwaymap.org/${layer.key}/{z}/{x}/{y}.png"
+
 @Composable
 fun OpenRailwayMapView(
     modifier: Modifier = Modifier,
     initialCameraPosition: CameraPosition = CameraPosition(),
+    defaultOrmEnabled: Boolean = true,
+    ormEnabled: Boolean? = null,
+    onOrmEnabledChange: ((Boolean) -> Unit)? = null,
+    showControls: Boolean = true,
+    uiOptions: MapUiOptions = MapUiOptions.Standard,
     onMapReady: (MapState) -> Unit = { },
+    overlayContent: @Composable BoxScope.() -> Unit = {},
     content: @Composable @org.maplibre.compose.util.MaplibreComposable () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -69,28 +89,25 @@ fun OpenRailwayMapView(
             ?: OpenRailwayMapLayer.STANDARD
     }
 
-    var ormEnabled by remember { mutableStateOf(true) }
+    var internalOrmEnabled by remember { mutableStateOf(defaultOrmEnabled) }
+    val effectiveOrmEnabled = ormEnabled ?: internalOrmEnabled
     val isDark = isSystemInDarkTheme()
-    val baseStyleUri = if (isDark) {
-        "https://app.traewelldroid.de/assets/map_styles/dark.json"
-    } else {
-        "https://app.traewelldroid.de/assets/map_styles/light.json"
-    }
+    val baseStyleUri = traewelldroidMapBaseStyleUri(isDark)
 
     val mapState = rememberMapState(
         baseStyle = BaseStyle.Uri(baseStyleUri),
         initialCameraPosition = initialCameraPosition
     ) {
         val ormSource = rememberRasterTileSource(
-            tiles = listOf("https://tiles.openrailwaymap.org/${selectedOrmLayer.key}/{z}/{x}/{y}.png"),
+            tiles = listOf(openRailwayMapTileUrl(selectedOrmLayer)),
             tileSize = 256
         ) {
-            attributionHtml = "<a href=\"https://www.openrailwaymap.org/\">OpenRailwayMap</a> (<a href=\"https://creativecommons.org/licenses/by-sa/2.0/\">CC-BY-SA 2.0</a>)"
+            attributionHtml = OPEN_RAILWAY_MAP_ATTRIBUTION_HTML
         }
         RasterLayer(
             id = "orm-layer",
             source = ormSource,
-            visible = ormEnabled
+            visible = effectiveOrmEnabled
         )
 
         content()
@@ -99,55 +116,65 @@ fun OpenRailwayMapView(
     MaplibreMap(
         modifier = modifier,
         state = mapState,
+        uiOptions = uiOptions,
         overlay = {
-            Box(Modifier.fillMaxSize()) {
-                MaplibreLogo(Modifier.align(Alignment.BottomStart).padding(2.dp))
+            if (showControls) {
+                Box(Modifier.fillMaxSize()) {
+                    MaplibreLogo(Modifier.align(Alignment.BottomStart).padding(2.dp))
 
-                var isAutoCollapsed by remember { mutableStateOf(false) }
+                    var isAutoCollapsed by remember { mutableStateOf(false) }
 
-                LaunchedEffect(mapState) {
-                    snapshotFlow {
-                        (mapState.isCameraMoving && mapState.cameraMoveReason == CameraMoveReason.Gesture)
+                    LaunchedEffect(mapState) {
+                        snapshotFlow {
+                            (mapState.isCameraMoving && mapState.cameraMoveReason == CameraMoveReason.Gesture)
+                        }
+                            .filter { it }
+                            .collect { isAutoCollapsed = true }
                     }
-                        .filter { it }
-                        .collect { isAutoCollapsed = true }
-                }
 
-                ExpandingAttributionButton(
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp),
-                    toggleButton = { onClick ->
-                        LaunchedEffect(Unit) {
-                            delay(2.seconds)
-                            if (!isAutoCollapsed) {
+                    ExpandingAttributionButton(
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp),
+                        toggleButton = { onClick ->
+                            LaunchedEffect(Unit) {
+                                delay(2.seconds)
+                                if (!isAutoCollapsed) {
+                                    isAutoCollapsed = true
+                                    onClick()
+                                }
+                            }
+                            AttributionButtonDefaults.button {
                                 isAutoCollapsed = true
                                 onClick()
                             }
                         }
-                        AttributionButtonDefaults.button {
-                            isAutoCollapsed = true
-                            onClick()
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(4.dp),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        DisappearingCompassButton()
+                        FilledIconToggleButton(
+                            checked = effectiveOrmEnabled,
+                            onCheckedChange = { enabled ->
+                                if (ormEnabled == null) {
+                                    internalOrmEnabled = enabled
+                                }
+                                onOrmEnabledChange?.invoke(enabled)
+                            },
+                            shapes = IconButtonDefaults.toggleableShapes()
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_train),
+                                contentDescription = "Toggle OpenRailwayMap"
+                            )
                         }
                     }
-                )
 
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(4.dp),
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    DisappearingCompassButton()
-                    FilledIconToggleButton(
-                        checked = ormEnabled,
-                        onCheckedChange = { ormEnabled = it },
-                        shapes = IconButtonDefaults.toggleableShapes()
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_train),
-                            contentDescription = "Toggle OpenRailwayMap"
-                        )
-                    }
+                    overlayContent()
                 }
             }
         }

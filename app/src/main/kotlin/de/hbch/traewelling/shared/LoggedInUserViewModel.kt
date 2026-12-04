@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.map
+import androidx.lifecycle.viewModelScope
 import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.TraewelldroidApplication
 import de.hbch.traewelling.api.AuthManager
@@ -21,6 +22,7 @@ import de.hbch.traewelling.api.models.user.User
 import de.hbch.traewelling.logging.Logger
 import de.hbch.traewelling.ui.login.LoginActivity
 import de.hbch.traewelling.util.removeDynamicShortcuts
+import kotlinx.coroutines.launch
 import org.unifiedpush.android.connector.UnifiedPush
 import retrofit2.Call
 import retrofit2.Callback
@@ -51,30 +53,25 @@ class LoggedInUserViewModel(application: Application) : AndroidViewModel(applica
         _user.value?.home = station
     }
 
-    fun loadUserCallback(onSuccess: (Data<User>) -> Unit = {}) =
-        object : Callback<Data<User>> {
-            override fun onResponse(call: Call<Data<User>>, response: Response<Data<User>>) {
-                if (response.isSuccessful) {
-                    val data = response.body()
-                    _user.postValue(data?.data)
-                    data?.let { onSuccess(it) }
-                } else {
-                    Log.e("UserViewModel", response.toString())
-                }
-            }
-
-            override fun onFailure(call: Call<Data<User>>, t: Throwable) {
-                Log.e("UserViewModel", t.stackTraceToString())
-            }
-        }
-
     val loggedInUser: LiveData<User?> get() = _user
 
     private val _lastVisitedStations = MutableLiveData<List<Station>?>(null)
     val lastVisitedStations: LiveData<List<Station>?> get() = _lastVisitedStations
 
-    fun getLoggedInUser() =
-        traewellingApi.authService.getLoggedInUser().enqueue(loadUserCallback())
+    fun getLoggedInUser() {
+        viewModelScope.launch {
+            try {
+                val response = traewellingApi.authService.getLoggedInUser()
+                if (response.isSuccessful) {
+                    _user.postValue(response.body()?.data)
+                } else {
+                    Log.e("UserViewModel", response.toString())
+                }
+            } catch (t: Throwable) {
+                Log.e("UserViewModel", t.stackTraceToString())
+            }
+        }
+    }
 
     fun logout(successCallback: () -> Unit, failureCallback: () -> Unit) {
         traewellingApi.authService.logout()

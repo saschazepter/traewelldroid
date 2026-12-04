@@ -3,12 +3,14 @@ package de.hbch.traewelling.ui.statistics
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.viewModelScope
 import de.hbch.traewelling.TraewelldroidApplication
 import de.hbch.traewelling.api.models.Data
 import de.hbch.traewelling.api.models.statistics.DailyStatistics
 import de.hbch.traewelling.api.models.statistics.PersonalStatistics
 import de.hbch.traewelling.events.UnauthorizedEvent
 import de.hbch.traewelling.logging.Logger
+import kotlinx.coroutines.launch
 import org.greenrobot.eventbus.EventBus
 import retrofit2.Call
 import retrofit2.Callback
@@ -41,30 +43,26 @@ class StatisticsViewModel(application: Application) : AndroidViewModel(applicati
         val from = range.first.atStartOfDay(ZoneId.systemDefault())
         val until = range.second.atStartOfDay(ZoneId.systemDefault()).withHour(23).withMinute(59).withSecond(59)
 
-        traewellingApi
-            .statisticsService
-            .getPersonalStatistics(from, until)
-            .enqueue(object: Callback<Data<PersonalStatistics>> {
-                override fun onResponse(
-                    call: Call<Data<PersonalStatistics>>,
-                    response: Response<Data<PersonalStatistics>>
-                ) {
-                    if (response.isSuccessful) {
-                        val data = response.body()?.data
-                        if (data != null) {
-                            statistics.postValue(data)
-                            return
-                        }
-                    }
-                    if (response.code() == 403) {
-                        EventBus.getDefault().post(UnauthorizedEvent())
-                    }
-                }
+        viewModelScope.launch {
+            try {
+                val response = traewellingApi
+                    .statisticsService
+                    .getPersonalStatistics(from, until)
 
-                override fun onFailure(call: Call<Data<PersonalStatistics>>, t: Throwable) {
-                    Logger.captureException(t)
+                if (response.isSuccessful) {
+                    val data = response.body()?.data
+                    if (data != null) {
+                        statistics.postValue(data)
+                        return@launch
+                    }
                 }
-            })
+                if (response.code() == 403) {
+                    EventBus.getDefault().post(UnauthorizedEvent())
+                }
+            } catch (t: Throwable) {
+                Logger.captureException(t)
+            }
+        }
     }
 
     fun getDailyStatistics(date: String, onSuccess: (DailyStatistics) -> Unit, onError: () -> Unit) {

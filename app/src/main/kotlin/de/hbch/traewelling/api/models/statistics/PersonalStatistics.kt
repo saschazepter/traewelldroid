@@ -6,12 +6,14 @@ import de.hbch.traewelling.R
 import de.hbch.traewelling.api.Exclude
 import de.hbch.traewelling.api.models.status.StatusBusiness
 import de.hbch.traewelling.api.models.trip.ProductType
+import java.time.LocalDate
 import java.time.ZonedDateTime
 
 data class PersonalStatistics(
     @SerializedName("categories") val categories: List<CategoryStatistics>,
     @SerializedName("operators") val operators: List<OperatorStatistics>,
-    @SerializedName("purpose") val purposes: List<PurposeStatistics>
+    @SerializedName("purpose") val purposes: List<PurposeStatistics>,
+    @SerializedName("time") val time: List<TimeStatistics>? = null
 )
 
 abstract class AbstractStatistics(
@@ -46,9 +48,15 @@ data class PurposeStatistics(
     override fun getLabel(context: Context) = context.getString(businessType.title)
 }
 
-@Suppress("unused")
 data class TimeStatistics(
-    @SerializedName("date") val date: ZonedDateTime,
+    @SerializedName("date") val date: String?,
     @SerializedName("count") val checkInCount: Int,
     @SerializedName("duration") val duration: Int
-)
+) {
+    fun toLocalDate(): LocalDate? {
+        val raw = date?.takeIf { it.isNotBlank() } ?: return null
+        return runCatching { ZonedDateTime.parse(raw).toLocalDate() }
+            .recoverCatching { LocalDate.parse(raw.take(10)) }
+            .getOrNull()
+    }
+}

@@ -32,7 +32,11 @@ import de.hbch.traewelling.api.models.trip.Operator
 import de.hbch.traewelling.api.models.trip.PreviewManualTripPolylineRequest
 import de.hbch.traewelling.api.models.user.*
 import de.hbch.traewelling.api.models.webhook.WebhookUserCreateRequest
-import de.hbch.traewelling.api.models.wrapped.YearInReviewData
+import de.hbch.traewelling.api.models.wrapped.EventStatistics
+import de.hbch.traewelling.api.models.wrapped.RouteMapResponse
+import de.hbch.traewelling.api.models.wrapped.StatisticsFavorites
+import de.hbch.traewelling.api.models.wrapped.StatisticsOverviewResponse
+import de.hbch.traewelling.api.models.wrapped.StatisticsRecords
 import okhttp3.OkHttpClient
 import retrofit2.Call
 import retrofit2.Response
@@ -57,7 +61,7 @@ interface AuthService {
     fun logout(): Call<Unit>
 
     @GET("auth/user")
-    fun getLoggedInUser(): Call<Data<User>>
+    suspend fun getLoggedInUser(): Response<Data<User>>
 
     @PUT("station/{id}/home")
     suspend fun setUserHomelandStation(
@@ -75,10 +79,10 @@ interface AuthService {
 
 interface StatisticsService {
     @GET("statistics")
-    fun getPersonalStatistics(
+    suspend fun getPersonalStatistics(
         @Query("from") from: ZonedDateTime,
         @Query("until") until: ZonedDateTime
-    ): Call<Data<PersonalStatistics>>
+    ): Response<Data<PersonalStatistics>>
 
     @GET("statistics/daily/{date}?withPolylines=true")
     fun getDailyStatistics(
@@ -86,6 +90,38 @@ interface StatisticsService {
         @Query("withPolylines") polylines: Boolean,
         @Query("timezone") timezone: String
     ): Call<Data<DailyStatistics>>
+
+    @GET("statistics/overview")
+    suspend fun getStatisticsOverview(
+        @Query("from") from: String,
+        @Query("until") until: String
+    ): Response<Data<StatisticsOverviewResponse>>
+
+    @GET("statistics/favorites")
+    suspend fun getStatisticsFavorites(
+        @Query("from") from: String,
+        @Query("until") until: String,
+        @Query("order") order: String
+    ): Response<Data<StatisticsFavorites>>
+
+    @GET("statistics/records")
+    suspend fun getStatisticsRecords(
+        @Query("from") from: String,
+        @Query("until") until: String
+    ): Response<Data<StatisticsRecords>>
+
+    @GET("statistics/events")
+    suspend fun getStatisticsEvents(
+        @Query("from") from: String,
+        @Query("until") until: String
+    ): Response<Data<List<EventStatistics>>>
+
+    @GET("route-map")
+    suspend fun getRouteMap(
+        @Query("from") from: ZonedDateTime,
+        @Query("until") until: ZonedDateTime,
+        @Query("includeApproximated") includeApproximated: Boolean = true
+    ): Response<RouteMapResponse>
 }
 
 interface CheckInService {
@@ -356,11 +392,6 @@ interface ReportService {
     ): Response<Unit>
 }
 
-interface WrappedService {
-    @GET("year-in-review")
-    suspend fun getYearInReview(): Response<YearInReviewData>
-}
-
 class TraewellingApi(context: Context) {
     private val httpClient = OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS)
         .addInterceptor(LogInterceptor())
@@ -398,9 +429,6 @@ class TraewellingApi(context: Context) {
     }
     val reportService: ReportService by lazy {
         trwlRetrofit.create(ReportService::class.java)
-    }
-    val wrappedService: WrappedService by lazy {
-        trwlRetrofit.create(WrappedService::class.java)
     }
 }
 
