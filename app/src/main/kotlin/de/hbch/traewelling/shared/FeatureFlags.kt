@@ -20,7 +20,10 @@ class FeatureFlags private constructor() {
     private var _trwlDown = MutableLiveData(false)
     val trwlDown: LiveData<Boolean> get() = _trwlDown
 
+    val isInitialized: Boolean get() = unleashClient != null
+
     fun init(client: UnleashClient) {
+        if (unleashClient != null) return
         unleashClient = client
         unleashClient?.startPolling()
     }

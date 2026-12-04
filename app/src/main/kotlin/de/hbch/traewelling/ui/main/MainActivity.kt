@@ -2,6 +2,7 @@ package de.hbch.traewelling.ui.main
 
 import android.annotation.SuppressLint
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -183,17 +184,23 @@ class MainActivity : ComponentActivity()
         val url = BuildConfig.UNLEASH_URL
         val key = BuildConfig.UNLEASH_KEY
         val flags = FeatureFlags.getInstance()
-        if (url.isNotBlank() && key.isNotBlank()) {
+        if (url.isNotBlank() && key.isNotBlank() && !flags.isInitialized) {
             val config = UnleashConfig.newBuilder()
                 .proxyUrl(url)
                 .clientKey(key)
-                .pollingMode(PollingModes.autoPoll(5 * 60) {
-                    flags.flagsUpdated()
-                })
-                .httpClientConnectionTimeout(1000)
-                .httpClientReadTimeout(1000)
+                .pollingMode(
+                    PollingModes.manuallyStartPolling(5 * 60) {
+                        flags.flagsUpdated()
+                    }
+                )
+                .httpClientConnectionTimeout(5000)
+                .httpClientReadTimeout(5000)
                 .build()
-            flags.init(UnleashClient(config))
+            val client = UnleashClient(config)
+            client.addTogglesErroredListener { e ->
+                Log.w("Unleash", "Failed to fetch feature flags", e)
+            }
+            flags.init(client)
         }
     }
 }

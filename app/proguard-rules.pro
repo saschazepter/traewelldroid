@@ -26,6 +26,13 @@
 -keep class com.google.gson.reflect.TypeToken { *; }
 -keep class * extends com.google.gson.reflect.TypeToken
 
+# Unleash SDK (uses Jackson + jackson-module-kotlin for JSON deserialization)
+-keep class kotlin.Metadata { *; }
+-keep class io.getunleash.data.** { *; }
+-keep class com.fasterxml.jackson.core.type.TypeReference { *; }
+-keep class * extends com.fasterxml.jackson.core.type.TypeReference
+-keep class com.fasterxml.jackson.module.kotlin.** { *; }
+
 -keep class de.hbch.traewelling.api.models.** { *; }
 -keep class de.hbch.traewelling.providers.checkin.travelynx.** { *; }
 -keep class de.hbch.traewelling.ui.composables.OpenRailwayMapLayer { *; }
