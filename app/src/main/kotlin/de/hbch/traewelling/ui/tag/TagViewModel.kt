@@ -84,7 +84,7 @@ class TagViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         traewellingApi
             .checkInService
-            .updateTagForStatus(statusId, tag.safeKey.key, tag)
+            .updateTagForStatus(statusId, tag.key, tag)
             .enqueue(getApiCallback(successfulCallback, failureCallback))
     }
 
@@ -96,7 +96,7 @@ class TagViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         traewellingApi
             .checkInService
-            .deleteTagForStatus(statusId, tag.safeKey.key)
+            .deleteTagForStatus(statusId, tag.key)
             .enqueue(object: Callback<Any> {
                 override fun onResponse(call: Call<Any>, response: Response<Any>) {
                     if (response.isSuccessful) {

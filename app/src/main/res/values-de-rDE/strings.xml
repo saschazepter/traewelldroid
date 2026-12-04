@@ -256,6 +256,8 @@
     <string name="settings_display_tags_in_card">Tags in der Check-In-Karte anzeigen</string>
     <string name="settings_display_journey_number">Fahrtnummern in der Check-In-Karte und der Verbindungssuche anzeigen</string>
     <string name="settings_display_divergent_stop">Abweichende Abfahrtshaltestellen in der Verbindungssuche anzeigen, wenn die Verbindung an einer Haltestelle in der Nähe abfährt</string>
+    <string name="settings_custom_tag_keys">Eigene Tag-Schlüssel erlauben</string>
+    <string name="settings_tag_default_values">Tag-Standardwerte</string>
     <string name="mastodon_emoji_description">Da du deinen Mastodon-Account mit Träwelling verbunden hast, kannst du nun auch die Emoji deiner Mastodon-Instanz anzeigen und in deinen Check-Ins verwenden. Probiers doch mal aus! 😄</string>
     <string name="title_report">Melden</string>
     <string name="create_report">Meldung erstellen</string>
@@ -418,7 +420,7 @@
     <string name="contributors_thanks">Vielen Dank an alle Beitragenden, die ihre Freizeit in dieses und andere zugehörige Open Source-Projekte investieren.</string>
     <plurals name="removed_departures">
         <item quantity="one">Eine Abfahrt wurde aufgrund von Lizenzproblemen entfernt.</item>
-        <item quantity="other" formatted="true">%1$d Abfahrten wurden aufgrund von Lizenzproblemen entfernt.</item>
+        <item formatted="true" quantity="other">%1$d Abfahrten wurden aufgrund von Lizenzproblemen entfernt.</item>
     </plurals>
     <string name="trip_data">Fahrtdaten</string>
     <string name="preview">Vorschau</string>
@@ -436,9 +438,12 @@
     <string name="displayed_in_account_language">angezeigt in deiner festgelegten Accountsprache</string>
     <string name="privacy_policy_title">Datenschutzerklärung</string>
     <string name="privacy_policy_not_accepted">Du hast die aktuelle Datenschutzerklärung von Träwelling noch nicht akzeptiert. Bitte mache dies auf der Webseite von Träwelling, um die App weiter nutzen zu können.</string>
-    <string name="tag_default_values">Tag-Standardwerte</string>
-    <string name="tag_default_values_text">Hier kannst du Standardwerte für Tags definieren.</string>
+    <string name="tags">Tags</string>
+    <string name="settings_tag_default_values_text">Hier kannst du Standardwerte für Tags definieren und benutzer:innendefinierte Tags aktivieren.</string>
     <string name="add">Hinzufügen</string>
     <string name="new_value">Neuer Wert</string>
-    <string name="value_contained_in_list">Dieser Wert befindet sich bereits in der Liste.</string>
+    <string name="tag_value_contained_in_list">Dieser Wert befindet sich bereits in der Liste.</string>
+    <string name="tag_custom_title">Eigenes Tag</string>
+    <string name="value">Wert</string>
+    <string name="tag_custom_key_invalid">Dieser Tag-Schlüssel ist ungültig.</string>
 </resources>

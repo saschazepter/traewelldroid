@@ -12,41 +12,54 @@ import de.hbch.traewelling.api.models.Data
 import de.hbch.traewelling.api.models.user.SaveUserSettings
 import de.hbch.traewelling.api.models.user.UserSettings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import retrofit2.Response
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val traewellingApi = (application as TraewelldroidApplication).traewellingApi
+    val defaultTagValues: LiveData<Map<String, List<String>>>
+        field = MutableLiveData<Map<String, List<String>>>(emptyMap())
 
-    private val _displayTagsInCard = MutableLiveData(true)
-    val displayTagsInCard: LiveData<Boolean> get() = _displayTagsInCard
+    val displayTagsInCard: LiveData<Boolean>
+        field = MutableLiveData(true)
 
-    private val _displayJourneyNumber = MutableLiveData(true)
-    val displayJourneyNumber: LiveData<Boolean> get() = _displayJourneyNumber
+    val displayJourneyNumber: LiveData<Boolean>
+        field = MutableLiveData(true)
 
-    private val _displayDivergentStop = MutableLiveData(true)
-    val displayDivergentStop: LiveData<Boolean> get() = _displayDivergentStop
+    val displayDivergentStop: LiveData<Boolean>
+        field = MutableLiveData(true)
 
-    private val _userSettings = MutableLiveData<UserSettings?>(null)
-    val userSettings: LiveData<UserSettings?> get() = _userSettings
+    val userSettings: LiveData<UserSettings?>
+        field = MutableLiveData<UserSettings?>(null)
 
-    private val _useSystemFont = MutableLiveData(false)
-    val useSystemFont: LiveData<Boolean> get() = _useSystemFont
+    val useSystemFont: LiveData<Boolean>
+        field = MutableLiveData(false)
+
+    val customTagsEnabled: LiveData<Boolean>
+        field = MutableLiveData(false)
 
     fun loadSettings(context: Context) {
         val secureStorage = SecureStorage(context)
 
-        _displayTagsInCard.postValue(
-            secureStorage.getObject(SharedValues.SS_DISPLAY_TAGS_IN_CARD, Boolean::class.java) ?: true
+        displayTagsInCard.postValue(
+            secureStorage.getObject(SharedValues.SS_DISPLAY_TAGS_IN_CARD, Boolean::class.java)
+                ?: true
         )
-        _displayJourneyNumber.postValue(
-            secureStorage.getObject(SharedValues.SS_DISPLAY_JOURNEY_NUMBER, Boolean::class.java) ?: true
+        displayJourneyNumber.postValue(
+            secureStorage.getObject(SharedValues.SS_DISPLAY_JOURNEY_NUMBER, Boolean::class.java)
+                ?: true
         )
-        _displayDivergentStop.postValue(
-            secureStorage.getObject(SharedValues.SS_DISPLAY_DIVERGENT_STOP, Boolean::class.java) ?: true
+        displayDivergentStop.postValue(
+            secureStorage.getObject(SharedValues.SS_DISPLAY_DIVERGENT_STOP, Boolean::class.java)
+                ?: true
         )
-        _useSystemFont.postValue(
+        useSystemFont.postValue(
             secureStorage.getObject(SharedValues.SS_USE_SYSTEM_FONT, Boolean::class.java) ?: false
+        )
+        customTagsEnabled.postValue(
+            secureStorage.getObject(SharedValues.SS_CUSTOM_TAGS_ENABLED, Boolean::class.java)
+                ?: false
         )
 
         viewModelScope.launch(Dispatchers.IO) {
@@ -57,25 +70,50 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun updateDisplayTagsInCard(context: Context, state: Boolean) {
         val secureStorage = SecureStorage(context)
         secureStorage.storeObject(SharedValues.SS_DISPLAY_TAGS_IN_CARD, state)
-        _displayTagsInCard.postValue(state)
+        displayTagsInCard.postValue(state)
     }
 
     fun updateDisplayJourneyNumber(context: Context, state: Boolean) {
         val secureStorage = SecureStorage(context)
         secureStorage.storeObject(SharedValues.SS_DISPLAY_JOURNEY_NUMBER, state)
-        _displayJourneyNumber.postValue(state)
+        displayJourneyNumber.postValue(state)
     }
 
     fun updateDisplayDivergentStop(context: Context, state: Boolean) {
         val secureStorage = SecureStorage(context)
         secureStorage.storeObject(SharedValues.SS_DISPLAY_DIVERGENT_STOP, state)
-        _displayDivergentStop.postValue(state)
+        displayDivergentStop.postValue(state)
     }
 
     fun updateUseSystemFont(context: Context, state: Boolean) {
         val secureStorage = SecureStorage(context)
         secureStorage.storeObject(SharedValues.SS_USE_SYSTEM_FONT, state)
-        _useSystemFont.postValue(state)
+        useSystemFont.postValue(state)
+    }
+
+    fun updateCustomTagsEnabled(context: Context, state: Boolean) {
+        val secureStorage = SecureStorage(context)
+        secureStorage.storeObject(SharedValues.SS_CUSTOM_TAGS_ENABLED, state)
+        customTagsEnabled.postValue(state)
+    }
+
+    suspend fun loadDefaultTagValues(context: Context, key: String) {
+        val values = withContext(Dispatchers.IO) {
+            SecureStorage(context).getObject(key, Array<String>::class.java)?.toList()
+                ?: emptyList()
+        }
+        val currentValues = defaultTagValues.value.orEmpty().toMutableMap()
+        currentValues[key] = values
+        defaultTagValues.postValue(currentValues)
+    }
+
+    fun updateDefaultTagValues(context: Context, key: String, values: List<String>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            SecureStorage(context).storeObject(key = key, objectToStore = values)
+            val currentValues = defaultTagValues.value.orEmpty().toMutableMap()
+            currentValues[key] = values
+            defaultTagValues.postValue(currentValues)
+        }
     }
 
     suspend fun getUserSettings() {
@@ -89,16 +127,16 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         } catch (_: Exception) {
             null
         }
-        _userSettings.postValue(settings)
+        userSettings.postValue(settings)
     }
 
     suspend fun saveUserSettings(settings: SaveUserSettings): Response<Data<UserSettings>>? {
-         return try {
-             val response = traewellingApi.userService.saveUserSettings(settings)
-             if (response.isSuccessful) {
-                 _userSettings.postValue(response.body()?.data)
-             }
-             response
+        return try {
+            val response = traewellingApi.userService.saveUserSettings(settings)
+            if (response.isSuccessful) {
+                userSettings.postValue(response.body()?.data)
+            }
+            response
         } catch (_: Exception) {
             null
         }

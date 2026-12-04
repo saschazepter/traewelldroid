@@ -76,9 +76,7 @@ import de.hbch.traewelling.ui.composables.OpenRailwayMapLayer
 import de.hbch.traewelling.ui.composables.SwitchWithIconAndText
 import de.hbch.traewelling.util.getJwtExpiration
 import de.hbch.traewelling.util.refreshJwt
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun Settings(
@@ -96,13 +94,12 @@ fun Settings(
             snackbarHostState = snackbarHostState
         )
         CheckInProviderSettings(
-            snackbarHostState = snackbarHostState,
-            loggedInUserViewModel = loggedInUserViewModel
+            snackbarHostState = snackbarHostState, loggedInUserViewModel = loggedInUserViewModel
         )
         HashtagSettings(
             snackbarHostState = snackbarHostState
         )
-        TagsValueSettings()
+        TagSettings(snackbarHostState = snackbarHostState)
         MapViewSettings()
         EmojiSettings(
             emojiPackItemAdapter = emojiPackItemAdapter
@@ -113,8 +110,7 @@ fun Settings(
 @SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 private fun DisplayProviderSettings(
-    snackbarHostState: SnackbarHostState,
-    modifier: Modifier = Modifier
+    snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -133,8 +129,7 @@ private fun DisplayProviderSettings(
         expandable = true
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             SwitchWithIconAndText(
                 checked = displayTagsInCheckInCard,
@@ -238,16 +233,14 @@ private fun TraewellingProviderSettings(
         var jwt by remember {
             mutableStateOf(
                 secureStorage.getObject(
-                    SharedValues.SS_JWT,
-                    String::class.java
+                    SharedValues.SS_JWT, String::class.java
                 ) ?: ""
             )
         }
         var defaultCheckIn by remember {
             mutableStateOf(
                 secureStorage.getObject(
-                    SharedValues.SS_TRWL_AUTO_LOGIN,
-                    Boolean::class.java
+                    SharedValues.SS_TRWL_AUTO_LOGIN, Boolean::class.java
                 ) ?: true
             )
         }
@@ -262,8 +255,7 @@ private fun TraewellingProviderSettings(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_trwl),
-                    contentDescription = null
+                    painter = painterResource(id = R.drawable.ic_trwl), contentDescription = null
                 )
                 Text(
                     text = "Träwelling",
@@ -279,13 +271,10 @@ private fun TraewellingProviderSettings(
                 text = stringResource(id = R.string.jwt_expiration, getJwtExpiration(jwt = jwt))
             )
             SwitchWithIconAndText(
-                checked = defaultCheckIn,
-                onCheckedChange = {
+                checked = defaultCheckIn, onCheckedChange = {
                     defaultCheckIn = it
                     secureStorage.storeObject(SharedValues.SS_TRWL_AUTO_LOGIN, it)
-                },
-                drawableId = R.drawable.ic_check_in,
-                stringId = R.string.auto_check_in
+                }, drawableId = R.drawable.ic_check_in, stringId = R.string.auto_check_in
             )
             Row(
                 modifier = Modifier
@@ -295,17 +284,14 @@ private fun TraewellingProviderSettings(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ButtonWithIconAndText(
-                    stringId = R.string.renew_login,
-                    drawableId = R.drawable.ic_refresh,
-                    onClick = {
+                    stringId = R.string.renew_login, drawableId = R.drawable.ic_refresh, onClick = {
                         context.refreshJwt(onTokenReceived = {
                             jwt = it
                             coroutineScope.launch {
                                 snackbarHostState.showSnackbar(context.getString(R.string.renew_login_success))
                             }
                         })
-                    },
-                    modifier = Modifier.weight(1f)
+                    }, modifier = Modifier.weight(1f)
                 )
                 ButtonWithIconAndText(
                     modifier = Modifier.weight(1f),
@@ -313,8 +299,7 @@ private fun TraewellingProviderSettings(
                     drawableId = R.drawable.ic_logout,
                     onClick = {
                         loggedInUserViewModel.logoutWithRestart(context)
-                    }
-                )
+                    })
             }
         }
     }
@@ -323,8 +308,7 @@ private fun TraewellingProviderSettings(
 @SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 private fun TravelynxProviderSettings(
-    snackbarHostState: SnackbarHostState,
-    modifier: Modifier = Modifier
+    snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -333,16 +317,14 @@ private fun TravelynxProviderSettings(
     var token by remember {
         mutableStateOf(
             secureStorage.getObject(
-                SharedValues.SS_TRAVELYNX_TOKEN,
-                String::class.java
+                SharedValues.SS_TRAVELYNX_TOKEN, String::class.java
             ) ?: ""
         )
     }
     var defaultCheckIn by remember {
         mutableStateOf(
             secureStorage.getObject(
-                SharedValues.SS_TRAVELYNX_AUTO_CHECKIN,
-                Boolean::class.java
+                SharedValues.SS_TRAVELYNX_AUTO_CHECKIN, Boolean::class.java
             ) ?: false
         )
     }
@@ -356,16 +338,14 @@ private fun TravelynxProviderSettings(
     }
 
     Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
-                painter = painterResource(id = R.drawable.ic_travelynx),
-                contentDescription = null
+                painter = painterResource(id = R.drawable.ic_travelynx), contentDescription = null
             )
             Text(
                 text = "travelynx",
@@ -374,8 +354,7 @@ private fun TravelynxProviderSettings(
             )
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically
         ) {
             OutlinedTextField(
                 modifier = Modifier
@@ -395,11 +374,9 @@ private fun TravelynxProviderSettings(
                     Text(
                         text = stringResource(id = R.string.travelynx_token)
                     )
-                }
-            )
+                })
             FilledIconButton(
-                onClick = saveTokenAction,
-                shapes = IconButtonDefaults.shapes()
+                onClick = saveTokenAction, shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_check_in),
@@ -408,13 +385,10 @@ private fun TravelynxProviderSettings(
             }
         }
         SwitchWithIconAndText(
-            checked = defaultCheckIn,
-            onCheckedChange = {
+            checked = defaultCheckIn, onCheckedChange = {
                 defaultCheckIn = it
                 secureStorage.storeObject(SharedValues.SS_TRAVELYNX_AUTO_CHECKIN, it)
-            },
-            drawableId = R.drawable.ic_check_in,
-            stringId = R.string.auto_check_in
+            }, drawableId = R.drawable.ic_check_in, stringId = R.string.auto_check_in
         )
         Text(
             text = stringResource(id = R.string.travelynx_limited_functionality),
@@ -429,8 +403,7 @@ private fun TravelynxProviderSettings(
 @SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 private fun HashtagSettings(
-    snackbarHostState: SnackbarHostState,
-    modifier: Modifier = Modifier
+    snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     var hashtagText by remember { mutableStateOf("") }
@@ -458,8 +431,7 @@ private fun HashtagSettings(
         expandable = true
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically
         ) {
             OutlinedTextField(
                 modifier = Modifier
@@ -480,11 +452,9 @@ private fun HashtagSettings(
                     Text(
                         text = stringResource(id = R.string.hashtag)
                     )
-                }
-            )
+                })
             FilledIconButton(
-                onClick = saveHashtagAction,
-                shapes = IconButtonDefaults.shapes()
+                onClick = saveHashtagAction, shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_check_in),
@@ -541,8 +511,7 @@ private fun MapViewSettings(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
-                            selected = selectedOrmLayer == layer,
-                            onClick = layerSelected
+                            selected = selectedOrmLayer == layer, onClick = layerSelected
                         )
                         Column {
                             Text(
@@ -564,8 +533,7 @@ private fun MapViewSettings(
 
 @Composable
 private fun EmojiSettings(
-    modifier: Modifier = Modifier,
-    emojiPackItemAdapter: EmojiPackItemAdapter? = null
+    modifier: Modifier = Modifier, emojiPackItemAdapter: EmojiPackItemAdapter? = null
 ) {
     SettingsCard(
         modifier = modifier,
@@ -578,8 +546,7 @@ private fun EmojiSettings(
         ) {
             if (emojiPackItemAdapter != null) {
                 AndroidView(
-                    modifier = Modifier.fillMaxWidth(),
-                    factory = { context ->
+                    modifier = Modifier.fillMaxWidth(), factory = { context ->
                         val recyclerView = RecyclerView(context, null)
 
                         recyclerView.layoutManager = LinearLayoutManager(context)
@@ -587,24 +554,50 @@ private fun EmojiSettings(
                         recyclerView.isNestedScrollingEnabled = false
 
                         recyclerView
-                    }
-                )
+                    })
             }
         }
     }
 }
 
 @Composable
-private fun TagsValueSettings(
-    modifier: Modifier = Modifier
+private fun TagSettings(
+    snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val settingsViewModel: SettingsViewModel = viewModel(
+        viewModelStoreOwner = context as ViewModelStoreOwner
+    )
+    val customTagsEnabled by settingsViewModel.customTagsEnabled.observeAsState(false)
+    val changesSavedMessage = stringResource(R.string.changes_saved)
+
     SettingsCard(
         modifier = modifier,
-        title = R.string.tag_default_values,
-        description = R.string.tag_default_values_text,
+        title = R.string.tags,
+        description = R.string.settings_tag_default_values_text,
         expandable = true
     ) {
         Column {
+            SwitchWithIconAndText(
+                checked = customTagsEnabled,
+                onCheckedChange = {
+                    settingsViewModel.updateCustomTagsEnabled(context, it)
+                    coroutineScope.launch {
+                        snackbarHostState.showSnackbar(
+                            changesSavedMessage
+                        )
+                    }
+                },
+                drawableId = R.drawable.ic_tag,
+                stringId = R.string.settings_custom_tag_keys,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                text = stringResource(R.string.settings_tag_default_values),
+                modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.titleMedium
+            )
             TagType.entries.filter { it.ssDefaultValKey != null }.forEach {
                 TagValueSetting(it)
             }
@@ -615,25 +608,17 @@ private fun TagsValueSettings(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TagValueSetting(
-    tag: TagType,
-    modifier: Modifier = Modifier
+    tag: TagType, modifier: Modifier = Modifier
 ) {
     var listVisible by remember { mutableStateOf(false) }
-    var defaultValues by remember { mutableStateOf<List<String>>(emptyList()) }
     val newDefaultValue = rememberTextFieldState("")
 
     val context = LocalContext.current
-    val coroutineScope = rememberCoroutineScope()
-    val secureStorage = remember { SecureStorage(context) }
-
-    val updateAndSaveValues: (List<String>) -> Unit = { newValues ->
-        defaultValues = newValues
-        if (tag.ssDefaultValKey != null) {
-            coroutineScope.launch(context = Dispatchers.IO) {
-                secureStorage.storeObject(key = tag.ssDefaultValKey, objectToStore = newValues)
-            }
-        }
-    }
+    val settingsViewModel: SettingsViewModel = viewModel(
+        viewModelStoreOwner = context as ViewModelStoreOwner
+    )
+    val defaultTagValuesMap by settingsViewModel.defaultTagValues.observeAsState()
+    val defaultValues = defaultTagValuesMap?.get(tag.ssDefaultValKey).orEmpty()
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -649,8 +634,7 @@ private fun TagValueSetting(
             Text(stringResource(id = tag.title))
         }
         Button(
-            onClick = { listVisible = true }
-        ) {
+            onClick = { listVisible = true }) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_edit),
                 contentDescription = stringResource(id = R.string.title_edit)
@@ -659,16 +643,11 @@ private fun TagValueSetting(
     }
     if (listVisible) {
         ContentDialog(
-            onDismissRequest = { listVisible = false },
-            modifier = Modifier.padding(8.dp, 48.dp)
+            onDismissRequest = { listVisible = false }, modifier = Modifier.padding(8.dp, 48.dp)
         ) {
-            LaunchedEffect(Unit) {
-                withContext(Dispatchers.IO) {
-                    val storedArray = secureStorage.getObject(
-                        (tag.ssDefaultValKey!!),
-                        Array<String>::class.java
-                    )
-                    defaultValues = storedArray?.toMutableList() ?: emptyList()
+            LaunchedEffect(tag.ssDefaultValKey) {
+                tag.ssDefaultValKey?.let {
+                    settingsViewModel.loadDefaultTagValues(context, it)
                 }
             }
             Column(
@@ -679,7 +658,9 @@ private fun TagValueSetting(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(id = tag.title), style = MaterialTheme.typography.titleMedium )
+                    Text(
+                        stringResource(id = tag.title), style = MaterialTheme.typography.titleMedium
+                    )
                 }
                 val valueIsDuplicate = defaultValues.contains(newDefaultValue.text.toString())
                 Row(
@@ -691,7 +672,9 @@ private fun TagValueSetting(
                         val textToAdd = newDefaultValue.text.toString()
                         if (textToAdd.isNotBlank() && !valueIsDuplicate) {
                             val newList = listOf(textToAdd) + defaultValues
-                            updateAndSaveValues(newList)
+                            tag.ssDefaultValKey?.let {
+                                settingsViewModel.updateDefaultTagValues(context, it, newList)
+                            }
                             newDefaultValue.edit { replace(0, length, "") }
                         }
                     }
@@ -703,7 +686,9 @@ private fun TagValueSetting(
                         onKeyboardAction = { addNewValue() },
                         isError = valueIsDuplicate
                     )
-                    Button(onClick = addNewValue, modifier = Modifier.padding(top = 4.dp)) {
+                    Button(
+                        onClick = addNewValue, modifier = Modifier.padding(top = 4.dp)
+                    ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_add),
                             contentDescription = stringResource(id = R.string.add)
@@ -712,7 +697,7 @@ private fun TagValueSetting(
                 }
                 AnimatedVisibility(visible = valueIsDuplicate, modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        stringResource(id = R.string.value_contained_in_list),
+                        stringResource(id = R.string.tag_value_contained_in_list),
                         color = MaterialTheme.colorScheme.error
                     )
                 }
@@ -724,19 +709,17 @@ private fun TagValueSetting(
                 ) {
                     items(items = defaultValues, key = { item -> item }) { defaultValue ->
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(text = defaultValue, modifier = Modifier.weight(1f))
-                            OutlinedButton(
-                                onClick = {
-                                    val newList = defaultValues.filter { it != defaultValue }
-                                    updateAndSaveValues(newList)
-                                },
-                                shapes = ButtonDefaults.shapes()
-                            ) {
+                            OutlinedButton(onClick = {
+                                val newList = defaultValues.filter { it != defaultValue }
+                                tag.ssDefaultValKey?.let {
+                                    settingsViewModel.updateDefaultTagValues(context, it, newList)
+                                }
+                            }, shapes = ButtonDefaults.shapes()) {
                                 Icon(
                                     painter = painterResource(id = R.drawable.ic_delete),
                                     contentDescription = stringResource(id = R.string.delete)
@@ -746,8 +729,7 @@ private fun TagValueSetting(
                     }
                 }
                 Button(
-                    onClick = { listVisible = false },
-                    shapes = ButtonDefaults.shapes()
+                    onClick = { listVisible = false }, shapes = ButtonDefaults.shapes()
                 ) {
                     Text(
                         text = stringResource(id = R.string.ok),
@@ -770,12 +752,9 @@ private fun SettingsCard(
     var expanded by rememberSaveable { mutableStateOf(false) }
 
     Card(
-        modifier = modifier,
-        onClick = {
-            if (expandable)
-                expanded = !expanded
-        }
-    ) {
+        modifier = modifier, onClick = {
+            if (expandable) expanded = !expanded
+        }) {
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
@@ -788,8 +767,7 @@ private fun SettingsCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = stringResource(id = title),
-                        style = LocalFont.current.headlineSmall
+                        text = stringResource(id = title), style = LocalFont.current.headlineSmall
                     )
                     Text(
                         modifier = Modifier.padding(top = 4.dp),
@@ -803,14 +781,11 @@ private fun SettingsCard(
                         onCheckedChange = { expanded = !expanded },
                         shapes = IconButtonDefaults.toggleableShapes()
                     ) {
-                        val icon = if (expanded)
-                            R.drawable.ic_expand_less
-                        else
-                            R.drawable.ic_expand_more
+                        val icon = if (expanded) R.drawable.ic_expand_less
+                        else R.drawable.ic_expand_more
 
                         Icon(
-                            painterResource(id = icon),
-                            contentDescription = null
+                            painterResource(id = icon), contentDescription = null
                         )
                     }
                 }
@@ -825,8 +800,7 @@ private fun SettingsCard(
                     )
                 ) {
                     Column(
-                        modifier = Modifier.padding(8.dp),
-                        verticalArrangement = Arrangement.Center
+                        modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.Center
                     ) {
                         content()
                     }
@@ -844,15 +818,11 @@ private fun SettingsCardPreview() {
         val description = R.string.default_hashtag_text
         val content: @Composable ColumnScope.() -> Unit = {
             OutlinedTextField(
-                value = "Test",
-                onValueChange = { },
-                label = {
+                value = "Test", onValueChange = { }, label = {
                     Text(
                         text = stringResource(id = title)
                     )
-                },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                }, singleLine = true, modifier = Modifier.fillMaxWidth()
             )
         }
 

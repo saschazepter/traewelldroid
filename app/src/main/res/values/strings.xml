@@ -284,6 +284,8 @@
     <string name="settings_display_tags_in_card">Display tags in check-in card</string>
     <string name="settings_display_journey_number">Display journey numbers in check-in cards and connection search</string>
     <string name="settings_display_divergent_stop">Display divergent stops in connection search when the journey starts on a nearby station</string>
+    <string name="settings_custom_tag_keys">Allow custom tag keys</string>
+    <string name="settings_tag_default_values">Tag default values</string>
     <string name="mastodon_emoji" translatable="false">Mastodon Emoji</string>
     <string name="mastodon_emoji_description">Since you connected your Mastodon account to Träwelling, you can now use and display your Mastodon instance\'s custom emoji for your check-ins. Just give it a try 😄</string>
     <string name="title_report">Report</string>
@@ -467,11 +469,14 @@
     <string name="displayed_in_account_language">displayed in your selected account language</string>
     <string name="privacy_policy_title">Privacy Policy</string>
     <string name="privacy_policy_not_accepted">You have not yet accepted the current privacy policy of Träwelling. Please do this on the Träwelling website to continue using the app.</string>
-    <string name="tag_default_values">Tag default values</string>
-    <string name="tag_default_values_text">You can define default values for tags here.</string>
+    <string name="tags">Tags</string>
+    <string name="settings_tag_default_values_text">You can define default values for tags and enable custom tags here.</string>
     <string name="add">Add</string>
     <string name="new_value">New value</string>
-    <string name="value_contained_in_list">This value is already contained in the list.</string>    <!-- General strings previously provided by OSMDroid -->
+    <string name="tag_value_contained_in_list">This value is already contained in the list.</string>
+    <string name="tag_custom_title">Custom tag</string>
+    <string name="value">Value</string>
+    <string name="tag_custom_key_invalid">This tag key is invalid.</string>
     <string name="unknown">Unknown</string>
     <string name="format_distance_kilometers">%1$s km</string>
 </resources>
