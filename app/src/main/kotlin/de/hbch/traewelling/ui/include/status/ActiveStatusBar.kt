@@ -5,8 +5,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,11 +54,11 @@ fun ActiveStatusBar(
             }
         }
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = modifier
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = modifier.padding(bottom = 2.dp)
         ) {
             Row(
-                modifier = Modifier.height(58.dp).padding(horizontal = 8.dp),
+                modifier = Modifier.height(52.dp).padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -97,9 +98,10 @@ fun ActiveStatusBar(
                     )
                 }
             }
-            LinearProgressIndicator(
+            LinearWavyProgressIndicator(
                 progress = { progressAnimation },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                waveSpeed = 12.dp
             )
         }
     }

@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -23,8 +24,10 @@ fun PullToRefreshPushedBox(
     modifier: Modifier = Modifier,
     state: PullToRefreshState = rememberPullToRefreshState(),
     maxDistance: Dp = PullToRefreshDefaults.IndicatorMaxDistance,
+    indicatorBottomPadding: Dp = 16.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val indicatorMaxDistance = (maxDistance - indicatorBottomPadding).coerceAtLeast(0.dp)
     PullToRefreshBox(
         modifier = modifier,
         state = state,
@@ -34,7 +37,7 @@ fun PullToRefreshPushedBox(
             PullToRefreshDefaults.LoadingIndicator(
                 state = state,
                 isRefreshing = isRefreshing,
-                maxDistance = maxDistance,
+                maxDistance = indicatorMaxDistance,
                 modifier = Modifier.align(Alignment.TopCenter)
             )
         }
@@ -55,7 +58,9 @@ fun PullToRefreshInlineIndicator(
     isRefreshing: Boolean,
     modifier: Modifier = Modifier,
     maxDistance: Dp = PullToRefreshDefaults.IndicatorMaxDistance,
+    indicatorBottomPadding: Dp = 16.dp,
 ) {
+    val indicatorMaxDistance = (maxDistance - indicatorBottomPadding).coerceAtLeast(0.dp)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -64,7 +69,7 @@ fun PullToRefreshInlineIndicator(
         PullToRefreshDefaults.LoadingIndicator(
             state = state,
             isRefreshing = isRefreshing,
-            maxDistance = maxDistance,
+            maxDistance = indicatorMaxDistance,
             modifier = Modifier.align(Alignment.TopCenter)
         )
     }

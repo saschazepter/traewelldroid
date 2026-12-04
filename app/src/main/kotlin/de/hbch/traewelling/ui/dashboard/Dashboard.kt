@@ -115,7 +115,9 @@ fun Dashboard(
                     )
                     PullToRefreshInlineIndicator(
                         state = pullRefreshState,
-                        isRefreshing = refreshing
+                        isRefreshing = refreshing,
+                        maxDistance = 64.dp,
+                        indicatorBottomPadding = 0.dp
                     )
                 }
             }

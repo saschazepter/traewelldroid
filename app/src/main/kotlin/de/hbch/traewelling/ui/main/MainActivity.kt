@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -52,12 +53,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -247,6 +252,40 @@ fun TraewelldroidApp(
 
     val appBarState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(appBarState)
+    val appBarNestedScrollConnection = remember(scrollBehavior, appBarState) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
+                scrollBehavior.nestedScrollConnection.onPreScroll(available, source)
+
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (consumed.y == 0f && available.y > 0f) {
+                    appBarState.contentOffset = 0f
+                    return Offset.Zero
+                }
+                val adjustedY = if (appBarState.contentOffset + consumed.y > 0f) {
+                    -appBarState.contentOffset
+                } else {
+                    consumed.y
+                }
+                if (adjustedY == 0f) return Offset.Zero
+                return scrollBehavior.nestedScrollConnection.onPostScroll(
+                    consumed = consumed.copy(y = adjustedY),
+                    available = available,
+                    source = source,
+                )
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity =
+                scrollBehavior.nestedScrollConnection.onPreFling(available)
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
+                scrollBehavior.nestedScrollConnection.onPostFling(consumed, available)
+        }
+    }
 
     val menuItems = remember { mutableStateListOf<ComposeMenuItem>() }
     val menuItemsChanged: (List<ComposeMenuItem>) -> Unit = {
@@ -280,7 +319,7 @@ fun TraewelldroidApp(
     }
     Box {
         Scaffold(
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            modifier = Modifier.nestedScroll(appBarNestedScrollConnection),
             topBar = {
                 CenterAlignedTopAppBar(
                     title = {
@@ -495,9 +534,8 @@ fun TraewelldroidApp(
                 notificationsViewModel = notificationsViewModel,
                 snackbarHostState = snackbarHostState,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(innerPadding)
-                    .padding(horizontal = 16.dp),
+                    .fillMaxSize()
+                    .padding(innerPadding),
                 onMenuChange = menuItemsChanged,
                 onFloatingActionButtonChange = { icon, label, listener ->
                     fabIcon = icon

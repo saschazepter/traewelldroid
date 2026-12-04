@@ -3,9 +3,14 @@ package de.hbch.traewelling.navigation
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.ShortcutManager
+import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDeepLink
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -176,7 +184,7 @@ fun TraewelldroidNavHost(
         },
         modifier = modifier
     ) {
-        composable<Dashboard> {
+        screenComposable<Dashboard> {
             var initialized by remember { mutableStateOf(false) }
             if (!initialized) {
                 onMenuChange(listOf())
@@ -194,7 +202,7 @@ fun TraewelldroidNavHost(
             onResetFloatingActionButton()
         }
 
-        composable<EnRoute> {
+        screenComposable<EnRoute> {
             var initialized by remember { mutableStateOf(false) }
             if (!initialized) {
                 onMenuChange(listOf())
@@ -208,7 +216,7 @@ fun TraewelldroidNavHost(
                 joinConnection = navToJoinConnection
             )
         }
-        composable<Notifications> {
+        screenComposable<Notifications> {
             var initialized by remember { mutableStateOf(false) }
             if (!initialized) {
                 onMenuChange(listOf(
@@ -238,7 +246,7 @@ fun TraewelldroidNavHost(
                 unreadNotificationsChanged = onNotificationCountChange
             )
         }
-        composable<Statistics> {
+        screenComposable<Statistics> {
             var initialized by remember { mutableStateOf(false) }
             if (!initialized) {
                 onMenuChange(listOf())
@@ -249,7 +257,7 @@ fun TraewelldroidNavHost(
             )
             onResetFloatingActionButton()
         }
-        composable<PersonalProfile>(
+        screenComposable<PersonalProfile>(
             deepLinks = PersonalProfile.deepLinks.toNavDeepLinks()
         ) {
             val profile: PersonalProfile = it.toRoute()
@@ -308,7 +316,7 @@ fun TraewelldroidNavHost(
 
             onResetFloatingActionButton()
         }
-        composable<ProfileEdit> {
+        screenComposable<ProfileEdit> {
             EditProfile(
                 snackbarHostState = snackbarHostState,
                 manageTrustedUsers = {
@@ -318,7 +326,7 @@ fun TraewelldroidNavHost(
                 }
             )
         }
-        composable<ManageFollowers>(deepLinks = ManageFollowers.deepLinks.toNavDeepLinks()) {
+        screenComposable<ManageFollowers>(deepLinks = ManageFollowers.deepLinks.toNavDeepLinks()) {
             val data: ManageFollowers = it.toRoute()
             ManageFollowers(
                 snackbarHostState = snackbarHostState,
@@ -326,10 +334,10 @@ fun TraewelldroidNavHost(
                 userSelectedAction = navToUserProfile
             )
         }
-        composable<TrustedUsers> {
+        screenComposable<TrustedUsers> {
             TrustedUsers()
         }
-        composable<DailyStatistics>(
+        screenComposable<DailyStatistics>(
             deepLinks = DailyStatistics.deepLinks.toNavDeepLinks()
         ) {
             var initialized by remember { mutableStateOf(false) }
@@ -351,7 +359,7 @@ fun TraewelldroidNavHost(
             )
             onResetFloatingActionButton()
         }
-        composable<Settings> {
+        screenComposable<Settings> {
             var initialized by remember { mutableStateOf(false) }
             if (!initialized) {
                 onMenuChange(listOf())
@@ -364,14 +372,14 @@ fun TraewelldroidNavHost(
             )
             onResetFloatingActionButton()
         }
-        composable<StatusDetails>(
+        screenComposable<StatusDetails>(
             deepLinks = StatusDetails.deepLinks.toNavDeepLinks()
         ) {
             val statusDetails: StatusDetails = it.toRoute()
             val statusId = statusDetails.statusId
             if (statusId == 0) {
                 navController.popBackStack()
-                return@composable
+                return@screenComposable
             }
             var initialized by remember { mutableStateOf(false) }
             if (!initialized) {
@@ -417,7 +425,7 @@ fun TraewelldroidNavHost(
                 statusSelected = navToStatusDetails
             )
         }
-        composable<SearchConnection>(
+        screenComposable<SearchConnection>(
             deepLinks = SearchConnection.deepLinks.toNavDeepLinks()
         ) {
             val data: SearchConnection = it.toRoute()
@@ -465,12 +473,12 @@ fun TraewelldroidNavHost(
             )
             onResetFloatingActionButton()
         }
-        composable<ManualTripCreation> {
+        screenComposable<ManualTripCreation> {
             ManualTripCreation(
                 onTripCreated = navToSelectDestination
             )
         }
-        composable<SelectDestination> {
+        screenComposable<SelectDestination> {
             val data: SelectDestination = it.toRoute()
             val editMode = data.editMode
             var initialized by remember { mutableStateOf(false) }
@@ -495,7 +503,7 @@ fun TraewelldroidNavHost(
             )
             onResetFloatingActionButton()
         }
-        composable<CheckIn> {
+        screenComposable<CheckIn> {
             val data: CheckIn = it.toRoute()
             val editMode = data.editMode
             val initText =
@@ -572,7 +580,7 @@ fun TraewelldroidNavHost(
             )
             onResetFloatingActionButton()
         }
-        composable<CheckInResult> {
+        screenComposable<CheckInResult> {
             var initialized by remember { mutableStateOf(false) }
             if (!initialized) {
                 onMenuChange(listOf())
@@ -605,6 +613,22 @@ fun TraewelldroidNavHost(
                     }
                 }
             )
+        }
+    }
+}
+
+private inline fun <reified T : Any> NavGraphBuilder.screenComposable(
+    deepLinks: List<NavDeepLink> = emptyList(),
+    noinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit
+) {
+    composable<T>(deepLinks = deepLinks) { backStackEntry ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .padding(horizontal = 16.dp)
+        ) {
+            content(backStackEntry)
         }
     }
 }
