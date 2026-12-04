@@ -28,13 +28,17 @@ private inline fun <T> safeApiCall(block: () -> Response<T>): T? =
         Logger.captureException(it)
     }.getOrNull()
 
-@Suppress("SENSELESS_COMPARISON")
+private fun <T> runtimeOrNull(value: T?): T? = value
+
 private fun Status?.sanitizeStatus(): Status? {
     val status = this ?: return null
-    val journey = status.journey ?: return null
-    val origin = journey.origin ?: return null
-    val destination = journey.destination ?: return null
-    if (origin.departurePlanned == null || origin.station == null || destination.station == null) {
+    val journey = runtimeOrNull(status.journey) ?: return null
+    val origin = runtimeOrNull(journey.origin) ?: return null
+    val destination = runtimeOrNull(journey.destination) ?: return null
+    if (runtimeOrNull(origin.departurePlanned) == null ||
+        runtimeOrNull(origin.station) == null ||
+        runtimeOrNull(destination.station) == null
+    ) {
         return null
     }
     return status

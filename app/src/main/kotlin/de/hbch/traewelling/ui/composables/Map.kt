@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.UiComposable
 import androidx.compose.ui.platform.LocalContext
 import com.jcloquell.androidsecurestorage.SecureStorage
 import androidx.compose.ui.graphics.Color
@@ -54,6 +55,7 @@ import org.maplibre.compose.sources.GeoJsonData
 import org.maplibre.compose.sources.rememberGeoJsonSource
 import org.maplibre.compose.sources.rememberRasterTileSource
 import org.maplibre.compose.style.BaseStyle
+import org.maplibre.compose.util.MaplibreComposable
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
 
@@ -70,6 +72,7 @@ fun openRailwayMapTileUrl(layer: OpenRailwayMapLayer): String =
     "https://tiles.openrailwaymap.org/${layer.key}/{z}/{x}/{y}.png"
 
 @Composable
+@UiComposable
 fun OpenRailwayMapView(
     modifier: Modifier = Modifier,
     initialCameraPosition: CameraPosition = CameraPosition(),
@@ -79,8 +82,35 @@ fun OpenRailwayMapView(
     showControls: Boolean = true,
     uiOptions: MapUiOptions = MapUiOptions.Standard,
     onMapReady: (MapState) -> Unit = { },
-    overlayContent: @Composable BoxScope.() -> Unit = {},
-    content: @Composable @org.maplibre.compose.util.MaplibreComposable () -> Unit = {}
+    content: @Composable @MaplibreComposable () -> Unit = {}
+) {
+    OpenRailwayMapView(
+        modifier = modifier,
+        initialCameraPosition = initialCameraPosition,
+        defaultOrmEnabled = defaultOrmEnabled,
+        ormEnabled = ormEnabled,
+        onOrmEnabledChange = onOrmEnabledChange,
+        showControls = showControls,
+        uiOptions = uiOptions,
+        onMapReady = onMapReady,
+        overlayContent = {},
+        content = content
+    )
+}
+
+@Composable
+@UiComposable
+fun OpenRailwayMapView(
+    modifier: Modifier = Modifier,
+    initialCameraPosition: CameraPosition = CameraPosition(),
+    defaultOrmEnabled: Boolean = true,
+    ormEnabled: Boolean? = null,
+    onOrmEnabledChange: ((Boolean) -> Unit)? = null,
+    showControls: Boolean = true,
+    uiOptions: MapUiOptions = MapUiOptions.Standard,
+    onMapReady: (MapState) -> Unit = { },
+    overlayContent: @Composable @UiComposable BoxScope.() -> Unit,
+    content: @Composable @MaplibreComposable () -> Unit = {}
 ) {
     val context = LocalContext.current
     val secureStorage = remember { SecureStorage(context) }
@@ -304,7 +334,7 @@ fun extractPositionsFromGeoJson(element: com.google.gson.JsonElement?): List<Pos
 }
 
 @Composable
-@org.maplibre.compose.util.MaplibreComposable
+@MaplibreComposable
 fun RoutePolylineLayer(
     geoJson: Any?,
     defaultColorHex: String? = null,

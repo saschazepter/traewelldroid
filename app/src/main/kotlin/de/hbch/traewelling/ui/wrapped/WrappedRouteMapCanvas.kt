@@ -222,8 +222,18 @@ internal suspend fun prepareWrappedRouteMapFiles(
             }
         }
     } finally {
-        mainWriters.values.forEach { runCatching { it.close() } }
-        approxWriters.values.forEach { runCatching { it.close() } }
+        mainWriters.values.forEach {
+            try {
+                it.close()
+            } catch (_: Exception) {
+            }
+        }
+        approxWriters.values.forEach {
+            try {
+                it.close()
+            } catch (_: Exception) {
+            }
+        }
     }
 
     val sortedDisplayCategories = ROUTE_MAP_CATEGORY_ORDER.filter { it in presentCategories } +
@@ -391,7 +401,10 @@ internal suspend fun captureWrappedMapSnapshot(
             }
         } finally {
             snapshotter.close()
-            runCatching { snapshotter.awaitClosed() }
+            try {
+                snapshotter.awaitClosed()
+            } catch (_: Exception) {
+            }
         }
     }
 
