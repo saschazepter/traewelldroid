@@ -37,7 +37,6 @@ import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.PullToRefreshInlineIndicator
 import de.hbch.traewelling.ui.include.cardSearchStation.CardSearch
 import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
-import de.hbch.traewelling.ui.wrapped.WrappedTeaser
 import de.hbch.traewelling.util.OnBottomReached
 import de.hbch.traewelling.util.checkInList
 import de.hbch.traewelling.util.openLink
@@ -122,9 +121,12 @@ fun Dashboard(
                 }
             }
 
-            if (alerts.isNotEmpty()) {
+            if (wrappedActive || alerts.isNotEmpty()) {
                 item {
-                    AlertCarousel(traewellingAlerts = alerts)
+                    AlertCarousel(
+                        traewellingAlerts = alerts,
+                        showWrappedTeaser = wrappedActive
+                    )
                 }
             }
 
@@ -178,14 +180,6 @@ fun Dashboard(
                             }
                         }
                     }
-                }
-            }
-
-            if (wrappedActive) {
-                item {
-                    WrappedTeaser(
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             }
 

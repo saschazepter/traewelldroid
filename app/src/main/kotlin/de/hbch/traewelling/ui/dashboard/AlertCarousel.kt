@@ -31,18 +31,34 @@ import de.hbch.traewelling.api.models.alert.Alert
 import de.hbch.traewelling.theme.LocalColorScheme
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
+import de.hbch.traewelling.ui.wrapped.WrappedTeaser
 import de.hbch.traewelling.util.openLink
 import java.util.Locale
 import androidx.core.net.toUri
 
+private sealed interface CarouselItem {
+    data object WrappedTeaser : CarouselItem
+    data class TraewellingAlert(val alert: Alert) : CarouselItem
+}
+
 @Composable
 fun AlertCarousel(
     traewellingAlerts: List<Alert>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showWrappedTeaser: Boolean = false
 ) {
-    if (traewellingAlerts.isEmpty()) return
+    val items = buildList {
+        if (showWrappedTeaser) {
+            add(CarouselItem.WrappedTeaser)
+        }
+        traewellingAlerts.forEach { alert ->
+            add(CarouselItem.TraewellingAlert(alert))
+        }
+    }
 
-    val pagerState = rememberPagerState(pageCount = { traewellingAlerts.size })
+    if (items.isEmpty()) return
+
+    val pagerState = rememberPagerState(pageCount = { items.size })
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -54,20 +70,26 @@ fun AlertCarousel(
             pageSpacing = 16.dp,
             modifier = Modifier.fillMaxWidth()
         ) { page ->
-            AlertCard(
-                alert = traewellingAlerts[page],
-                traewellingAlert = true
-            )
+            when (val item = items.getOrNull(page)) {
+                CarouselItem.WrappedTeaser -> WrappedTeaser(
+                    modifier = Modifier.fillMaxWidth()
+                )
+                is CarouselItem.TraewellingAlert -> AlertCard(
+                    alert = item.alert,
+                    traewellingAlert = true
+                )
+                null -> Unit
+            }
         }
 
-        if (traewellingAlerts.size > 1) {
+        if (items.size > 1) {
             Row(
                 Modifier
                     .fillMaxWidth()
                     .padding(bottom = 8.dp),
                 horizontalArrangement = Arrangement.Center
             ) {
-                repeat(traewellingAlerts.size) { iteration ->
+                repeat(items.size) { iteration ->
                     val color = if (pagerState.currentPage == iteration) {
                         LocalColorScheme.current.primary
                     } else {
