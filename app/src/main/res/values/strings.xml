@@ -327,9 +327,11 @@
     <string name="follow_request_accepted">Follow request successfully accepted</string>
     <string name="follow_request_declined">Follow request successfully declined</string>
     <string name="remove_follower">Remove follower</string>
+    <string name="remove_follower_confirmation">Are you sure you want to remove follower @%1$s?</string>
     <string name="remove">Remove</string>
-    <string name="remove_follower_success">Follower successfully removed</string>
-    <string name="remove_follower_error">Follower could not be removed. Please try again later.</string>
+    <string name="remove_follower_success">Follower @%1$s was successfully removed</string>
+    <string name="remove_follower_error">Follower @%1$s could not be removed. Please try again later.</string>
+    <string name="remove_following_success">You are no longer following @%1$s.</string>
     <string name="expires_at">expires: %1$s</string>
     <string name="never">never</string>
     <string name="trusted_expires_never">Trust until removed</string>

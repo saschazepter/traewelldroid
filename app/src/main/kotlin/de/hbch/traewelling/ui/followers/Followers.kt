@@ -10,26 +10,29 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,59 +56,88 @@ fun ManageFollowers(
     userSelectedAction: (String, Boolean, Boolean) -> Unit = { _, _, _ -> }
 ) {
     val manageFollowersViewModel: ManageFollowersViewModel = viewModel()
-    var selectedTab by rememberSaveable { mutableIntStateOf(if (showFollowRequests) 2 else 0) }
-
+    val pagerState = rememberPagerState(
+        initialPage = if (showFollowRequests) 2 else 0,
+        pageCount = { 3 }
+    )
+    val coroutineScope = rememberCoroutineScope()
     Column(
         modifier = modifier.fillMaxSize()
     ) {
-        PrimaryTabRow(selectedTabIndex = selectedTab) {
+        PrimaryScrollableTabRow(selectedTabIndex = pagerState.currentPage, edgePadding = 0.dp) {
             Tab(
-                selected = selectedTab == 0,
-                onClick = { selectedTab = 0 },
+                selected = pagerState.currentPage == 0,
+                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(0) } },
                 text = {
                     Text(text = stringResource(id = R.string.followers))
                 }
             )
             Tab(
-                selected = selectedTab == 1,
-                onClick = { selectedTab = 1 },
+                selected = pagerState.currentPage == 1,
+                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(1) } },
                 text = {
                     Text(text = stringResource(id = R.string.followings))
                 }
             )
             Tab(
-                selected = selectedTab == 2,
-                onClick = { selectedTab = 2 },
+                selected = pagerState.currentPage == 2,
+                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(2) } },
                 text = {
                     Text(text = stringResource(id = R.string.follow_requests))
                 }
             )
         }
-        when (selectedTab) {
-            0 -> {
-                Followers(
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize()
+        ) { page ->
+            when (page) {
+                0 -> Followers(
                     snackbarHostState = snackbarHostState,
-                    onUserSelected = { userSelectedAction(it.username, it.privateProfile, it.following) },
-                    nextPageAction = { manageFollowersViewModel.getFollowers(it) },
+                    state = manageFollowersViewModel.followersState,
+                    viewModel = manageFollowersViewModel,
+                    isActive = pagerState.currentPage == 0,
+                    onUserSelected = {
+                        userSelectedAction(
+                            it.username,
+                            it.privateProfile,
+                            it.following
+                        )
+                    },
                     removeAction = { manageFollowersViewModel.removeFollower(it) },
                     removeSuccessString = R.string.remove_follower_success,
-                    removeErrorString = R.string.remove_follower_error
+                    removeErrorString = R.string.remove_follower_error,
+                    requireRemovalConfirmation = true
                 )
-            }
-            1 -> {
-                Followers(
+
+                1 -> Followers(
                     snackbarHostState = snackbarHostState,
-                    onUserSelected = { userSelectedAction(it.username, it.privateProfile, it.following) },
-                    nextPageAction = { manageFollowersViewModel.getFollowings(it) },
+                    state = manageFollowersViewModel.followingsState,
+                    viewModel = manageFollowersViewModel,
+                    isActive = pagerState.currentPage == 1,
+                    onUserSelected = {
+                        userSelectedAction(
+                            it.username,
+                            it.privateProfile,
+                            it.following
+                        )
+                    },
                     removeAction = { manageFollowersViewModel.unfollowUser(it) },
-                    removeSuccessString = R.string.remove_follower_success,
+                    removeSuccessString = R.string.remove_following_success,
                     removeErrorString = R.string.remove_follower_error
                 )
-            }
-            2 -> {
-                FollowRequests(
+
+                2 -> FollowRequests(
                     snackbarHostState = snackbarHostState,
-                    onUserSelected = { userSelectedAction(it.username, it.privateProfile, it.following) },
+                    viewModel = manageFollowersViewModel,
+                    isActive = pagerState.currentPage == 2,
+                    onUserSelected = {
+                        userSelectedAction(
+                            it.username,
+                            it.privateProfile,
+                            it.following
+                        )
+                    },
                 )
             }
         }
@@ -113,99 +145,138 @@ fun ManageFollowers(
 }
 
 @Composable
-private fun Followers(
-    snackbarHostState: SnackbarHostState,
-    onUserSelected: (User) -> Unit,
-    nextPageAction: suspend (Int) -> List<User>,
-    removeAction: suspend (Int) -> Boolean,
-    @StringRes removeSuccessString: Int,
-    @StringRes removeErrorString: Int,
-    modifier: Modifier = Modifier
+private fun LoadFollowers(
+    state: FollowersListState,
+    columnState: LazyListState,
+    isActive: Boolean,
+    onActivate: () -> Unit,
+    onLoadMore: () -> Unit
 ) {
-    val coroutineScope = rememberCoroutineScope()
-    val removeSuccessMessage = stringResource(removeSuccessString)
-    val removeErrorMessage = stringResource(removeErrorString)
-    var currentPage by remember { mutableIntStateOf(1) }
-    var refreshTrigger by remember { mutableIntStateOf(0) }
-    val users = remember { mutableStateListOf<User>() }
-    val columnState = rememberLazyListState()
-    var isLoading by remember { mutableStateOf(false) }
-    var hasMore by remember { mutableStateOf(true) }
-    val shouldLoadMore by remember {
+    val shouldLoadMore by remember(columnState) {
         derivedStateOf {
             val lastVisibleItem = columnState.layoutInfo.visibleItemsInfo.lastOrNull()
             lastVisibleItem != null && lastVisibleItem.index == columnState.layoutInfo.totalItemsCount - 1
         }
     }
 
-    LaunchedEffect(currentPage, refreshTrigger) {
-        isLoading = true
-        val page = currentPage
-        if (page == 1) {
-            users.clear()
+    LaunchedEffect(isActive) {
+        if (isActive) {
+            onActivate()
         }
-        val nextPage = nextPageAction(page)
-        val existingIds = users.mapTo(HashSet()) { it.id }
-        val newUsers = nextPage.filter { it.id !in existingIds }
-        hasMore = newUsers.isNotEmpty()
-        users.addAll(newUsers)
-        isLoading = false
     }
 
-    LaunchedEffect(shouldLoadMore, isLoading, hasMore, users.size) {
-        if (shouldLoadMore && !isLoading && hasMore) {
-            currentPage++
+    LaunchedEffect(shouldLoadMore, state.isLoading, state.hasMore, state.users.size, isActive) {
+        if (isActive && shouldLoadMore && !state.isLoading && state.hasMore) {
+            onLoadMore()
         }
     }
+}
+
+@Composable
+private fun Followers(
+    snackbarHostState: SnackbarHostState,
+    state: FollowersListState,
+    viewModel: ManageFollowersViewModel,
+    isActive: Boolean,
+    onUserSelected: (User) -> Unit,
+    removeAction: suspend (Int) -> Boolean,
+    @StringRes removeSuccessString: Int,
+    @StringRes removeErrorString: Int,
+    modifier: Modifier = Modifier,
+    requireRemovalConfirmation: Boolean = false
+) {
+    val coroutineScope = rememberCoroutineScope()
+    val columnState = rememberLazyListState()
+    LoadFollowers(
+        state = state,
+        columnState = columnState,
+        isActive = isActive,
+        onActivate = { viewModel.loadInitial(state) },
+        onLoadMore = { viewModel.loadNextPage(state) }
+    )
 
     PullToRefreshPushedBox(
         modifier = Modifier.fillMaxSize(),
-        isRefreshing = isLoading,
-        onRefresh = {
-            hasMore = true
-            currentPage = 1
-            refreshTrigger++
-        }
+        isRefreshing = state.isLoading,
+        onRefresh = { viewModel.refresh(state) }
     ) {
-        if (users.isNotEmpty()) {
-            LazyColumn(
-                state = columnState,
-                modifier = modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(users, key = { it.id }) { user ->
-                    var isRemoving by remember { mutableStateOf(false) }
-                    UserRow(
-                        user = user,
-                        onUserSelected = onUserSelected,
-                        additionalActions = {
-                            IconButton(
-                                onClick = {
-                                    isRemoving = true
-                                    coroutineScope.launch {
-                                        val success = removeAction(user.id)
-                                        val message = if (success) {
-                                            users.remove(user)
-                                            removeSuccessMessage
-                                        } else {
-                                            removeErrorMessage
-                                        }
-                                        isRemoving = false
-                                        snackbarHostState.showSnackbar(
-                                            message,
-                                            duration = SnackbarDuration.Short
-                                        )
-                                    }
-                                },
-                                shapes = IconButtonDefaults.shapes(),
-                                enabled = !isRemoving
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_person_remove),
-                                    contentDescription = stringResource(R.string.remove)
+        LazyColumn(
+            state = columnState,
+            modifier = modifier
+                .fillMaxSize()
+                .padding(top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(state.users, key = { it.id }) { user ->
+                val removeSuccessMessage = stringResource(removeSuccessString, user.username)
+                val removeErrorMessage = stringResource(removeErrorString, user.username)
+                var isRemoving by remember { mutableStateOf(false) }
+                var removalConfirmationVisible by remember { mutableStateOf(false) }
+
+                fun removeUser() {
+                    isRemoving = true
+                    coroutineScope.launch {
+                        val success = removeAction(user.id)
+                        val message = if (success) removeSuccessMessage else removeErrorMessage
+                        isRemoving = false
+                        snackbarHostState.showSnackbar(
+                            message,
+                            duration = SnackbarDuration.Short
+                        )
+                    }
+                }
+
+                UserRow(
+                    user = user,
+                    onUserSelected = onUserSelected
+                ) {
+                    IconButton(
+                        onClick = {
+                            if (requireRemovalConfirmation) {
+                                removalConfirmationVisible = true
+                            } else {
+                                removeUser()
+                            }
+                        },
+                        shapes = IconButtonDefaults.shapes(),
+                        enabled = !isRemoving
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_person_remove),
+                            contentDescription = stringResource(R.string.remove)
+                        )
+                    }
+                }
+
+                if (removalConfirmationVisible) {
+                    AlertDialog(
+                        onDismissRequest = { removalConfirmationVisible = false },
+                        title = {
+                            Text(text = stringResource(R.string.remove_follower))
+                        },
+                        text = {
+                            Text(
+                                text = stringResource(
+                                    R.string.remove_follower_confirmation,
+                                    user.username
                                 )
+                            )
+                        },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    removalConfirmationVisible = false
+                                    removeUser()
+                                }
+                            ) {
+                                Text(text = stringResource(R.string.remove))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(
+                                onClick = { removalConfirmationVisible = false }
+                            ) {
+                                Text(text = stringResource(R.string.abort))
                             }
                         }
                     )
@@ -218,125 +289,87 @@ private fun Followers(
 @Composable
 private fun FollowRequests(
     snackbarHostState: SnackbarHostState,
+    viewModel: ManageFollowersViewModel,
+    isActive: Boolean,
     onUserSelected: (User) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val viewModel: ManageFollowersViewModel = viewModel()
     val errorOccurredMessage = stringResource(R.string.error_occurred)
     val requestAcceptedMessage = stringResource(R.string.follow_request_accepted)
     val requestDeclinedMessage = stringResource(R.string.follow_request_declined)
-
-    var currentPage by remember { mutableIntStateOf(1) }
-    var refreshTrigger by remember { mutableIntStateOf(0) }
-    val users = remember { mutableStateListOf<User>() }
     val columnState = rememberLazyListState()
-    var isLoading by remember { mutableStateOf(false) }
-    var hasMore by remember { mutableStateOf(true) }
-    val shouldLoadMore by remember {
-        derivedStateOf {
-            val lastVisibleItem = columnState.layoutInfo.visibleItemsInfo.lastOrNull()
-            lastVisibleItem != null && lastVisibleItem.index == columnState.layoutInfo.totalItemsCount - 1
-        }
-    }
-
-    LaunchedEffect(currentPage, refreshTrigger) {
-        isLoading = true
-        val page = currentPage
-        if (page == 1) {
-            users.clear()
-        }
-        val nextPage = viewModel.getFollowRequests(page)
-        val existingIds = users.mapTo(HashSet()) { it.id }
-        val newUsers = nextPage.filter { it.id !in existingIds }
-        hasMore = newUsers.isNotEmpty()
-        users.addAll(newUsers)
-        isLoading = false
-    }
-
-    LaunchedEffect(shouldLoadMore, isLoading, hasMore, users.size) {
-        if (shouldLoadMore && !isLoading && hasMore) {
-            currentPage++
-        }
-    }
+    val state = viewModel.followRequestsState
+    LoadFollowers(
+        state = state,
+        columnState = columnState,
+        isActive = isActive,
+        onActivate = { viewModel.loadInitial(state) },
+        onLoadMore = { viewModel.loadNextPage(state) }
+    )
 
     PullToRefreshPushedBox(
         modifier = Modifier.fillMaxSize(),
-        isRefreshing = isLoading,
-        onRefresh = {
-            hasMore = true
-            currentPage = 1
-            refreshTrigger++
-        }
+        isRefreshing = state.isLoading,
+        onRefresh = { viewModel.refresh(state) }
     ) {
-        if (users.isNotEmpty()) {
-            LazyColumn(
-                state = columnState,
-                modifier = modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(users, key = { it.id }) { user ->
-                    var isRemoving by remember { mutableStateOf(false) }
-                    UserRow(
-                        user = user,
-                        onUserSelected = onUserSelected,
-                        additionalActions = {
-                            IconButton(
-                                onClick = {
-                                    isRemoving = true
-                                    coroutineScope.launch {
-                                        val success = viewModel.acceptFollowRequest(user.id)
-                                        val message = if (success) {
-                                            users.remove(user)
-                                            requestAcceptedMessage
-                                        } else {
-                                            errorOccurredMessage
-                                        }
-                                        isRemoving = false
-                                        snackbarHostState.showSnackbar(
-                                            message,
-                                            duration = SnackbarDuration.Short
-                                        )
-                                    }
-                                },
-                                shapes = IconButtonDefaults.shapes(),
-                                enabled = !isRemoving
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_check),
-                                    contentDescription = stringResource(R.string.accept)
+        LazyColumn(
+            state = columnState,
+            modifier = modifier
+                .fillMaxSize()
+                .padding(top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(state.users, key = { it.id }) { user ->
+                var isRemoving by remember { mutableStateOf(false) }
+                UserRow(
+                    user = user,
+                    onUserSelected = onUserSelected
+                ) {
+                    IconButton(
+                        onClick = {
+                            isRemoving = true
+                            coroutineScope.launch {
+                                val success = viewModel.acceptFollowRequest(user.id)
+                                val message =
+                                    if (success) requestAcceptedMessage else errorOccurredMessage
+                                isRemoving = false
+                                snackbarHostState.showSnackbar(
+                                    message,
+                                    duration = SnackbarDuration.Short
                                 )
                             }
-                            IconButton(
-                                onClick = {
-                                    isRemoving = true
-                                    coroutineScope.launch {
-                                        val success = viewModel.declineFollowRequest(user.id)
-                                        val message = if (success) {
-                                            users.remove(user)
-                                            requestDeclinedMessage
-                                        } else {
-                                            errorOccurredMessage
-                                        }
-                                        isRemoving = false
-                                        snackbarHostState.showSnackbar(
-                                            message,
-                                            duration = SnackbarDuration.Short
-                                        )
-                                    }
-                                },
-                                shapes = IconButtonDefaults.shapes(),
-                                enabled = !isRemoving
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_remove),
-                                    contentDescription = stringResource(R.string.remove)
+                        },
+                        shapes = IconButtonDefaults.shapes(),
+                        enabled = !isRemoving
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_check),
+                            contentDescription = stringResource(R.string.accept)
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            isRemoving = true
+                            coroutineScope.launch {
+                                val success = viewModel.declineFollowRequest(user.id)
+                                val message =
+                                    if (success) requestDeclinedMessage else errorOccurredMessage
+                                isRemoving = false
+                                snackbarHostState.showSnackbar(
+                                    message,
+                                    duration = SnackbarDuration.Short
                                 )
                             }
-                        }
-                    )
+                        },
+                        shapes = IconButtonDefaults.shapes(),
+                        enabled = !isRemoving
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_remove),
+                            contentDescription = stringResource(R.string.remove)
+                        )
+                    }
                 }
             }
         }
