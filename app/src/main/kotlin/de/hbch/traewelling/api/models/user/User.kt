@@ -22,9 +22,28 @@ data class User(
     @SerializedName("muted") val muted: Boolean,
     @SerializedName("bio") val bio: String?,
     val defaultStatusVisibility: StatusVisibility?,
-    val followedBy: Boolean
+    val followedBy: Boolean,
+    val pointsEnabled: Boolean? = null,
+    val profileLinks: List<ProfileLink>? = null
 ) {
-    val averageSpeed: Double get() = (distance / 1000.0) / (duration / 60.0)
+    val averageSpeed: Double
+        get() = if (duration > 0) (distance / 1000.0) / (duration / 60.0) else 0.0
+
+    val resolvedProfileLinks: List<ProfileLink>
+        get() {
+            val links = profileLinks.orEmpty().filter { it.url.isNotBlank() }
+            val hasMastodonLink = links.any { it.type == ProfileLinkType.MASTODON }
+            val normalizedUrls = links.map { normalizeUrlForComparison(it.url) }.toSet()
+            val linkedMastodon = mastodonUrl?.trim()?.takeIf { it.isNotBlank() }
+            return if (linkedMastodon != null && !hasMastodonLink && normalizeUrlForComparison(linkedMastodon) !in normalizedUrls) {
+                links + ProfileLink(name = ProfileLinkType.MASTODON.apiValue, url = linkedMastodon)
+            } else {
+                links
+            }
+        }
+
+    private fun normalizeUrlForComparison(url: String): String =
+        url.trim().trimEnd('/').lowercase()
 }
 
 data class LightUser(

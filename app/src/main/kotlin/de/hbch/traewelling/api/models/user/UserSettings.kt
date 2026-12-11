@@ -17,7 +17,8 @@ data class UserSettings(
     val mastodonVisibility: StatusVisibility?,
     @SerializedName("friendCheckin") val allowedPersonsToCheckIn: AllowedPersonsToCheckIn,
     val likesEnabled: Boolean,
-    val pointsEnabled: Boolean
+    val pointsEnabled: Boolean,
+    val profileLinks: List<ProfileLink>? = null
 )
 
 data class SaveUserSettings(
@@ -32,4 +33,5 @@ data class SaveUserSettings(
     val likesEnabled: Boolean,
     val pointsEnabled: Boolean,
     val email: String,
+    val profileLinks: List<ProfileLink> = emptyList(),
 )

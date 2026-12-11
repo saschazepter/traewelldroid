@@ -56,6 +56,7 @@ import de.hbch.traewelling.ui.statistics.Statistics
 import de.hbch.traewelling.ui.statusDetail.StatusDetail
 import de.hbch.traewelling.ui.user.EditProfile
 import de.hbch.traewelling.ui.user.Profile
+import de.hbch.traewelling.ui.user.ProfileTopBarState
 import de.hbch.traewelling.ui.user.TrustedUsers
 import de.hbch.traewelling.util.HOME
 import de.hbch.traewelling.util.popBackStackAndNavigate
@@ -78,7 +79,9 @@ fun TraewelldroidNavHost(
     onFloatingActionButtonChange: (Int, Int, () -> Unit) -> Unit = { _, _, _ -> },
     onResetFloatingActionButton: () -> Unit = { },
     onMenuChange: (List<ComposeMenuItem>) -> Unit = { },
-    onNotificationCountChange: () -> Unit = { }
+    onNotificationCountChange: () -> Unit = { },
+    onTopBarProfileChange: (ProfileTopBarState?) -> Unit = { },
+    onClearTopBarProfile: (String) -> Unit = { }
 ) {
     val context = LocalContext.current
     val secureStorage = SecureStorage(context)
@@ -293,6 +296,7 @@ fun TraewelldroidNavHost(
 
             Profile(
                 username = profile.username,
+                ownerKey = it.id,
                 isPrivateProfile = profile.isPrivateProfile,
                 isFollowing = profile.isFollowing,
                 loggedInUserViewModel = loggedInUserViewModel,
@@ -305,16 +309,8 @@ fun TraewelldroidNavHost(
                 },
                 userSelectedAction = navToUserProfile,
                 joinConnection = navToJoinConnection,
-                editProfile = {
-                    navController.navigate(ProfileEdit) {
-                        launchSingleTop = true
-                    }
-                },
-                manageFollowerAction = {
-                    navController.navigate(ManageFollowers()) {
-                        launchSingleTop = true
-                    }
-                }
+                onTopBarProfileChange = onTopBarProfileChange,
+                onClearTopBarProfile = onClearTopBarProfile
             )
 
             onResetFloatingActionButton()
@@ -371,7 +367,17 @@ fun TraewelldroidNavHost(
             Settings(
                 snackbarHostState = snackbarHostState,
                 loggedInUserViewModel = loggedInUserViewModel,
-                emojiPackItemAdapter = (context as? MainActivity)?.emojiPackItemAdapter
+                emojiPackItemAdapter = (context as? MainActivity)?.emojiPackItemAdapter,
+                editProfile = {
+                    navController.navigate(ProfileEdit) {
+                        launchSingleTop = true
+                    }
+                },
+                manageFollowerAction = {
+                    navController.navigate(ManageFollowers()) {
+                        launchSingleTop = true
+                    }
+                }
             )
             onResetFloatingActionButton()
         }

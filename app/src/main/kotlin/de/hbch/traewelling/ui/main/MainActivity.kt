@@ -16,6 +16,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,6 +34,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -43,6 +45,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
@@ -55,12 +58,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
@@ -98,6 +104,8 @@ import de.hbch.traewelling.theme.MainTheme
 import de.hbch.traewelling.ui.composables.ApiErrorBanner
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.ContentDialog
+import de.hbch.traewelling.ui.composables.ProfilePicture
+import de.hbch.traewelling.ui.user.ProfileTopBarState
 import de.hbch.traewelling.ui.include.status.ActiveStatusBar
 import de.hbch.traewelling.ui.notifications.NotificationsViewModel
 import de.hbch.traewelling.util.openLink
@@ -314,6 +322,14 @@ fun TraewelldroidApp(
     var lastNotificationRequest by remember { mutableStateOf<LocalDateTime>(LocalDateTime.MIN) }
 
     val snackbarHostState = remember { SnackbarHostState() }
+    var topBarProfileState by remember { mutableStateOf<ProfileTopBarState?>(null) }
+    val density = LocalDensity.current
+
+    LaunchedEffect(currentBackStack?.id) {
+        if (currentScreen !is PersonalProfile) {
+            topBarProfileState = null
+        }
+    }
 
     navController.addOnDestinationChangedListener { _, _, _ ->
         val lastRequest = lastNotificationRequest
@@ -329,6 +345,7 @@ fun TraewelldroidApp(
             topBar = {
                 CenterAlignedTopAppBar(
                     title = {
+                        val profileHeader = topBarProfileState
                         if (currentDestination?.route == Dashboard::class.qualifiedName) {
                             Icon(
                                 modifier = Modifier.size(64.dp),
@@ -336,6 +353,76 @@ fun TraewelldroidApp(
                                 contentDescription = null,
                                 tint = LocalColorScheme.current.primary
                             )
+                        } else if (currentScreen is PersonalProfile && profileHeader != null) {
+                            val slideDistancePx = with(density) { 14.dp.toPx() }
+                            val isDockedClickable by remember(profileHeader) {
+                                derivedStateOf { profileHeader.collapseProgressProvider() > 0.5f }
+                            }
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = stringResource(id = currentScreen.label),
+                                    modifier = Modifier.graphicsLayer {
+                                        val progress = profileHeader.collapseProgressProvider()
+                                        alpha = (1f - progress * 1.4f).coerceIn(0f, 1f)
+                                        translationY = -slideDistancePx * progress
+                                    }
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .graphicsLayer {
+                                            val progress = profileHeader.collapseProgressProvider()
+                                            alpha = ((progress - 0.15f) / 0.85f).coerceIn(0f, 1f)
+                                            translationY = slideDistancePx * (1f - progress)
+                                            val scale = 0.92f + 0.08f * progress
+                                            scaleX = scale
+                                            scaleY = scale
+                                        }
+                                        .clickable(
+                                            enabled = isDockedClickable,
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = profileHeader.onTapToScrollTop
+                                        ),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    ProfilePicture(
+                                        name = profileHeader.name,
+                                        url = profileHeader.avatarUrl,
+                                        modifier = Modifier.size(32.dp)
+                                    )
+                                    Column {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = profileHeader.name,
+                                                style = LocalFont.current.titleMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false)
+                                            )
+                                            if (profileHeader.isPrivate) {
+                                                Icon(
+                                                    painter = painterResource(id = R.drawable.ic_lock),
+                                                    contentDescription = stringResource(id = R.string.private_profile),
+                                                    modifier = Modifier.size(14.dp),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = "@${profileHeader.username}",
+                                            style = LocalFont.current.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
                         } else {
                             Text(
                                 text = stringResource(id = currentScreen.label)
@@ -558,7 +645,13 @@ fun TraewelldroidApp(
                     fabLabel = null
                     fabListener = { }
                 },
-                onNotificationCountChange = onNotificationCountChanged
+                onNotificationCountChange = onNotificationCountChanged,
+                onTopBarProfileChange = { topBarProfileState = it },
+                onClearTopBarProfile = { ownerKey ->
+                    if (topBarProfileState?.ownerKey == ownerKey) {
+                        topBarProfileState = null
+                    }
+                }
             )
 
             if (noticeDialogVisible) {

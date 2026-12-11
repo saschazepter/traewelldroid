@@ -460,4 +460,15 @@
     <string name="error_hide_details">Details ausblenden</string>
     <string name="retry">Erneut versuchen</string>
     <string name="dismiss">Schließen</string>
+    <string name="profile_links">Profil-Links</string>
+    <string name="add_profile_link">Link hinzufügen</string>
+    <string name="profile_link_platform">Plattform</string>
+    <string name="profile_link_url">URL</string>
+    <string name="profile_link_remove">Link entfernen</string>
+    <string name="profile_link_website">Website</string>
+    <string name="stat_distance">Distanz</string>
+    <string name="stat_points">Punkte (7 T.)</string>
+    <string name="stat_average_speed">Ø Geschw.</string>
+    <string name="settings_profile">Profil</string>
+    <string name="settings_profile_description">Bearbeite dein Träwelling-Profil und verwalte deine Follower:innen.</string>
 </resources>

@@ -82,7 +82,9 @@ import kotlinx.coroutines.launch
 fun Settings(
     snackbarHostState: SnackbarHostState,
     loggedInUserViewModel: LoggedInUserViewModel? = null,
-    emojiPackItemAdapter: EmojiPackItemAdapter? = null
+    emojiPackItemAdapter: EmojiPackItemAdapter? = null,
+    editProfile: () -> Unit = { },
+    manageFollowerAction: () -> Unit = { }
 ) {
     Column(
         modifier = Modifier
@@ -90,6 +92,10 @@ fun Settings(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        ProfileSettings(
+            editProfile = editProfile,
+            manageFollowerAction = manageFollowerAction
+        )
         DisplayProviderSettings(
             snackbarHostState = snackbarHostState
         )
@@ -104,6 +110,39 @@ fun Settings(
         EmojiSettings(
             emojiPackItemAdapter = emojiPackItemAdapter
         )
+    }
+}
+
+@Composable
+private fun ProfileSettings(
+    editProfile: () -> Unit,
+    manageFollowerAction: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    SettingsCard(
+        modifier = modifier,
+        title = R.string.settings_profile,
+        description = R.string.settings_profile_description,
+        expandable = false
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ButtonWithIconAndText(
+                stringId = R.string.edit_profile,
+                drawableId = R.drawable.ic_edit,
+                onClick = editProfile,
+                modifier = Modifier.fillMaxWidth()
+            )
+            ButtonWithIconAndText(
+                stringId = R.string.manage_followers,
+                drawableId = R.drawable.ic_group,
+                colors = ButtonDefaults.filledTonalButtonColors(),
+                onClick = manageFollowerAction,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }
 

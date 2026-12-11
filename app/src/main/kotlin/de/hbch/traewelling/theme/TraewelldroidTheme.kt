@@ -14,6 +14,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.shared.SharedValues
 
@@ -37,9 +38,13 @@ fun MainTheme(
 ) {
     val context = LocalContext.current
     val darkTheme = isSystemInDarkTheme()
-    val secureStorage = remember { SecureStorage(context) }
-    val chosenFont: Typography =
+    val isPreview = LocalInspectionMode.current
+    val chosenFont: Typography = if (isPreview) {
+        AppTypography
+    } else {
+        val secureStorage = remember { SecureStorage(context) }
         if (secureStorage.getObject(SharedValues.SS_USE_SYSTEM_FONT, Boolean::class.java) == true) DefaultTypography else AppTypography
+    }
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         // Set polyline color to default primary light color

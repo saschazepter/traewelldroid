@@ -283,7 +283,9 @@ fun Context.refreshJwt(onTokenReceived: (String) -> Unit = { }, onError: () -> U
 }
 
 fun Context.openLink(url: String) {
-    val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+    val uri = url.trim().toUri()
+    if (uri.scheme?.lowercase() !in setOf("http", "https")) return
+    val intent = Intent(Intent.ACTION_VIEW, uri)
     try {
         startActivity(intent)
     } catch (_: Exception) { }

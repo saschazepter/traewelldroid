@@ -7,30 +7,50 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -38,12 +58,20 @@ import de.hbch.traewelling.R
 import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.models.status.AllowedPersonsToCheckIn
 import de.hbch.traewelling.api.models.status.StatusVisibility
+import de.hbch.traewelling.api.models.user.ProfileLink
+import de.hbch.traewelling.api.models.user.ProfileLinkType
 import de.hbch.traewelling.api.models.user.SaveUserSettings
 import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.OutlinedButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.SwitchWithIconAndText
 import kotlinx.coroutines.launch
+
+private data class EditableProfileLink(
+    val id: Long,
+    val type: ProfileLinkType,
+    val url: String
+)
 
 @Composable
 fun EditProfile(
@@ -61,6 +89,8 @@ fun EditProfile(
     var displayName by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("") }
     var bio by rememberSaveable { mutableStateOf("") }
+    var nextLinkId by remember { mutableLongStateOf(0L) }
+    val profileLinks = remember { mutableStateListOf<EditableProfileLink>() }
     var privateProfile by rememberSaveable { mutableStateOf(false) }
     var collectPoints by rememberSaveable { mutableStateOf(false) }
     var allowLikes by rememberSaveable { mutableStateOf(false) }
@@ -86,6 +116,16 @@ fun EditProfile(
             displayName = settings.displayName
             email = settings.email
             bio = settings.bio ?: ""
+            profileLinks.clear()
+            settings.profileLinks.orEmpty().forEach { link ->
+                profileLinks.add(
+                    EditableProfileLink(
+                        id = nextLinkId++,
+                        type = link.type.takeIf { it != ProfileLinkType.UNKNOWN } ?: ProfileLinkType.WEBSITE,
+                        url = link.url
+                    )
+                )
+            }
             privateProfile = settings.privateProfile
             collectPoints = settings.pointsEnabled
             allowLikes = settings.likesEnabled
@@ -198,6 +238,32 @@ fun EditProfile(
                 )
             },
             isError = formErrorString?.contains("bio") == true
+        )
+        ProfileLinksEditorSection(
+            links = profileLinks,
+            formErrorString = formErrorString,
+            onAddLink = {
+                val usedTypes = profileLinks.map { it.type }.toSet()
+                val nextType = ProfileLinkType.selectableEntries.firstOrNull { it !in usedTypes }
+                    ?: ProfileLinkType.WEBSITE
+                profileLinks.add(
+                    EditableProfileLink(
+                        id = nextLinkId++,
+                        type = nextType,
+                        url = ""
+                    )
+                )
+            },
+            onTypeChange = { index, newType ->
+                profileLinks[index] = profileLinks[index].copy(type = newType)
+            },
+            onUrlChange = { index, newUrl ->
+                profileLinks[index] = profileLinks[index].copy(url = newUrl)
+            },
+            onRemoveLink = { index ->
+                profileLinks.removeAt(index)
+            },
+            modifier = formModifier
         )
         SwitchWithIconAndText(
             modifier = formModifier,
@@ -458,6 +524,10 @@ fun EditProfile(
             onClick = {
                 isSaving = true
                 val hideDays = if (!showHideCheckInsAfter) null else hideCheckInsAfter.toIntOrNull()
+                val sanitizedLinks = profileLinks
+                    .map { it.copy(url = it.url.trim()) }
+                    .filter { it.url.isNotEmpty() }
+                    .map { ProfileLink(name = it.type.apiValue, url = it.url) }
                 coroutineScope.launch {
                     formErrorString = null
                     when (val result = settingsViewModel.saveUserSettings(
@@ -472,7 +542,8 @@ fun EditProfile(
                             allowedPersonsToCheckIn,
                             allowLikes,
                             collectPoints,
-                            email
+                            email,
+                            sanitizedLinks
                         )
                     )) {
                         is ApiResult.Success -> {
@@ -495,5 +566,150 @@ fun EditProfile(
             modifier = formModifier,
             isLoading = isSaving
         )
+    }
+}
+
+@Composable
+private fun ProfileLinksEditorSection(
+    links: List<EditableProfileLink>,
+    formErrorString: String?,
+    onAddLink: () -> Unit,
+    onTypeChange: (Int, ProfileLinkType) -> Unit,
+    onUrlChange: (Int, String) -> Unit,
+    onRemoveLink: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(id = R.string.profile_links),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                FilledTonalButton(
+                    onClick = onAddLink,
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_add),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(text = stringResource(id = R.string.add_profile_link))
+                }
+            }
+
+            links.forEachIndexed { index, item ->
+                key(item.id) {
+                    if (index > 0) {
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
+                    }
+                    var platformMenuExpanded by remember { mutableStateOf(false) }
+                    val hasError = formErrorString?.contains("profileLinks.$index") == true ||
+                        (formErrorString?.contains("profileLinks") == true && item.url.isNotBlank())
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box {
+                                OutlinedButton(
+                                    onClick = { platformMenuExpanded = true },
+                                    shapes = ButtonDefaults.shapes(),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = item.type.iconRes),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(text = stringResource(id = item.type.labelRes))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_expand_more),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = platformMenuExpanded,
+                                    onDismissRequest = { platformMenuExpanded = false }
+                                ) {
+                                    ProfileLinkType.selectableEntries.forEach { linkType ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(text = stringResource(id = linkType.labelRes))
+                                            },
+                                            leadingIcon = {
+                                                Icon(
+                                                    painter = painterResource(id = linkType.iconRes),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            },
+                                            onClick = {
+                                                onTypeChange(index, linkType)
+                                                platformMenuExpanded = false
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+
+                            IconButton(
+                                onClick = { onRemoveLink(index) },
+                                shapes = IconButtonDefaults.shapes()
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_delete),
+                                    contentDescription = stringResource(id = R.string.profile_link_remove),
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = item.url,
+                            onValueChange = { onUrlChange(index, it) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            maxLines = 1,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                            label = {
+                                Text(text = stringResource(id = R.string.profile_link_url))
+                            },
+                            placeholder = {
+                                Text(text = item.type.placeholderUrl)
+                            },
+                            isError = hasError
+                        )
+                    }
+                }
+            }
+        }
     }
 }

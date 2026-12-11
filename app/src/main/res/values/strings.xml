@@ -493,4 +493,21 @@
     <string name="error_hide_details">Hide details</string>
     <string name="retry">Retry</string>
     <string name="dismiss">Dismiss</string>
+    <string name="profile_links">Profile links</string>
+    <string name="add_profile_link">Add link</string>
+    <string name="profile_link_platform">Platform</string>
+    <string name="profile_link_url">URL</string>
+    <string name="profile_link_remove">Remove link</string>
+    <string name="profile_link_website">Website</string>
+    <string name="profile_link_mastodon" translatable="false">Mastodon</string>
+    <string name="profile_link_bluesky" translatable="false">Bluesky</string>
+    <string name="profile_link_github" translatable="false">GitHub</string>
+    <string name="profile_link_instagram" translatable="false">Instagram</string>
+    <string name="profile_link_facebook" translatable="false">Facebook</string>
+    <string name="profile_link_tiktok" translatable="false">TikTok</string>
+    <string name="stat_distance">Distance</string>
+    <string name="stat_points">Points (7d)</string>
+    <string name="stat_average_speed">Avg. speed</string>
+    <string name="settings_profile">Profile</string>
+    <string name="settings_profile_description">Edit your Träwelling profile and manage your followers.</string>
 </resources>
