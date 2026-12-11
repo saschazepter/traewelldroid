@@ -481,4 +481,16 @@
     <string name="tag_custom_key_invalid">This tag key is invalid.</string>
     <string name="unknown">Unknown</string>
     <string name="format_distance_kilometers">%1$s km</string>
+    <string name="error_no_internet">No internet connection. Please check your network connection.</string>
+    <string name="error_timeout">Connection timed out. Please try again.</string>
+    <string name="error_ssl">Could not establish a secure connection.</string>
+    <string name="error_server">The server is currently unreachable or returned an error. Please try again later.</string>
+    <string name="error_rate_limited">Too many requests. Please wait a moment and try again.</string>
+    <string name="error_not_found">The requested data could not be found.</string>
+    <string name="error_forbidden">Access denied.</string>
+    <string name="error_client">The request could not be processed.</string>
+    <string name="error_show_details">Show details</string>
+    <string name="error_hide_details">Hide details</string>
+    <string name="retry">Retry</string>
+    <string name="dismiss">Dismiss</string>
 </resources>

@@ -1,6 +1,7 @@
 package de.hbch.traewelling.providers.checkin.traewelling
 
 import de.hbch.traewelling.adapters.ZonedDateTimeRetrofitConverterFactory
+import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.AuthManager
 import de.hbch.traewelling.api.GSON
 import de.hbch.traewelling.api.TRWL_BASE_URL
@@ -11,6 +12,7 @@ import de.hbch.traewelling.api.models.status.Status
 import de.hbch.traewelling.api.models.status.TrwlCheckInRequest
 import de.hbch.traewelling.api.models.status.TrwlCheckInResponse
 import de.hbch.traewelling.api.models.status.TrwlCheckInUpdateRequest
+import de.hbch.traewelling.api.safeDataApiCall
 import de.hbch.traewelling.providers.checkin.CheckInProvider
 import de.hbch.traewelling.providers.checkin.CheckInRequest
 import de.hbch.traewelling.providers.checkin.CheckInResponse
@@ -24,7 +26,7 @@ import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 
-class TrwlCheckInProvider(authManager: AuthManager): CheckInProvider<TrwlCheckInResponse>() {
+class TrwlCheckInProvider(authManager: AuthManager) : CheckInProvider<TrwlCheckInResponse>() {
     private interface CheckInService {
         @POST("trains/checkin")
         suspend fun checkIn(
@@ -54,29 +56,29 @@ class TrwlCheckInProvider(authManager: AuthManager): CheckInProvider<TrwlCheckIn
 
     override suspend fun checkIn(request: CheckInRequest): CheckInResponse<TrwlCheckInResponse> {
         if (request is TrwlCheckInRequest) {
-            try {
-                val response = service.checkIn(request)
-                val data = response.body()?.data
-                return if (response.isSuccessful && data != null) {
-                    CheckInResponse(
-                        data,
-                        CheckInResult.SUCCESSFUL
-                    )
-                } else if (response.code() == 409) {
-                    CheckInResponse(
-                        null,
-                        CheckInResult.CONFLICTED
-                    )
-                } else {
-                    return CheckInResponse(
-                        null,
-                        CheckInResult.ERROR
-                    )
+            return when (val result = safeDataApiCall(reportError = false) { service.checkIn(request) }) {
+                is ApiResult.Success -> CheckInResponse(
+                    data = result.data,
+                    result = CheckInResult.SUCCESSFUL,
+                )
+                is ApiResult.HttpError -> {
+                    if (result.code == 409) {
+                        CheckInResponse(
+                            data = null,
+                            result = CheckInResult.CONFLICTED,
+                        )
+                    } else {
+                        CheckInResponse(
+                            data = null,
+                            result = CheckInResult.ERROR,
+                            error = result.errorOrNull(),
+                        )
+                    }
                 }
-            } catch (_: Exception) {
-                return CheckInResponse(
-                    null,
-                    CheckInResult.ERROR
+                is ApiResult.NetworkError -> CheckInResponse(
+                    data = null,
+                    result = CheckInResult.ERROR,
+                    error = result.errorOrNull(),
                 )
             }
         }
@@ -85,24 +87,19 @@ class TrwlCheckInProvider(authManager: AuthManager): CheckInProvider<TrwlCheckIn
 
     override suspend fun update(request: CheckInUpdateRequest): CheckInResponse<TrwlCheckInResponse> {
         if (request is TrwlCheckInUpdateRequest) {
-            try {
-                val response = service.update(0, request)
-                val data = response.body()?.data
-                return if (response.isSuccessful && data != null) {
-                    CheckInResponse(
-                        null,
-                        CheckInResult.SUCCESSFUL
-                    )
-                } else {
-                    CheckInResponse(
-                        null,
-                        CheckInResult.SUCCESSFUL
-                    )
-                }
-            } catch (_: Exception) {
-                return CheckInResponse(
-                    null,
-                    CheckInResult.ERROR
+            return when (val result = safeDataApiCall(reportError = false) { service.update(0, request) }) {
+                is ApiResult.Success -> CheckInResponse(
+                    data = null,
+                    result = CheckInResult.SUCCESSFUL,
+                )
+                is ApiResult.HttpError -> CheckInResponse(
+                    data = null,
+                    result = CheckInResult.SUCCESSFUL,
+                )
+                is ApiResult.NetworkError -> CheckInResponse(
+                    data = null,
+                    result = CheckInResult.ERROR,
+                    error = result.errorOrNull(),
                 )
             }
         } else {

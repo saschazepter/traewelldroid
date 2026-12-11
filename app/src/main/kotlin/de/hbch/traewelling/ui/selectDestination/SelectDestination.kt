@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -28,7 +29,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,11 +36,15 @@ import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.R
+import de.hbch.traewelling.api.ApiError
+import de.hbch.traewelling.api.ApiErrorType
+import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.models.trip.Trip
 import de.hbch.traewelling.api.models.trip.Stopover
 import de.hbch.traewelling.shared.CheckInViewModel
 import de.hbch.traewelling.theme.LocalColorScheme
 import de.hbch.traewelling.theme.LocalFont
+import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.DataLoading
 import de.hbch.traewelling.ui.composables.LineIcon
 import de.hbch.traewelling.util.getDelayColor
@@ -57,17 +61,20 @@ fun SelectDestination(
     val selectDestinationViewModel: SelectDestinationViewModel = viewModel()
     var trip by remember { mutableStateOf<Trip?>(null) }
     var dataLoading by remember { mutableStateOf(false) }
-    var dataError by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf("") }
+    var loadError by remember { mutableStateOf<ApiError?>(null) }
+    var retryTrigger by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(trip) {
+    LaunchedEffect(trip, retryTrigger) {
         if (trip == null) {
             dataLoading = true
-            selectDestinationViewModel.getTrip(
+            loadError = null
+            when (val result = selectDestinationViewModel.getTrip(
                 checkInViewModel.tripId,
-                checkInViewModel.lineName,
-                { tripData ->
+                checkInViewModel.lineName
+            )) {
+                is ApiResult.Success -> {
                     dataLoading = false
+                    val tripData = result.data
                     val relevantStations = tripData.stopovers.subList(
                         tripData.stopovers.indexOf(
                             tripData.stopovers.find {
@@ -78,13 +85,12 @@ fun SelectDestination(
 
                     tripData.stopovers = relevantStations
                     trip = tripData
-                },
-                {
-                    dataLoading = false
-                    dataError = true
-                    errorMessage = it ?: ""
                 }
-            )
+                else -> {
+                    dataLoading = false
+                    loadError = result.errorOrNull()
+                }
+            }
         }
     }
 
@@ -103,23 +109,16 @@ fun SelectDestination(
                 if (dataLoading) {
                     DataLoading()
                 } else {
-                    if (dataError) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_error),
-                            contentDescription = null,
-                            tint = Color.Red,
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.timetable_api_error),
-                            textAlign = TextAlign.Center,
-                            style = LocalFont.current.bodyLarge
-                        )
-                        Text(
-                            text = errorMessage,
-                            textAlign = TextAlign.Center,
-                            style = LocalFont.current.bodySmall,
-                            modifier = Modifier.padding(top = 16.dp)
+                    val error = loadError
+                    if (error != null) {
+                        ApiErrorCard(
+                            error = error,
+                            generalMessage = if (error.type == ApiErrorType.SERVER_ERROR) {
+                                stringResource(R.string.timetable_api_error)
+                            } else {
+                                null
+                            },
+                            onRetry = { retryTrigger++ }
                         )
                     } else if (trip != null) {
                         FromToTextRow(

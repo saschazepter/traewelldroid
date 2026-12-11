@@ -33,6 +33,7 @@ import de.hbch.traewelling.shared.FeatureFlags
 import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.getBTModern
+import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.PullToRefreshInlineIndicator
 import de.hbch.traewelling.ui.include.cardSearchStation.CardSearch
@@ -56,6 +57,7 @@ fun Dashboard(
     val dashboardViewModel: DashboardViewModel = viewModel()
     val checkInCardViewModel : CheckInCardViewModel = viewModel()
     val refreshing by dashboardViewModel.isRefreshing.observeAsState(false)
+    val loadError by dashboardViewModel.loadError.observeAsState()
     val checkIns = remember { dashboardViewModel.checkIns }
     val alerts = remember { dashboardViewModel.alerts }
     val coroutineScope = rememberCoroutineScope()
@@ -84,7 +86,7 @@ fun Dashboard(
         onRefresh = {
             currentPage = 1
             dashboardViewModel.refresh()
-            loggedInUserViewModel.getLastVisitedStations {}
+            loggedInUserViewModel.getLastVisitedStations()
             coroutineScope.launch {
                 loggedInUserViewModel.updateCurrentStatus()
             }
@@ -179,6 +181,20 @@ fun Dashboard(
                                 )
                             }
                         }
+                    }
+                }
+            }
+
+            loadError?.let { error ->
+                if (checkIns.isEmpty()) {
+                    item {
+                        ApiErrorCard(
+                            error = error,
+                            onRetry = {
+                                currentPage = 1
+                                dashboardViewModel.refresh()
+                            }
+                        )
                     }
                 }
             }

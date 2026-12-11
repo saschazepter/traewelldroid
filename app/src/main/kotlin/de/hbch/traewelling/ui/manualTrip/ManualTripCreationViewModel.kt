@@ -8,33 +8,28 @@ import de.hbch.traewelling.api.models.trip.CreateManualTripRequest
 import de.hbch.traewelling.api.models.trip.Operator
 import de.hbch.traewelling.api.models.trip.PreviewManualTripPolylineRequest
 import de.hbch.traewelling.api.models.trip.Trip
+import de.hbch.traewelling.api.safeDataApiCall
 
-class ManualTripCreationViewModel(application: Application): AndroidViewModel(application) {
+class ManualTripCreationViewModel(application: Application) : AndroidViewModel(application) {
     private val traewellingApi = (application as TraewelldroidApplication).traewellingApi
 
     suspend fun getOperators(query: String): List<Operator>? {
-        val response = traewellingApi.checkInService.getOperators(query)
-
-        if (response.isSuccessful) {
-            return response.body()?.data
-        }
-        return null
+        return safeDataApiCall {
+            traewellingApi.checkInService.getOperators(query)
+        }.getOrNull()
     }
 
     suspend fun requestPolylinePreview(
         request: PreviewManualTripPolylineRequest
     ): Feature? {
-        val response = traewellingApi.travelService.previewPolylineForManualTrip(request)
-
-        if (response.isSuccessful) {
-            return response.body()?.data
-        }
-
-        return null
+        return safeDataApiCall {
+            traewellingApi.travelService.previewPolylineForManualTrip(request)
+        }.getOrNull()
     }
 
     suspend fun createManualTrip(request: CreateManualTripRequest): Trip? {
-        val response = traewellingApi.travelService.createManualTrip(request)
-        return response.body()?.data
+        return safeDataApiCall {
+            traewellingApi.travelService.createManualTrip(request)
+        }.getOrNull()
     }
 }

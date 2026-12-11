@@ -218,22 +218,25 @@ fun TraewelldroidNavHost(
         }
         screenComposable<Notifications> {
             var initialized by remember { mutableStateOf(false) }
+            val coroutineScope = rememberCoroutineScope()
             if (!initialized) {
                 onMenuChange(listOf(
                     ComposeMenuItem(
                         R.string.mark_all_as_read,
                         R.drawable.ic_mark_all_as_read
                     ) {
-                        notificationsViewModel.markAllAsRead {
-                            onNotificationCountChange()
-                            navController.popBackStack()
-                            navController.navigate(Notifications) {
-                                navController.graph.startDestinationRoute?.let { screenRoute ->
-                                    popUpTo(screenRoute) {
-                                        inclusive = true
+                        coroutineScope.launch {
+                            if (notificationsViewModel.markAllAsRead()) {
+                                onNotificationCountChange()
+                                navController.popBackStack()
+                                navController.navigate(Notifications) {
+                                    navController.graph.startDestinationRoute?.let { screenRoute ->
+                                        popUpTo(screenRoute) {
+                                            inclusive = true
+                                        }
                                     }
+                                    launchSingleTop = true
                                 }
-                                launchSingleTop = true
                             }
                         }
                     }
@@ -536,16 +539,19 @@ fun TraewelldroidNavHost(
                 initText = initText,
                 checkInAction = { trwl, travelynx ->
                     if (editMode) {
-                        checkInViewModel.updateCheckIn { status ->
-                            loggedInUserViewModel.getLastVisitedStations {}
-                            coroutineScope.launch { loggedInUserViewModel.updateCurrentStatus() }
-                            navController.navigate(
-                                StatusDetails(status.id)
-                            ) {
-                                popUpTo<CheckIn> {
-                                    inclusive = true
+                        coroutineScope.launch {
+                            val status = checkInViewModel.updateCheckIn()
+                            if (status != null) {
+                                loggedInUserViewModel.getLastVisitedStations()
+                                launch { loggedInUserViewModel.updateCurrentStatus() }
+                                navController.navigate(
+                                    StatusDetails(status.id)
+                                ) {
+                                    popUpTo<CheckIn> {
+                                        inclusive = true
+                                    }
+                                    launchSingleTop = true
                                 }
-                                launchSingleTop = true
                             }
                         }
                     } else {
@@ -554,7 +560,7 @@ fun TraewelldroidNavHost(
                         coroutineScope.launch {
                             checkInViewModel.checkIn(trwl, travelynx) { succeeded ->
                                 if (succeeded) {
-                                    loggedInUserViewModel.getLastVisitedStations {}
+                                    loggedInUserViewModel.getLastVisitedStations()
                                     coroutineScope.launch { loggedInUserViewModel.updateCurrentStatus() }
                                     secureStorage.storeObject(
                                         SharedValues.SS_CHECK_IN_COUNT,
@@ -601,7 +607,7 @@ fun TraewelldroidNavHost(
                 onCheckInForced = {
                     coroutineScope.launch {
                         checkInViewModel.forceCheckIn {
-                            loggedInUserViewModel.getLastVisitedStations {}
+                            loggedInUserViewModel.getLastVisitedStations()
                             coroutineScope.launch { loggedInUserViewModel.updateCurrentStatus() }
                             navController.popBackStackAndNavigate(Dashboard, popUpToInclusive = true)
                             navController.navigate(

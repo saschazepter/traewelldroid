@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.R
 import de.hbch.traewelling.theme.MainTheme
+import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.ColumnChart
 import de.hbch.traewelling.ui.composables.ContentDialog
 import de.hbch.traewelling.ui.composables.FilterChipGroup
@@ -44,6 +45,7 @@ fun Statistics(
 ) {
     val statisticsViewModel: StatisticsViewModel = viewModel()
     val statistics by statisticsViewModel.statistics.observeAsState()
+    val loadError by statisticsViewModel.loadError.observeAsState()
     val selectedDateRange by statisticsViewModel.dateRange.observeAsState()
     var selectedUnit by remember { mutableStateOf(StatisticsUnit.CHECK_IN_COUNT) }
     var selectedType by remember { mutableStateOf(StatisticsType.TRANSPORT_TYPES) }
@@ -172,14 +174,23 @@ fun Statistics(
             selectionRequired = true
         )
 
-        // Chart, weight 1f
-        ColumnChart(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp)
-                .weight(1f),
-            input = chartInput.value
-        )
+        val error = loadError
+        if (error != null) {
+            ApiErrorCard(
+                error = error,
+                modifier = Modifier.padding(top = 8.dp),
+                onRetry = { statisticsViewModel.getPersonalStatisticsForSelectedTimeRange() }
+            )
+        } else {
+            // Chart, weight 1f
+            ColumnChart(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .weight(1f),
+                input = chartInput.value
+            )
+        }
     }
 }
 

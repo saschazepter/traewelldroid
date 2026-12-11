@@ -93,13 +93,9 @@ fun StatusTags(
         if (!tagsRequested) {
             currentTags.clear()
             tagsRequested = true
-            tagViewModel.getTagsForStatus(
-                statusId,
-                {
-                    currentTags.addAll(it)
-                },
-                { }
-            )
+            tagViewModel.getTagsForStatus(statusId)?.let {
+                currentTags.addAll(it)
+            }
         }
     }
 
@@ -241,6 +237,7 @@ fun TagForm(
     defaultVisibility: StatusVisibility = StatusVisibility.PUBLIC
 ) {
     val isCreationMode = tagData == null
+    val coroutineScope = rememberCoroutineScope()
     val addedTagTypes = alreadyAddedTags.map { it.type }
     val context = LocalContext.current
     val customTagsEnabled = remember {
@@ -435,11 +432,13 @@ fun TagForm(
                             isLoading = deleting,
                             onClick = {
                                 deleting = true
-                                tagViewModel.deleteTag(
-                                    statusId,
-                                    tagData,
-                                    { onSaveSucceeded() },
-                                    { deleting = false })
+                                coroutineScope.launch {
+                                    if (tagViewModel.deleteTag(statusId, tagData)) {
+                                        onSaveSucceeded()
+                                    } else {
+                                        deleting = false
+                                    }
+                                }
                             })
                     }
                     ButtonWithIconAndText(
@@ -450,18 +449,17 @@ fun TagForm(
                                 value = tagValue ?: "",
                                 visibility = tagVisibility
                             )
-                            if (isCreationMode) {
-                                tagViewModel.createTag(
-                                    statusId = statusId,
-                                    tag = tag,
-                                    successfulCallback = { onSaveSucceeded() },
-                                    failureCallback = { saving = false })
-                            } else {
-                                tagViewModel.updateTag(
-                                    statusId = statusId,
-                                    tag = tag,
-                                    successfulCallback = { onSaveSucceeded() },
-                                    failureCallback = { saving = false })
+                            coroutineScope.launch {
+                                val savedTag = if (isCreationMode) {
+                                    tagViewModel.createTag(statusId = statusId, tag = tag)
+                                } else {
+                                    tagViewModel.updateTag(statusId = statusId, tag = tag)
+                                }
+                                if (savedTag != null) {
+                                    onSaveSucceeded()
+                                } else {
+                                    saving = false
+                                }
                             }
                         }, isLoading = saving, isEnabled = canSave
                     )

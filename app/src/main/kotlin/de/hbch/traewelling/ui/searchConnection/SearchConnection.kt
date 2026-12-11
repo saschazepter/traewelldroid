@@ -57,6 +57,9 @@ import de.hbch.traewelling.api.models.station.Station
 import de.hbch.traewelling.api.models.trip.Line
 import de.hbch.traewelling.api.models.trip.Departure
 import de.hbch.traewelling.api.models.trip.DeparturePage
+import de.hbch.traewelling.api.ApiError
+import de.hbch.traewelling.api.ApiErrorType
+import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.models.trip.MotisTravelType
 import de.hbch.traewelling.api.models.trip.ProductType
 import de.hbch.traewelling.shared.CheckInViewModel
@@ -64,6 +67,7 @@ import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
+import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.DataLoading
 import de.hbch.traewelling.ui.composables.FilterChipGroup
@@ -95,8 +99,8 @@ fun SearchConnection(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
-    var timeTableError by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf("") }
+    var loadError by remember { mutableStateOf<ApiError?>(null) }
+    var retryTrigger by remember { mutableIntStateOf(0) }
     var departurePage by remember { mutableStateOf<DeparturePage?>(null) }
     var stationId by rememberSaveable { mutableIntStateOf(station) }
     val stationName by remember { derivedStateOf { departurePage?.meta?.station?.name ?: "" } }
@@ -112,17 +116,20 @@ fun SearchConnection(
     var loading by remember { mutableStateOf(false) }
     var selectedFilter by rememberSaveable { mutableStateOf<FilterType?>(null) }
 
-    LaunchedEffect(stationId, searchDate, selectedFilter) {
+    LaunchedEffect(stationId, searchDate, selectedFilter, retryTrigger) {
         loading = true
-        timeTableError = false
+        loadError = null
 
-        coroutineScope.launch {
-            val tripPage = viewModel.searchConnections(stationId, searchDate, selectedFilter)
-            loading = false
-            departurePage = tripPage.second
-            timeTableError = tripPage.first >= 500
-            errorMessage = tripPage.third?.message ?: ""
+        when (val result = viewModel.searchConnections(stationId, searchDate, selectedFilter)) {
+            is ApiResult.Success -> {
+                departurePage = result.data
+            }
+            else -> {
+                departurePage = null
+                loadError = result.errorOrNull()
+            }
         }
+        loading = false
     }
 
     Column(
@@ -140,23 +147,16 @@ fun SearchConnection(
             recentStationsData = loggedInUserViewModel.lastVisitedStations,
             queryUsers = false
         )
-        if (timeTableError) {
-            Icon(
-                painter = painterResource(R.drawable.ic_error),
-                contentDescription = null,
-                tint = Color.Red,
-                modifier = Modifier.size(48.dp)
-            )
-            Text(
-                text = stringResource(R.string.timetable_api_error),
-                textAlign = TextAlign.Center,
-                style = LocalFont.current.bodyLarge
-            )
-            Text(
-                text = errorMessage,
-                textAlign = TextAlign.Center,
-                style = LocalFont.current.bodySmall,
-                modifier = Modifier.padding(top = 16.dp)
+        val error = loadError
+        if (error != null) {
+            ApiErrorCard(
+                error = error,
+                generalMessage = if (error.type == ApiErrorType.SERVER_ERROR) {
+                    stringResource(R.string.timetable_api_error)
+                } else {
+                    null
+                },
+                onRetry = { retryTrigger++ }
             )
         } else {
             ElevatedCard {

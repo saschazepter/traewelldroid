@@ -31,13 +31,19 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import de.hbch.traewelling.R
+import de.hbch.traewelling.api.ApiError
+import de.hbch.traewelling.api.ApiErrorReporter
+import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.models.notifications.Notification
 import de.hbch.traewelling.theme.LocalFont
+import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.PullToRefreshPushedBox
 import de.hbch.traewelling.util.OnBottomReached
 import de.hbch.traewelling.util.getLocalDateTimeString
+import kotlinx.coroutines.launch
 
 @Composable
 fun Notifications(
@@ -49,34 +55,36 @@ fun Notifications(
     var hasMore by remember { mutableStateOf(true) }
     var currentPage by remember { mutableIntStateOf(1) }
     var refreshTrigger by remember { mutableIntStateOf(0) }
+    var loadError by remember { mutableStateOf<ApiError?>(null) }
     val notifications = remember { mutableStateListOf<Notification>() }
     val listState = rememberLazyListState()
 
     LaunchedEffect(currentPage, refreshTrigger) {
         val page = currentPage
-        val trigger = refreshTrigger
         if (page == 1) {
             notifications.clear()
         }
         isLoading = true
-        notificationsViewModel.getNotifications(
-            page = page,
-            successfulCallback = { result ->
-                if (page == currentPage && trigger == refreshTrigger) {
-                    val existingIds = notifications.mapTo(HashSet()) { it.id }
-                    val newNotifications = result.data.filter { it.id !in existingIds }
-                    hasMore = newNotifications.isNotEmpty()
-                    notifications.addAll(newNotifications)
-                    isLoading = false
-                }
-            },
-            failureCallback = {
-                if (page == currentPage && trigger == refreshTrigger) {
-                    hasMore = false
-                    isLoading = false
+        loadError = null
+        when (val result = notificationsViewModel.getNotifications(page)) {
+            is ApiResult.Success -> {
+                val existingIds = notifications.mapTo(HashSet()) { it.id }
+                val newNotifications = result.data.data.filter { it.id !in existingIds }
+                hasMore = newNotifications.isNotEmpty()
+                notifications.addAll(newNotifications)
+            }
+            else -> {
+                hasMore = false
+                result.errorOrNull()?.let { error ->
+                    if (notifications.isEmpty()) {
+                        loadError = error
+                    } else {
+                        ApiErrorReporter.report(error)
+                    }
                 }
             }
-        )
+        }
+        isLoading = false
     }
 
     listState.OnBottomReached {
@@ -99,6 +107,20 @@ fun Notifications(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             state = listState
         ) {
+            loadError?.let { error ->
+                if (notifications.isEmpty()) {
+                    item {
+                        ApiErrorCard(
+                            error = error,
+                            onRetry = {
+                                hasMore = true
+                                currentPage = 1
+                                refreshTrigger++
+                            }
+                        )
+                    }
+                }
+            }
             items(notifications, key = { it.id }) {
                 Notification(
                     notification = it,
@@ -125,21 +147,26 @@ private fun Notification(
     onClick: () -> Unit = { }
 ) {
     var isRead by remember { mutableStateOf(notification.readAt != null) }
-    val markAsReadCallback: (Notification) -> Unit = {
+    val updateReadState: (Notification) -> Unit = {
         isRead = it.readAt != null
         notification.readAt = it.readAt
         unreadNotificationsChanged()
     }
     val onRead: () -> Unit = {
-        if (isRead) {
-            notificationsViewModel.markAsUnread(notification.id, markAsReadCallback)
-        } else {
-            notificationsViewModel.markAsRead(notification.id, markAsReadCallback)
+        notificationsViewModel.viewModelScope.launch {
+            val updated = if (isRead) {
+                notificationsViewModel.markAsUnread(notification.id)
+            } else {
+                notificationsViewModel.markAsRead(notification.id)
+            }
+            updated?.let(updateReadState)
         }
     }
     val onNotificationClick = {
         if (!isRead) {
-            notificationsViewModel.markAsRead(notification.id, markAsReadCallback)
+            notificationsViewModel.viewModelScope.launch {
+                notificationsViewModel.markAsRead(notification.id)?.let(updateReadState)
+            }
         }
         onClick()
     }

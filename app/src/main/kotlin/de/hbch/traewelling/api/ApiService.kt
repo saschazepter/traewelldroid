@@ -38,7 +38,6 @@ import de.hbch.traewelling.api.models.wrapped.StatisticsFavorites
 import de.hbch.traewelling.api.models.wrapped.StatisticsOverviewResponse
 import de.hbch.traewelling.api.models.wrapped.StatisticsRecords
 import okhttp3.OkHttpClient
-import retrofit2.Call
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -58,7 +57,7 @@ val GSON: Gson = getGson()
 
 interface AuthService {
     @POST("auth/logout")
-    fun logout(): Call<Unit>
+    suspend fun logout(): Response<Unit>
 
     @GET("auth/user")
     suspend fun getLoggedInUser(): Response<Data<User>>
@@ -66,15 +65,15 @@ interface AuthService {
     @PUT("station/{id}/home")
     suspend fun setUserHomelandStation(
         @Path("id") stationId: Int
-    ): Data<Station>
+    ): Response<Data<Station>>
 
     @GET("trains/station/history")
-    fun getLastVisitedStations(): Call<Data<List<Station>>>
+    suspend fun getLastVisitedStations(): Response<Data<List<Station>>>
 
     @DELETE("webhooks/{id}")
-    fun deleteWebhook(
+    suspend fun deleteWebhook(
         @Path("id") id: Int
-    ): Call<Unit>
+    ): Response<Unit>
 }
 
 interface StatisticsService {
@@ -84,12 +83,12 @@ interface StatisticsService {
         @Query("until") until: ZonedDateTime
     ): Response<Data<PersonalStatistics>>
 
-    @GET("statistics/daily/{date}?withPolylines=true")
-    fun getDailyStatistics(
+    @GET("statistics/daily/{date}")
+    suspend fun getDailyStatistics(
         @Path("date") date: String,
         @Query("withPolylines") polylines: Boolean,
         @Query("timezone") timezone: String
-    ): Call<Data<DailyStatistics>>
+    ): Response<Data<DailyStatistics>>
 
     @GET("statistics/overview")
     suspend fun getStatisticsOverview(
@@ -129,22 +128,22 @@ interface CheckInService {
     suspend fun getOwnActiveStatus(): Response<Data<Status>>
 
     @GET("dashboard")
-    fun getPersonalDashboard(
+    suspend fun getPersonalDashboard(
         @Query("page") page: Int
-    ): Call<StatusPage>
+    ): Response<StatusPage>
 
     @GET("statuses")
-    fun getStatuses(): Call<StatusPage>
+    suspend fun getStatuses(): Response<StatusPage>
 
     @GET("status/{id}")
-    fun getStatusById(
+    suspend fun getStatusById(
         @Path("id") id: Int
-    ): Call<Data<Status>>
+    ): Response<Data<Status>>
 
     @GET("status/{id}/likes")
-    fun getLikesForStatusById(
+    suspend fun getLikesForStatusById(
         @Path("id") id: Int
-    ): Call<Data<List<User>>>
+    ): Response<Data<List<User>>>
 
     @GET("trips/{id}/statuses")
     suspend fun getStatusesForTripId(
@@ -152,66 +151,66 @@ interface CheckInService {
     ): Response<Data<List<Status>>>
 
     @GET("status/{id}/tags")
-    fun getTagsForStatusById(
+    suspend fun getTagsForStatusById(
         @Path("id") id: Int
-    ): Call<Data<List<Tag>>>
+    ): Response<Data<List<Tag>>>
 
     @POST("status/{id}/tags")
-    fun createTagForStatus(
+    suspend fun createTagForStatus(
         @Path("id") id: Int,
         @Body tag: Tag
-    ): Call<Data<Tag>>
+    ): Response<Data<Tag>>
 
     @PUT("status/{id}/tags/{key}")
-    fun updateTagForStatus(
+    suspend fun updateTagForStatus(
         @Path("id") id: Int,
         @Path("key") key: String,
         @Body tag: Tag
-    ): Call<Data<Tag>>
+    ): Response<Data<Tag>>
 
     @DELETE("status/{id}/tags/{key}")
-    fun deleteTagForStatus(
+    suspend fun deleteTagForStatus(
         @Path("id") id: Int,
         @Path("key") key: String
-    ): Call<Any>
+    ): Response<Unit>
 
     @GET("polyline/{ids}")
-    fun getPolylinesForStatuses(
+    suspend fun getPolylinesForStatuses(
         @Path("ids") statusIds: String
-    ): Call<Data<FeatureCollection>>
+    ): Response<Data<FeatureCollection>>
 
     @GET("user/{username}/statuses")
-    fun getStatusesForUser(
+    suspend fun getStatusesForUser(
         @Path("username") username: String,
         @Query("page") page: Int
-    ): Call<StatusPage>
+    ): Response<StatusPage>
 
     @DELETE("status/{statusId}")
-    fun deleteStatus(
+    suspend fun deleteStatus(
         @Path("statusId") statusId: Int
-    ): Call<Any>
+    ): Response<Unit>
 
     @PUT("status/{statusId}")
-    fun updateCheckIn(
+    suspend fun updateCheckIn(
         @Path("statusId") statusId: Int,
         @Body update: TrwlCheckInUpdateRequest
-    ): Call<Data<Status>>
+    ): Response<Data<Status>>
 
     @POST("status/{statusId}/like")
-    fun createFavorite(
+    suspend fun createFavorite(
         @Path("statusId") statusId: Int
-    ): Call<Unit>
+    ): Response<Unit>
 
     @DELETE("status/{statusId}/like")
-    fun deleteFavorite(
+    suspend fun deleteFavorite(
         @Path("statusId") statusId: Int
-    ): Call<Unit>
+    ): Response<Unit>
 
     @GET("events")
     suspend fun getEvents(
         @Query("timestamp") timestamp: ZonedDateTime = ZonedDateTime.now(),
         @Query("upcoming") upcoming: Boolean = false
-    ): Data<List<Event>>
+    ): Response<Data<List<Event>>>
 
     @GET("operators")
     suspend fun getOperators(
@@ -221,10 +220,10 @@ interface CheckInService {
 
 interface TravelService {
     @GET("trains/trip")
-    fun getTrip(
+    suspend fun getTrip(
         @Query("hafasTripId") tripId: String,
         @Query("lineName") lineName: String
-    ): Call<Data<Trip>>
+    ): Response<Data<Trip>>
 
     @POST("trips")
     suspend fun createManualTrip(
@@ -240,7 +239,7 @@ interface TravelService {
     suspend fun getNearbyStation(
         @Query("latitude") latitude: Double,
         @Query("longitude") longitude: Double
-    ): Data<Station>
+    ): Response<Data<Station>>
 
     @GET("station/{id}/departures")
     suspend fun getDeparturesAtStation(
@@ -252,30 +251,30 @@ interface TravelService {
     @GET("trains/station/autocomplete/{station}")
     suspend fun autoCompleteStationSearch(
         @Path("station", encoded = false) station: String
-    ): Data<List<Station>>
+    ): Response<Data<List<Station>>>
 }
 
 interface NotificationService {
     @GET("notifications/unread/count")
-    fun getUnreadNotificationsCount(): Call<Data<Int>>
+    suspend fun getUnreadNotificationsCount(): Response<Data<Int>>
 
     @GET("notifications")
-    fun getNotifications(
+    suspend fun getNotifications(
         @Query("page") page: Int
-    ): Call<NotificationPage>
+    ): Response<NotificationPage>
 
     @PUT("notifications/read/{id}")
-    fun markAsRead(
+    suspend fun markAsRead(
         @Path("id") id: String
-    ): Call<Data<Notification>>
+    ): Response<Data<Notification>>
 
     @PUT("notifications/unread/{id}")
-    fun markAsUnread(
+    suspend fun markAsUnread(
         @Path("id") id: String
-    ): Call<Data<Notification>>
+    ): Response<Data<Notification>>
 
     @PUT("notifications/read/all")
-    fun markAllAsRead(): Call<Unit>
+    suspend fun markAllAsRead(): Response<Unit>
 
     @GET("alerts")
     suspend fun getAlerts(): Response<Data<List<Alert>>>
@@ -286,32 +285,32 @@ interface UserService {
     suspend fun searchUsers(
         @Path("query") query: String,
         @Query("page") page: Int = 1
-    ): Data<List<User>>
+    ): Response<Data<List<User>>>
 
     @GET("user/{username}")
-    fun getUser(
+    suspend fun getUser(
         @Path("username") username: String
-    ): Call<Data<User>>
+    ): Response<Data<User>>
 
     @POST("user/{userId}/follow")
-    fun followUser(
+    suspend fun followUser(
         @Path("userId") userId: Int
-    ): Call<Data<Unit>>
+    ): Response<Unit>
 
     @DELETE("user/{userId}/follow")
-    fun unfollowUser(
+    suspend fun unfollowUser(
         @Path("userId") userId: Int
-    ): Call<Data<Unit>>
+    ): Response<Unit>
 
     @POST("user/{id}/mute")
-    fun muteUser(
+    suspend fun muteUser(
         @Path("id") userId: Int
-    ): Call<Data<Unit>>
+    ): Response<Unit>
 
     @DELETE("user/{id}/mute")
-    fun unmuteUser(
+    suspend fun unmuteUser(
         @Path("id") userId: Int
-    ): Call<Data<Unit>>
+    ): Response<Unit>
 
     @GET("settings/profile")
     suspend fun getUserSettings(): Response<Data<UserSettings>>
@@ -351,11 +350,6 @@ interface UserService {
         @Path("userId") userId: Int
     ): Response<Unit>
 
-    @DELETE("user/{userId}/follow")
-    suspend fun removeFollowing(
-        @Path("userId") userId: Int
-    ): Response<Unit>
-
     @GET("user/self/trusted")
     suspend fun getTrustedUsers(): Response<Data<List<TrustedUser>>>
 
@@ -375,14 +369,14 @@ interface UserService {
 
 interface WebhookRelayService {
     @POST("webhookUser")
-    fun createWebhookUser(
+    suspend fun createWebhookUser(
         @Body webhookUser: WebhookUserCreateRequest
-    ): Call<String>
+    ): Response<String>
 
     @DELETE("webhookUser/{id}")
-    fun deleteWebhookUser(
+    suspend fun deleteWebhookUser(
         @Path("id") id: String
-    ): Call<Unit>
+    ): Response<Unit>
 }
 
 interface ReportService {

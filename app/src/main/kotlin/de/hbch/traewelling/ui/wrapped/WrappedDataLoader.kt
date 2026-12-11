@@ -11,7 +11,7 @@ import de.hbch.traewelling.api.models.wrapped.TimeHighlights
 import de.hbch.traewelling.api.models.wrapped.WRAPPED_YEAR
 import de.hbch.traewelling.api.models.wrapped.WeekdayHighlight
 import de.hbch.traewelling.api.models.wrapped.WrappedData
-import de.hbch.traewelling.logging.Logger
+import de.hbch.traewelling.api.safeApiCall as executeSafeApiCall
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import retrofit2.Response
@@ -20,13 +20,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
-private inline fun <T> safeApiCall(block: () -> Response<T>): T? =
-    runCatching {
-        val response = block()
-        if (response.isSuccessful) response.body() else null
-    }.onFailure {
-        Logger.captureException(it)
-    }.getOrNull()
+private suspend inline fun <T> safeApiCall(crossinline block: suspend () -> Response<T>): T? =
+    executeSafeApiCall(reportError = false, block = block).getOrNull()
 
 private fun <T> runtimeOrNull(value: T?): T? = value
 

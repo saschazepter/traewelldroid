@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.api.models.status.Status
 import de.hbch.traewelling.shared.LoggedInUserViewModel
+import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.PullToRefreshPushedBox
 import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
 import de.hbch.traewelling.util.OnBottomReached
@@ -51,6 +52,7 @@ fun Profile(
     val loggedInUserState by loggedInUserViewModel.loggedInUser.observeAsState()
 
     val refreshing by userStatusViewModel.isRefreshing.observeAsState(false)
+    val loadError by userStatusViewModel.loadError.observeAsState()
     val listState = rememberLazyListState()
     var initialized by remember { mutableStateOf(false) }
 
@@ -82,13 +84,26 @@ fun Profile(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             state = listState
         ) {
-            item {
-                UserCard(
-                    userViewModel = userStatusViewModel,
-                    loggedInUserViewModel = loggedInUserViewModel,
-                    editProfile = editProfile,
-                    manageFollowerAction = manageFollowerAction
-                )
+            val error = loadError
+            if (error != null && userState == null) {
+                item {
+                    ApiErrorCard(
+                        error = error,
+                        onRetry = {
+                            currentPage = 1
+                            userStatusViewModel.loadUser(user, (isPrivateProfile && !isFollowing))
+                        }
+                    )
+                }
+            } else {
+                item {
+                    UserCard(
+                        userViewModel = userStatusViewModel,
+                        loggedInUserViewModel = loggedInUserViewModel,
+                        editProfile = editProfile,
+                        manageFollowerAction = manageFollowerAction
+                    )
+                }
             }
             checkInList(
                 userStatusViewModel.checkIns,

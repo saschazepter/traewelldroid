@@ -1,7 +1,12 @@
 package de.hbch.traewelling.providers.checkin.travelynx
 
 import com.google.gson.annotations.SerializedName
+import de.hbch.traewelling.api.ApiError
+import de.hbch.traewelling.api.ApiErrorType
+import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.GSON
+import de.hbch.traewelling.api.safeApiCall
+import de.hbch.traewelling.api.safeUnitApiCall
 import de.hbch.traewelling.providers.checkin.CheckInProvider
 import de.hbch.traewelling.providers.checkin.CheckInRequest
 import de.hbch.traewelling.providers.checkin.CheckInResponse
@@ -15,13 +20,14 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.POST
 
-class TravelynxCheckInProvider: CheckInProvider<Unit>() {
+class TravelynxCheckInProvider : CheckInProvider<Unit>() {
 
     private interface CheckInService {
         @POST("travel")
         suspend fun checkIn(
             @Body checkInData: CheckInData
         ): Response<CheckInState>
+
         @POST("travel")
         suspend fun update(
             @Body updateRequest: TravelynxCheckInUpdateRequest
@@ -42,7 +48,8 @@ class TravelynxCheckInProvider: CheckInProvider<Unit>() {
     )
 
     private data class CheckInState(
-        val success: Boolean
+        val success: Boolean,
+        val error: String? = null,
     )
 
     override val client = httpClientBuilder.build()
@@ -70,24 +77,25 @@ class TravelynxCheckInProvider: CheckInProvider<Unit>() {
                 message = request.message
             )
 
-            try {
-                val response = service.checkIn(checkInData)
-
-                return if (response.isSuccessful && response.body()?.success == true) {
-                    CheckInResponse(
-                        null,
-                        CheckInResult.SUCCESSFUL
-                    )
-                } else {
-                    CheckInResponse(
-                        null,
-                        CheckInResult.ERROR
-                    )
+            return when (val result = safeApiCall(reportError = false) { service.checkIn(checkInData) }) {
+                is ApiResult.Success -> {
+                    if (result.data.success) {
+                        CheckInResponse(null, CheckInResult.SUCCESSFUL)
+                    } else {
+                        CheckInResponse(
+                            data = null,
+                            result = CheckInResult.ERROR,
+                            error = ApiError(
+                                type = ApiErrorType.CLIENT_ERROR,
+                                message = result.data.error,
+                            ),
+                        )
+                    }
                 }
-            } catch (_: Exception) {
-                return CheckInResponse(
-                    null,
-                    CheckInResult.ERROR
+                else -> CheckInResponse(
+                    data = null,
+                    result = CheckInResult.ERROR,
+                    error = result.errorOrNull(),
                 )
             }
         }
@@ -96,24 +104,12 @@ class TravelynxCheckInProvider: CheckInProvider<Unit>() {
 
     override suspend fun update(request: CheckInUpdateRequest): CheckInResponse<Unit> {
         if (request is TravelynxCheckInUpdateRequest) {
-            try {
-                val response = service.update(request)
-
-                return if (response.isSuccessful) {
-                    CheckInResponse(
-                        null,
-                        CheckInResult.SUCCESSFUL
-                    )
-                } else {
-                    CheckInResponse(
-                        null,
-                        CheckInResult.ERROR
-                    )
-                }
-            } catch (_: Exception) {
-                return CheckInResponse(
-                    null,
-                    CheckInResult.ERROR
+            return when (val result = safeUnitApiCall(reportError = false) { service.update(request) }) {
+                is ApiResult.Success -> CheckInResponse(null, CheckInResult.SUCCESSFUL)
+                else -> CheckInResponse(
+                    data = null,
+                    result = CheckInResult.ERROR,
+                    error = result.errorOrNull(),
                 )
             }
         }

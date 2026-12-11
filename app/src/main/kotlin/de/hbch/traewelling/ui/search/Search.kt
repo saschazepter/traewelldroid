@@ -34,6 +34,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,7 @@ import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.station.Station
 import de.hbch.traewelling.api.models.user.User
 import de.hbch.traewelling.theme.LocalFont
+import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.ProfilePicture
 import de.hbch.traewelling.util.getStationNameWithRL100
 import de.hbch.traewelling.util.useDebounce
@@ -99,6 +101,7 @@ fun Search(
 
     val userResults = remember { mutableStateListOf<User>() }
     val stationResults = remember { mutableStateListOf<Station>() }
+    val searchError by viewModel.searchError.observeAsState()
 
     val stationSelected: (Station) -> Unit = {
         onStationSelected(it.id)
@@ -133,6 +136,7 @@ fun Search(
                 }
             }
         } else {
+            viewModel.clearSearchError()
             userResults.clear()
             stationResults.clear()
         }
@@ -203,6 +207,13 @@ fun Search(
         if (isLoading) {
             LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth()
+            )
+        }
+        searchError?.let { error ->
+            ApiErrorCard(
+                error = error,
+                modifier = Modifier.padding(8.dp),
+                onDismiss = { viewModel.clearSearchError() }
             )
         }
         Column(

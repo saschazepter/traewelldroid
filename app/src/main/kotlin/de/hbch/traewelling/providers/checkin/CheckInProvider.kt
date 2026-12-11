@@ -2,6 +2,7 @@ package de.hbch.traewelling.providers.checkin
 
 import androidx.compose.ui.graphics.Color
 import de.hbch.traewelling.R
+import de.hbch.traewelling.api.ApiError
 import de.hbch.traewelling.api.interceptors.LogInterceptor
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -24,7 +25,8 @@ abstract class CheckInRequest
 abstract class CheckInUpdateRequest
 class CheckInResponse<DataType>(
     val data: DataType?,
-    val result: CheckInResult
+    val result: CheckInResult,
+    val error: ApiError? = null,
 )
 
 enum class CheckInResult {

@@ -53,6 +53,7 @@ import de.hbch.traewelling.util.getLocalTimeString
 import de.hbch.traewelling.util.getTravelTypeIcon
 import de.hbch.traewelling.util.getTravelTypeString
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.ZonedDateTime
 import androidx.compose.ui.platform.LocalLocale
@@ -73,6 +74,7 @@ fun CheckInCard(
     onDeleted: (Status) -> Unit = { }
 ) {
     val primaryColor = LocalColorScheme.current.primary
+    val coroutineScope = rememberCoroutineScope()
 
     if (status != null) {
         val statusClickedAction: () -> Unit = {
@@ -236,9 +238,11 @@ fun CheckInCard(
                         handleEditClicked(status)
                     },
                     handleDeleteClicked = {
-                        checkInCardViewModel.deleteStatus(status.id, {
-                            onDeleted(status)
-                        }, { })
+                        coroutineScope.launch {
+                            if (checkInCardViewModel.deleteStatus(status.id)) {
+                                onDeleted(status)
+                            }
+                        }
                     },
                     defaultVisibility = loggedInUserViewModel?.defaultStatusVisibility ?: StatusVisibility.PUBLIC
                 )
@@ -453,6 +457,7 @@ private fun CheckInCardFooter(
     var reportFormVisible by remember { mutableStateOf(false) }
     var deleteDialogVisible by remember { mutableStateOf(false) }
     var shareVisible by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
 
     if (reportFormVisible) {
         ContentDialog(
@@ -549,15 +554,17 @@ private fun CheckInCardFooter(
                 Row(
                     modifier = Modifier
                         .clickable {
-                            if (likedState) {
-                                checkInCardViewModel.deleteFavorite(status.id) {
-                                    likedState = false
-                                    likeCountState--
-                                }
-                            } else {
-                                checkInCardViewModel.createFavorite(status.id) {
-                                    likedState = true
-                                    likeCountState++
+                            coroutineScope.launch {
+                                if (likedState) {
+                                    if (checkInCardViewModel.deleteFavorite(status.id)) {
+                                        likedState = false
+                                        likeCountState--
+                                    }
+                                } else {
+                                    if (checkInCardViewModel.createFavorite(status.id)) {
+                                        likedState = true
+                                        likeCountState++
+                                    }
                                 }
                             }
                         }

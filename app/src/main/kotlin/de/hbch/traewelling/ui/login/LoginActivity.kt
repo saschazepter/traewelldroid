@@ -16,6 +16,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.BuildConfig
 import de.hbch.traewelling.R
@@ -178,17 +180,14 @@ class LoginActivity : ComponentActivity() {
                 webhook.secret,
                 endpoint
             )
-            loginViewModel.createWebhookUser(
-                webhookUser,
-                { id ->
+            lifecycleScope.launch {
+                val id = loginViewModel.createWebhookUser(webhookUser)
+                if (id != null) {
                     secureStorage.storeObject(SharedValues.SS_WEBHOOK_USER_ID, id)
                     secureStorage.storeObject(SharedValues.SS_TRWL_WEBHOOK_ID, webhookUser.webhookId)
-                    redirectToMainActivity()
-                },
-                {
-                    redirectToMainActivity()
                 }
-            )
+                redirectToMainActivity()
+            }
         } else {
             val toast = Toast.makeText(this,
                 getString(R.string.push_registration_no_endpoint_error), Toast.LENGTH_SHORT)

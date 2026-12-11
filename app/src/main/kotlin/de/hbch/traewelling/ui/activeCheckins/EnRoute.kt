@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.api.models.status.Status
 import de.hbch.traewelling.shared.LoggedInUserViewModel
+import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.PullToRefreshPushedBox
 import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
 import de.hbch.traewelling.util.checkInList
@@ -31,6 +32,7 @@ fun EnRoute(
     val checkInCardViewModel: CheckInCardViewModel = viewModel()
 
     val refreshing by viewModel.isRefreshing.observeAsState(false)
+    val loadError by viewModel.loadError.observeAsState()
     val coroutineScope = rememberCoroutineScope()
 
     PullToRefreshPushedBox(
@@ -50,6 +52,16 @@ fun EnRoute(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             userScrollEnabled = true
         ) {
+            loadError?.let { error ->
+                if (viewModel.checkIns.isEmpty()) {
+                    item {
+                        ApiErrorCard(
+                            error = error,
+                            onRetry = { viewModel.getActiveCheckins() }
+                        )
+                    }
+                }
+            }
             checkInList(
                 viewModel.checkIns,
                 checkInCardViewModel,

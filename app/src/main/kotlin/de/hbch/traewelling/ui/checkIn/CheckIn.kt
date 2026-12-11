@@ -166,24 +166,17 @@ fun CheckIn(
 
     val selectedVisibility by checkInViewModel.statusVisibility.observeAsState()
     val selectedBusiness by checkInViewModel.statusBusiness.observeAsState()
-    var eventsLoaded by remember { mutableStateOf(false) }
     val activeEvents = remember { mutableStateListOf<Event>() }
     val selectedEvent by checkInViewModel.event.observeAsState()
     val selectedCoTravellers by checkInViewModel.coTravellers.observeAsState()
     val dialogModifier = Modifier.fillMaxWidth(0.99f)
 
-    LaunchedEffect(eventsLoaded) {
-        if (!eventsLoaded) {
-            eventsLoaded = true
-            coroutineScope.launch {
-                try {
-                    val events = eventViewModel.getEvents(checkInViewModel.departureTime!!)
-                    activeEvents.clear()
-                    activeEvents.addAll(events)
-                } catch (_: Exception) {
-                    eventsLoaded = false
-                }
-            }
+    LaunchedEffect(checkInViewModel.departureTime) {
+        val departureTime = checkInViewModel.departureTime ?: return@LaunchedEffect
+        val events = eventViewModel.getEvents(departureTime)
+        if (events != null) {
+            activeEvents.clear()
+            activeEvents.addAll(events)
         }
     }
 

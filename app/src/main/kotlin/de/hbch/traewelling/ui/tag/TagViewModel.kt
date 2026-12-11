@@ -3,113 +3,34 @@ package de.hbch.traewelling.ui.tag
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import de.hbch.traewelling.TraewelldroidApplication
-import de.hbch.traewelling.api.models.Data
 import de.hbch.traewelling.api.models.status.Tag
-import de.hbch.traewelling.logging.Logger
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
+import de.hbch.traewelling.api.safeDataApiCall
+import de.hbch.traewelling.api.safeUnitApiCall
 
 class TagViewModel(application: Application) : AndroidViewModel(application) {
     private val traewellingApi = (application as TraewelldroidApplication).traewellingApi
 
-    private fun getApiCallback(
-        successfulCallback: (Tag) -> Unit,
-        failureCallback: () -> Unit
-    ): Callback<Data<Tag>> = object: Callback<Data<Tag>> {
-        override fun onResponse(call: Call<Data<Tag>>, response: Response<Data<Tag>>) {
-            if (response.isSuccessful) {
-                val body = response.body()
-                if (body != null) {
-                    successfulCallback(body.data)
-                    return
-                }
-            }
-            failureCallback()
-        }
-
-        override fun onFailure(call: Call<Data<Tag>>, t: Throwable) {
-            failureCallback()
-            Logger.captureException(t)
-        }
+    suspend fun getTagsForStatus(statusId: Int): List<Tag>? {
+        return safeDataApiCall {
+            traewellingApi.checkInService.getTagsForStatusById(statusId)
+        }.getOrNull()
     }
 
-    fun getTagsForStatus(
-        statusId: Int,
-        successfulCallback: (List<Tag>) -> Unit,
-        failureCallback: () -> Unit
-    ) {
-        traewellingApi
-            .checkInService
-            .getTagsForStatusById(statusId)
-            .enqueue(object: Callback<Data<List<Tag>>> {
-                override fun onResponse(
-                    call: Call<Data<List<Tag>>>,
-                    response: Response<Data<List<Tag>>>
-                ) {
-                    if (response.isSuccessful) {
-                        val data = response.body()?.data
-                        if (data != null) {
-                            successfulCallback(data)
-                            return
-                        }
-                    }
-                    failureCallback()
-                }
-
-                override fun onFailure(call: Call<Data<List<Tag>>>, t: Throwable) {
-                    failureCallback()
-                    Logger.captureException(t)
-                }
-            })
+    suspend fun createTag(statusId: Int, tag: Tag): Tag? {
+        return safeDataApiCall {
+            traewellingApi.checkInService.createTagForStatus(statusId, tag)
+        }.getOrNull()
     }
 
-    fun createTag(
-        statusId: Int,
-        tag: Tag,
-        successfulCallback: (Tag) -> Unit,
-        failureCallback: () -> Unit
-    ) {
-        traewellingApi
-            .checkInService
-            .createTagForStatus(statusId, tag)
-            .enqueue(getApiCallback(successfulCallback, failureCallback))
+    suspend fun updateTag(statusId: Int, tag: Tag): Tag? {
+        return safeDataApiCall {
+            traewellingApi.checkInService.updateTagForStatus(statusId, tag.key, tag)
+        }.getOrNull()
     }
 
-    fun updateTag(
-        statusId: Int,
-        tag: Tag,
-        successfulCallback: (Tag) -> Unit,
-        failureCallback: () -> Unit
-    ) {
-        traewellingApi
-            .checkInService
-            .updateTagForStatus(statusId, tag.key, tag)
-            .enqueue(getApiCallback(successfulCallback, failureCallback))
-    }
-
-    fun deleteTag(
-        statusId: Int,
-        tag: Tag,
-        successfulCallback: () -> Unit,
-        failureCallback: () -> Unit
-    ) {
-        traewellingApi
-            .checkInService
-            .deleteTagForStatus(statusId, tag.key)
-            .enqueue(object: Callback<Any> {
-                override fun onResponse(call: Call<Any>, response: Response<Any>) {
-                    if (response.isSuccessful) {
-                        successfulCallback()
-                    } else {
-                        failureCallback()
-                    }
-                }
-
-                override fun onFailure(call: Call<Any>, t: Throwable) {
-                    failureCallback()
-                    Logger.captureException(t)
-                }
-            })
+    suspend fun deleteTag(statusId: Int, tag: Tag): Boolean {
+        return safeUnitApiCall {
+            traewellingApi.checkInService.deleteTagForStatus(statusId, tag.key)
+        }.isSuccess
     }
 }

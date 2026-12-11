@@ -448,4 +448,16 @@
     <string name="tag_custom_title">Eigenes Tag</string>
     <string name="value">Wert</string>
     <string name="tag_custom_key_invalid">Dieser Tag-Schlüssel ist ungültig.</string>
+    <string name="error_no_internet">Keine Internetverbindung. Bitte prüfe deine Netzwerkverbindung.</string>
+    <string name="error_timeout">Zeitüberschreitung bei der Verbindung. Bitte versuche es erneut.</string>
+    <string name="error_ssl">Sichere Verbindung konnte nicht hergestellt werden.</string>
+    <string name="error_server">Der Server ist momentan nicht erreichbar oder hat einen Fehler gemeldet. Bitte versuche es später erneut.</string>
+    <string name="error_rate_limited">Zu viele Anfragen. Bitte warte einen Moment und versuche es erneut.</string>
+    <string name="error_not_found">Die angeforderten Daten wurden nicht gefunden.</string>
+    <string name="error_forbidden">Zugriff verweigert.</string>
+    <string name="error_client">Die Anfrage konnte nicht verarbeitet werden.</string>
+    <string name="error_show_details">Details anzeigen</string>
+    <string name="error_hide_details">Details ausblenden</string>
+    <string name="retry">Erneut versuchen</string>
+    <string name="dismiss">Schließen</string>
 </resources>

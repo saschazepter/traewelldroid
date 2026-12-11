@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.R
+import de.hbch.traewelling.api.ApiError
+import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.models.status.Status
 import de.hbch.traewelling.api.models.status.StatusVisibility
 import de.hbch.traewelling.api.models.user.User
@@ -57,6 +60,7 @@ import de.hbch.traewelling.theme.AppTypography
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
 import de.hbch.traewelling.ui.checkInResult.CoTraveller
+import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.DataLoading
 import de.hbch.traewelling.ui.composables.OpenRailwayMapView
@@ -91,6 +95,8 @@ fun StatusDetail(
     val checkInCardViewModel: CheckInCardViewModel = viewModel()
     var mapExpanded by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<Status?>(null) }
+    var loadError by remember { mutableStateOf<ApiError?>(null) }
+    var retryTrigger by remember { mutableIntStateOf(0) }
     val currentStatus = status
     var operator by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -101,14 +107,28 @@ fun StatusDetail(
     var displayMap by remember { mutableStateOf<Boolean?>(null) }
     val scrollState = rememberScrollState()
 
-    LaunchedEffect(status) {
+    LaunchedEffect(statusId, retryTrigger) {
         if (status == null) {
-            statusDetailViewModel.getStatusById(statusId, {
-                operator = it.journey.operator?.name
-                status = it
-                statusLoaded(it)
-            }, { })
+            loadError = null
+            when (val result = statusDetailViewModel.getStatusById(statusId)) {
+                is ApiResult.Success -> {
+                    operator = result.data.journey.operator?.name
+                    status = result.data
+                    statusLoaded(result.data)
+                }
+                else -> loadError = result.errorOrNull()
+            }
         }
+    }
+
+    val error = loadError
+    if (error != null && currentStatus == null) {
+        ApiErrorCard(
+            error = error,
+            modifier = modifier,
+            onRetry = { retryTrigger++ }
+        )
+        return
     }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -296,20 +316,14 @@ private fun StatusDetailMap(
     mapLoaded: (Boolean) -> Unit,
 ) {
     var featureCollection: de.hbch.traewelling.api.models.polyline.FeatureCollection? by remember { mutableStateOf(null) }
-    var requested by remember { mutableStateOf(false) }
     var mapView: MapState? = remember { null }
 
-    LaunchedEffect(requested) {
-        if (!requested && featureCollection == null) {
-            requested = true
-            statusDetailViewModel.getPolylineForStatus(
-                statusId = status.id,
-                successfulCallback = {
-                    featureCollection = it
-                    mapLoaded(!it.features.isNullOrEmpty())
-                },
-                failureCallback = {}
-            )
+    LaunchedEffect(status.id) {
+        if (featureCollection == null) {
+            statusDetailViewModel.getPolylineForStatus(status.id)?.let {
+                featureCollection = it
+                mapLoaded(!it.features.isNullOrEmpty())
+            }
         }
     }
 
@@ -377,17 +391,12 @@ private fun StatusLikes(
 
     LaunchedEffect(cardExpanded) {
         if (cardExpanded && likeUsers.isEmpty()) {
-            statusDetailViewModel.getLikesForStatus(
-                statusId,
-                {
-                    likeUsers.clear()
-                    likeUsers.addAll(it)
-                    isLoading = false
-                },
-                {
-                    isLoading = false
-                }
-            )
+            isLoading = true
+            statusDetailViewModel.getLikesForStatus(statusId)?.let {
+                likeUsers.clear()
+                likeUsers.addAll(it)
+            }
+            isLoading = false
         }
     }
 

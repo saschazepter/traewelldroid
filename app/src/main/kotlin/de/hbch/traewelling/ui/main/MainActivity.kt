@@ -49,6 +49,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,6 +95,7 @@ import de.hbch.traewelling.shared.SharedValues
 import de.hbch.traewelling.theme.LocalColorScheme
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
+import de.hbch.traewelling.ui.composables.ApiErrorBanner
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.ContentDialog
 import de.hbch.traewelling.ui.include.status.ActiveStatusBar
@@ -110,6 +112,7 @@ import org.greenrobot.eventbus.ThreadMode
 import de.hbch.traewelling.util.readOrDownloadCustomEmoji
 import de.hbch.traewelling.util.refreshJwt
 import de.hbch.traewelling.widget.updateWidgetState
+import kotlinx.coroutines.launch
 import java.net.URL
 import java.time.Duration
 import java.time.LocalDateTime
@@ -168,7 +171,7 @@ class MainActivity : ComponentActivity()
             val navController = rememberNavController()
 
             loggedInUserViewModel.getLoggedInUser()
-            loggedInUserViewModel.getLastVisitedStations {  }
+            loggedInUserViewModel.getLastVisitedStations()
 
             MainTheme {
                 TraewelldroidApp(
@@ -300,9 +303,12 @@ fun TraewelldroidApp(
     var noticeDialogVisible by remember { mutableStateOf(false) }
     var unreadNotificationCount by remember { mutableIntStateOf(0) }
     val notificationsViewModel: NotificationsViewModel = viewModel()
+    val coroutineScope = rememberCoroutineScope()
     val onNotificationCountChanged: () -> Unit = {
-        notificationsViewModel.getUnreadNotificationCount {
-            unreadNotificationCount = it
+        coroutineScope.launch {
+            notificationsViewModel.getUnreadNotificationCount()?.let {
+                unreadNotificationCount = it
+            }
         }
     }
     var lastNotificationRequest by remember { mutableStateOf<LocalDateTime>(LocalDateTime.MIN) }
@@ -523,7 +529,10 @@ fun TraewelldroidApp(
                 }
             },
             snackbarHost = {
-                SnackbarHost(hostState = snackbarHostState)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    ApiErrorBanner()
+                    SnackbarHost(hostState = snackbarHostState)
+                }
             }
         ) { innerPadding ->
             TraewelldroidNavHost(

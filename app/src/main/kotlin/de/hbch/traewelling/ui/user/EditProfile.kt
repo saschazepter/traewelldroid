@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.R
+import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.models.status.AllowedPersonsToCheckIn
 import de.hbch.traewelling.api.models.status.StatusVisibility
 import de.hbch.traewelling.api.models.user.SaveUserSettings
@@ -459,7 +460,7 @@ fun EditProfile(
                 val hideDays = if (!showHideCheckInsAfter) null else hideCheckInsAfter.toIntOrNull()
                 coroutineScope.launch {
                     formErrorString = null
-                    val response = settingsViewModel.saveUserSettings(
+                    when (val result = settingsViewModel.saveUserSettings(
                         SaveUserSettings(
                             username,
                             displayName,
@@ -473,19 +474,20 @@ fun EditProfile(
                             collectPoints,
                             email
                         )
-                    )
-                    if (response != null) {
-                        if (response.isSuccessful) {
+                    )) {
+                        is ApiResult.Success -> {
                             coroutineScope.launch {
                                 snackbarHostState.showSnackbar(
                                     context.getString(R.string.changes_saved)
                                 )
                             }
-                        } else {
-                            if (response.code() == 422) {
-                                formErrorString = response.errorBody()?.string()
+                        }
+                        is ApiResult.HttpError -> {
+                            if (result.code == 422) {
+                                formErrorString = result.errorBody
                             }
                         }
+                        is ApiResult.NetworkError -> Unit
                     }
                     isSaving = false
                 }

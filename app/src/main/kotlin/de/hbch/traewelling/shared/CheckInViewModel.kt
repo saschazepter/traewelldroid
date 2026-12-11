@@ -1,12 +1,10 @@
 package de.hbch.traewelling.shared
 
 import android.app.Application
-import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
 import de.hbch.traewelling.TraewelldroidApplication
 import de.hbch.traewelling.api.AuthManager
-import de.hbch.traewelling.api.models.Data
 import de.hbch.traewelling.api.models.event.Event
 import de.hbch.traewelling.api.models.status.TrwlCheckInRequest
 import de.hbch.traewelling.api.models.status.TrwlCheckInResponse
@@ -17,14 +15,12 @@ import de.hbch.traewelling.api.models.status.TrwlCheckInUpdateRequest
 import de.hbch.traewelling.api.models.trip.MotisTravelType
 import de.hbch.traewelling.api.models.trip.ProductType
 import de.hbch.traewelling.api.models.user.TrustedUser
+import de.hbch.traewelling.api.safeDataApiCall
 import de.hbch.traewelling.providers.checkin.CheckInResponse
 import de.hbch.traewelling.providers.checkin.CheckInResult
 import de.hbch.traewelling.providers.checkin.traewelling.TrwlCheckInProvider
 import de.hbch.traewelling.providers.checkin.travelynx.TravelynxCheckInProvider
 import de.hbch.traewelling.providers.checkin.travelynx.models.TravelynxCheckInRequest
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
 import java.time.ZonedDateTime
 
 class CheckInViewModel(application: Application) : AndroidViewModel(application) {
@@ -143,31 +139,21 @@ class CheckInViewModel(application: Application) : AndroidViewModel(application)
         onCheckedIn(trwlCheckInResponse?.result == CheckInResult.SUCCESSFUL)
     }
 
-    fun updateCheckIn(successfulCallback: (Status) -> Unit) {
-        traewellingApi.checkInService.updateCheckIn(
-            editStatusId,
-            TrwlCheckInUpdateRequest(
-                message.value,
-                statusBusiness.value?.ordinal ?: error("Invalid data"),
-                statusVisibility.value?.ordinal ?: error("Invalid data"),
-                destinationId,
-                arrivalTime,
-                manualDepartureTime,
-                manualArrivalTime,
-                event.value?.id
+    suspend fun updateCheckIn(): Status? {
+        return safeDataApiCall {
+            traewellingApi.checkInService.updateCheckIn(
+                editStatusId,
+                TrwlCheckInUpdateRequest(
+                    message.value,
+                    statusBusiness.value?.ordinal ?: error("Invalid data"),
+                    statusVisibility.value?.ordinal ?: error("Invalid data"),
+                    destinationId,
+                    arrivalTime,
+                    manualDepartureTime,
+                    manualArrivalTime,
+                    event.value?.id
+                )
             )
-        ).enqueue(object : Callback<Data<Status>> {
-            override fun onResponse(call: Call<Data<Status>>, response: Response<Data<Status>>) {
-                val body = response.body()
-                if (body != null) {
-                    successfulCallback(body.data)
-                    reset()
-                }
-            }
-
-            override fun onFailure(call: Call<Data<Status>>, t: Throwable) {
-                Log.e("CheckInViewModel", t.stackTraceToString())
-            }
-        })
+        }.getOrNull()?.also { reset() }
     }
 }

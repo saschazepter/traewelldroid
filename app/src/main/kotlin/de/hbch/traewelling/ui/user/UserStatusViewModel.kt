@@ -6,17 +6,15 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import de.hbch.traewelling.TraewelldroidApplication
-import de.hbch.traewelling.api.models.Data
+import de.hbch.traewelling.api.ApiError
+import de.hbch.traewelling.api.ApiErrorReporter
+import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.models.status.Status
-import de.hbch.traewelling.api.models.status.StatusPage
 import de.hbch.traewelling.api.models.user.User
-import de.hbch.traewelling.logging.Logger
-import kotlinx.coroutines.Dispatchers
+import de.hbch.traewelling.api.safeApiCall
+import de.hbch.traewelling.api.safeDataApiCall
+import de.hbch.traewelling.api.safeUnitApiCall
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
 
 class UserStatusViewModel(application: Application) : AndroidViewModel(application) {
     private val traewellingApi = (application as TraewelldroidApplication).traewellingApi
@@ -24,59 +22,79 @@ class UserStatusViewModel(application: Application) : AndroidViewModel(applicati
     val checkIns = mutableStateListOf<Status>()
     val user = MutableLiveData<User?>(null)
     var isRefreshing = MutableLiveData(false)
+    val loadError = MutableLiveData<ApiError?>(null)
 
     fun loadUser(
         username: String?,
         searchRequired: Boolean = false
     ) {
-        if (username != null) {
+        if (username == null) return
+        if (searchRequired) {
+            searchForUser(username)
+            return
+        }
+        viewModelScope.launch {
             isRefreshing.postValue(true)
-            if (searchRequired) {
-                searchForUser(username)
-            } else {
-                traewellingApi.userService.getUser(username)
-                    .enqueue(object : Callback<Data<User>> {
-                        override fun onResponse(
-                            call: Call<Data<User>>,
-                            response: Response<Data<User>>
-                        ) {
-                            isRefreshing.postValue(false)
-                            if (response.isSuccessful) {
-                                val respUser = response.body()
-                                if (respUser != null) {
-                                    user.postValue(respUser.data)
-                                    resetStatusesForUser(respUser.data.username)
-                                }
-                                return
-                            } else if (response.code() == 403) {
-                                searchForUser(username)
-                            }
+            loadError.postValue(null)
+            var delegatedToSearch = false
+            try {
+                when (
+                    val result = safeDataApiCall(reportError = false) {
+                        traewellingApi.userService.getUser(username)
+                    }
+                ) {
+                    is ApiResult.Success -> {
+                        user.postValue(result.data)
+                        resetStatusesForUser(result.data.username)
+                    }
+                    is ApiResult.HttpError -> {
+                        if (result.code == 403) {
+                            delegatedToSearch = true
+                            searchForUser(username)
+                        } else {
+                            handleLoadError(result.errorOrNull())
                         }
-
-                        override fun onFailure(call: Call<Data<User>>, t: Throwable) {
-                            isRefreshing.postValue(false)
-                            Logger.captureException(t)
-                        }
-                    })
+                    }
+                    is ApiResult.NetworkError -> handleLoadError(result.errorOrNull())
+                }
+            } finally {
+                if (!delegatedToSearch) {
+                    isRefreshing.postValue(false)
+                }
             }
         }
     }
 
     fun searchForUser(username: String) {
         viewModelScope.launch {
-            withContext(Dispatchers.Main.immediate) {
-                try {
-                    val respUsers =
-                        traewellingApi.userService.searchUsers(username).data
-                    if (respUsers.isNotEmpty() && respUsers[0].username == username) {
-                        user.postValue(respUsers[0])
+            isRefreshing.postValue(true)
+            loadError.postValue(null)
+            try {
+                when (
+                    val result = safeDataApiCall(reportError = false) {
+                        traewellingApi.userService.searchUsers(username)
                     }
-                } catch (e: Exception) {
-                    Logger.captureException(e)
-                } finally {
-                    isRefreshing.postValue(false)
+                ) {
+                    is ApiResult.Success -> {
+                        val respUsers = result.data
+                        if (respUsers.isNotEmpty() && respUsers[0].username == username) {
+                            user.postValue(respUsers[0])
+                        }
+                    }
+                    else -> handleLoadError(result.errorOrNull())
                 }
+            } finally {
+                isRefreshing.postValue(false)
             }
+        }
+    }
+
+    private fun handleLoadError(error: ApiError?) {
+        error ?: return
+        if (user.value == null) {
+            loadError.postValue(error)
+        } else {
+            ApiErrorReporter.report(error)
         }
     }
 
@@ -84,29 +102,18 @@ class UserStatusViewModel(application: Application) : AndroidViewModel(applicati
         username: String = user.value?.username ?: "",
         page: Int = 1
     ) {
-        isRefreshing.postValue(true)
-        traewellingApi.checkInService.getStatusesForUser(username, page)
-            .enqueue(object : Callback<StatusPage> {
-                override fun onResponse(
-                    call: Call<StatusPage>,
-                    response: Response<StatusPage>
-                ) {
-                    isRefreshing.postValue(false)
-                    if (response.isSuccessful) {
-                        val statusPage = response.body()
-                        if (statusPage != null) {
-                            checkIns.addAll(statusPage.data)
-                            return
-                        }
-                    }
+        viewModelScope.launch {
+            isRefreshing.postValue(true)
+            try {
+                safeApiCall {
+                    traewellingApi.checkInService.getStatusesForUser(username, page)
+                }.getOrNull()?.let { statusPage ->
+                    checkIns.addAll(statusPage.data)
                 }
-
-                override fun onFailure(call: Call<StatusPage>, t: Throwable) {
-                    isRefreshing.postValue(false)
-                    Logger.captureException(t)
-                }
-
-            })
+            } finally {
+                isRefreshing.postValue(false)
+            }
+        }
     }
 
     fun resetStatusesForUser(
@@ -137,69 +144,37 @@ class UserStatusViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     private fun followUser(userId: Int) {
-        traewellingApi.userService.followUser(userId)
-            .enqueue(object: Callback<Data<Unit>> {
-                override fun onResponse(call: Call<Data<Unit>>, response: Response<Data<Unit>>) {
-                    if (response.isSuccessful) {
-                        user.postValue(user.value?.let {
-                            val hasPrivateProfile = it.privateProfile
-                            it.copy(following = !hasPrivateProfile, followRequestPending = hasPrivateProfile)
-                        })
-                        return
-                    }
-                }
-
-                override fun onFailure(call: Call<Data<Unit>>, t: Throwable) {
-                    Logger.captureException(t)
-                }
-            })
+        viewModelScope.launch {
+            if (safeUnitApiCall { traewellingApi.userService.followUser(userId) }.isSuccess) {
+                user.postValue(user.value?.let {
+                    val hasPrivateProfile = it.privateProfile
+                    it.copy(following = !hasPrivateProfile, followRequestPending = hasPrivateProfile)
+                })
+            }
+        }
     }
 
     private fun unfollowUser(userId: Int) {
-        traewellingApi.userService.unfollowUser(userId)
-            .enqueue(object: Callback<Data<Unit>> {
-                override fun onResponse(call: Call<Data<Unit>>, response: Response<Data<Unit>>) {
-                    if (response.isSuccessful) {
-                        user.postValue(user.value?.copy(following = false))
-                        return
-                    }
-                }
-
-                override fun onFailure(call: Call<Data<Unit>>, t: Throwable) {
-                    Logger.captureException(t)
-                }
-            })
+        viewModelScope.launch {
+            if (safeUnitApiCall { traewellingApi.userService.unfollowUser(userId) }.isSuccess) {
+                user.postValue(user.value?.copy(following = false))
+            }
+        }
     }
 
     private fun muteUser(userId: Int) {
-        traewellingApi.userService.muteUser(userId)
-            .enqueue(object: Callback<Data<Unit>> {
-                override fun onResponse(call: Call<Data<Unit>>, response: Response<Data<Unit>>) {
-                    if (response.isSuccessful) {
-                        user.postValue(user.value?.copy(muted = true))
-                        return
-                    }
-                }
-
-                override fun onFailure(call: Call<Data<Unit>>, t: Throwable) {
-                    Logger.captureException(t)
-                }
-            })
+        viewModelScope.launch {
+            if (safeUnitApiCall { traewellingApi.userService.muteUser(userId) }.isSuccess) {
+                user.postValue(user.value?.copy(muted = true))
+            }
+        }
     }
 
     private fun unmuteUser(userId: Int) {
-        traewellingApi.userService.unmuteUser(userId)
-            .enqueue(object: Callback<Data<Unit>> {
-                override fun onResponse(call: Call<Data<Unit>>, response: Response<Data<Unit>>) {
-                    if (response.isSuccessful) {
-                        user.postValue(user.value?.copy(muted = false))
-                        return
-                    }
-                }
-
-                override fun onFailure(call: Call<Data<Unit>>, t: Throwable) {
-                    Logger.captureException(t)
-                }
-            })
+        viewModelScope.launch {
+            if (safeUnitApiCall { traewellingApi.userService.unmuteUser(userId) }.isSuccess) {
+                user.postValue(user.value?.copy(muted = false))
+            }
+        }
     }
 }

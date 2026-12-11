@@ -5,16 +5,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import de.hbch.traewelling.TraewelldroidApplication
-import de.hbch.traewelling.api.models.Data
+import de.hbch.traewelling.api.ApiError
+import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.models.statistics.DailyStatistics
 import de.hbch.traewelling.api.models.statistics.PersonalStatistics
+import de.hbch.traewelling.api.safeDataApiCall
 import de.hbch.traewelling.events.UnauthorizedEvent
-import de.hbch.traewelling.logging.Logger
 import kotlinx.coroutines.launch
 import org.greenrobot.eventbus.EventBus
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.TimeZone
@@ -24,6 +22,7 @@ class StatisticsViewModel(application: Application) : AndroidViewModel(applicati
 
     val dateRange = MutableLiveData<Pair<LocalDate, LocalDate>>()
     val statistics = MutableLiveData<PersonalStatistics?>()
+    val loadError = MutableLiveData<ApiError?>(null)
 
     init {
         dateRange.postValue(initDateRange())
@@ -44,50 +43,32 @@ class StatisticsViewModel(application: Application) : AndroidViewModel(applicati
         val until = range.second.atStartOfDay(ZoneId.systemDefault()).withHour(23).withMinute(59).withSecond(59)
 
         viewModelScope.launch {
-            try {
-                val response = traewellingApi
-                    .statisticsService
-                    .getPersonalStatistics(from, until)
-
-                if (response.isSuccessful) {
-                    val data = response.body()?.data
-                    if (data != null) {
-                        statistics.postValue(data)
-                        return@launch
+            loadError.postValue(null)
+            when (
+                val result = safeDataApiCall(reportError = false) {
+                    traewellingApi.statisticsService.getPersonalStatistics(from, until)
+                }
+            ) {
+                is ApiResult.Success -> statistics.postValue(result.data)
+                is ApiResult.HttpError -> {
+                    if (result.code == 403) {
+                        EventBus.getDefault().post(UnauthorizedEvent())
+                    } else {
+                        loadError.postValue(result.errorOrNull())
                     }
                 }
-                if (response.code() == 403) {
-                    EventBus.getDefault().post(UnauthorizedEvent())
-                }
-            } catch (t: Throwable) {
-                Logger.captureException(t)
+                is ApiResult.NetworkError -> loadError.postValue(result.errorOrNull())
             }
         }
     }
 
-    fun getDailyStatistics(date: String, onSuccess: (DailyStatistics) -> Unit, onError: () -> Unit) {
-        traewellingApi
-            .statisticsService
-            .getDailyStatistics(date, true, TimeZone.getDefault().id)
-            .enqueue(object: Callback<Data<DailyStatistics>> {
-                override fun onResponse(
-                    call: Call<Data<DailyStatistics>>,
-                    response: Response<Data<DailyStatistics>>
-                ) {
-                    if (response.isSuccessful) {
-                        val data = response.body()?.data
-                        if (data != null) {
-                            onSuccess(data)
-                            return
-                        }
-                    }
-                    onError()
-                }
-
-                override fun onFailure(call: Call<Data<DailyStatistics>>, t: Throwable) {
-                    onError()
-                    Logger.captureException(t)
-                }
-            })
+    suspend fun getDailyStatistics(date: String): ApiResult<DailyStatistics> {
+        return safeDataApiCall(reportError = false) {
+            traewellingApi.statisticsService.getDailyStatistics(
+                date = date,
+                polylines = true,
+                timezone = TimeZone.getDefault().id
+            )
+        }
     }
 }

@@ -8,13 +8,14 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
 import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.TraewelldroidApplication
-import de.hbch.traewelling.api.models.Data
+import de.hbch.traewelling.api.ApiErrorReporter
+import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.models.user.SaveUserSettings
 import de.hbch.traewelling.api.models.user.UserSettings
+import de.hbch.traewelling.api.safeDataApiCall
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
-import retrofit2.Response
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val traewellingApi = (application as TraewelldroidApplication).traewellingApi
@@ -117,28 +118,25 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     suspend fun getUserSettings() {
-        val settings = try {
-            val response = traewellingApi.userService.getUserSettings()
-            if (response.isSuccessful) {
-                response.body()?.data
-            } else {
-                null
-            }
-        } catch (_: Exception) {
-            null
-        }
+        val settings = safeDataApiCall(logError = false) {
+            traewellingApi.userService.getUserSettings()
+        }.getOrNull()
         userSettings.postValue(settings)
     }
 
-    suspend fun saveUserSettings(settings: SaveUserSettings): Response<Data<UserSettings>>? {
-        return try {
-            val response = traewellingApi.userService.saveUserSettings(settings)
-            if (response.isSuccessful) {
-                userSettings.postValue(response.body()?.data)
-            }
-            response
-        } catch (_: Exception) {
-            null
+    suspend fun saveUserSettings(settings: SaveUserSettings): ApiResult<UserSettings> {
+        val result = safeDataApiCall(reportError = false) {
+            traewellingApi.userService.saveUserSettings(settings)
         }
+        when (result) {
+            is ApiResult.Success -> userSettings.postValue(result.data)
+            is ApiResult.HttpError -> {
+                if (result.code != 422) {
+                    result.errorOrNull()?.let(ApiErrorReporter::report)
+                }
+            }
+            is ApiResult.NetworkError -> result.errorOrNull()?.let(ApiErrorReporter::report)
+        }
+        return result
     }
 }

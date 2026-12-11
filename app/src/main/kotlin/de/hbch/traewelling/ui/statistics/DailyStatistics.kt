@@ -38,6 +38,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.R
+import de.hbch.traewelling.api.ApiError
+import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.models.polyline.FeatureCollection
 import de.hbch.traewelling.api.models.statistics.DailyStatistics
 import de.hbch.traewelling.api.models.status.Status
@@ -45,6 +47,7 @@ import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
 import de.hbch.traewelling.theme.PolylineColor
+import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.DataLoading
 import de.hbch.traewelling.ui.composables.OpenRailwayMapView
@@ -75,34 +78,26 @@ fun DailyStatistics(
     modifier: Modifier = Modifier
 ) {
     val viewModel: StatisticsViewModel = viewModel()
-    var statsRequested by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var statistics by remember { mutableStateOf<DailyStatistics?>(null) }
+    var loadError by remember { mutableStateOf<ApiError?>(null) }
+    var retryTrigger by remember { mutableIntStateOf(0) }
 
     var localDate by rememberSaveable { mutableStateOf(date) }
 
-    LaunchedEffect(localDate) {
-        if (statsRequested) {
-            statistics = null
-            statsRequested = false
-        }
-    }
-
-    LaunchedEffect(statsRequested) {
-        if (!statsRequested && statistics == null) {
-            viewModel.getDailyStatistics(
-                localDate.format(DateTimeFormatter.ISO_LOCAL_DATE),
-                {
-                    statistics = it
-                    isLoading = false
-                },
-                {
-                    isLoading = false
-                }
+    LaunchedEffect(localDate, retryTrigger) {
+        statistics = null
+        loadError = null
+        isLoading = true
+        when (
+            val result = viewModel.getDailyStatistics(
+                localDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
             )
-            statsRequested = true
-            isLoading = true
+        ) {
+            is ApiResult.Success -> statistics = result.data
+            else -> loadError = result.errorOrNull()
         }
+        isLoading = false
     }
 
     statistics?.let {
@@ -116,6 +111,13 @@ fun DailyStatistics(
             dateSelectedAction = { date ->
                 localDate = date
             }
+        )
+    }
+    loadError?.let { error ->
+        ApiErrorCard(
+            error = error,
+            modifier = modifier,
+            onRetry = { retryTrigger++ }
         )
     }
     if (isLoading) {

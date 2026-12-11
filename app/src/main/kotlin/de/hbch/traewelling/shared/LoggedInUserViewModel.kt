@@ -12,21 +12,19 @@ import androidx.lifecycle.map
 import androidx.lifecycle.viewModelScope
 import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.TraewelldroidApplication
+import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.AuthManager
 import de.hbch.traewelling.api.WebhookRelayApi
-import de.hbch.traewelling.api.models.Data
 import de.hbch.traewelling.api.models.station.Station
 import de.hbch.traewelling.api.models.status.Status
 import de.hbch.traewelling.api.models.status.StatusVisibility
 import de.hbch.traewelling.api.models.user.User
-import de.hbch.traewelling.logging.Logger
+import de.hbch.traewelling.api.safeDataApiCall
+import de.hbch.traewelling.api.safeUnitApiCall
 import de.hbch.traewelling.ui.login.LoginActivity
 import de.hbch.traewelling.util.removeDynamicShortcuts
 import kotlinx.coroutines.launch
 import org.unifiedpush.android.connector.UnifiedPush
-import retrofit2.Call
-import retrofit2.Callback
-import retrofit2.Response
 
 class LoggedInUserViewModel(application: Application) : AndroidViewModel(application) {
     private val traewellingApi = (application as TraewelldroidApplication).traewellingApi
@@ -60,35 +58,20 @@ class LoggedInUserViewModel(application: Application) : AndroidViewModel(applica
 
     fun getLoggedInUser() {
         viewModelScope.launch {
-            try {
-                val response = traewellingApi.authService.getLoggedInUser()
-                if (response.isSuccessful) {
-                    _user.postValue(response.body()?.data)
-                } else {
-                    Log.e("UserViewModel", response.toString())
+            when (
+                val result = safeDataApiCall(logError = false, reportError = false) {
+                    traewellingApi.authService.getLoggedInUser()
                 }
-            } catch (t: Throwable) {
-                Log.e("UserViewModel", t.stackTraceToString())
+            ) {
+                is ApiResult.Success -> _user.postValue(result.data)
+                is ApiResult.HttpError -> Log.e("UserViewModel", "HTTP ${result.code}: ${result.errorBody}")
+                is ApiResult.NetworkError -> Log.e("UserViewModel", result.throwable.stackTraceToString())
             }
         }
     }
 
-    fun logout(successCallback: () -> Unit, failureCallback: () -> Unit) {
-        traewellingApi.authService.logout()
-            .enqueue(object : Callback<Unit> {
-                override fun onResponse(call: Call<Unit>, response: Response<Unit>) {
-                    if (response.isSuccessful)
-                        successCallback()
-                    else {
-                        failureCallback()
-                    }
-                }
-
-                override fun onFailure(call: Call<Unit>, t: Throwable) {
-                    failureCallback()
-                    Logger.captureException(t)
-                }
-            })
+    suspend fun logout(): Boolean {
+        return safeUnitApiCall(reportError = false) { traewellingApi.authService.logout() }.isSuccess
     }
 
     fun logoutWithRestart(context: Context) {
@@ -96,17 +79,15 @@ class LoggedInUserViewModel(application: Application) : AndroidViewModel(applica
         val webhookUserId = secureStorage.getObject(SharedValues.SS_WEBHOOK_USER_ID, String::class.java)
         val webhookId = secureStorage.getObject(SharedValues.SS_TRWL_WEBHOOK_ID, Int::class.java)
 
-        deleteWebhookUser(webhookUserId ?: "") {
-            deleteWebhook(webhookId ?: -1) {
-                logout(
-                    {
-                        resetApplication(context)
-                    },
-                    {
-                        resetApplication(context)
-                    }
-                )
+        viewModelScope.launch {
+            safeUnitApiCall(logError = false, reportError = false) {
+                WebhookRelayApi.service.deleteWebhookUser(webhookUserId ?: "")
             }
+            safeUnitApiCall(logError = false, reportError = false) {
+                traewellingApi.authService.deleteWebhook(webhookId ?: -1)
+            }
+            logout()
+            resetApplication(context)
         }
     }
 
@@ -125,70 +106,18 @@ class LoggedInUserViewModel(application: Application) : AndroidViewModel(applica
         (context as? Activity)?.finish()
     }
 
-    private fun deleteWebhookUser(
-        id: String,
-        callback: () -> Unit
-    ) {
-        WebhookRelayApi.service.deleteWebhookUser(id)
-            .enqueue(object : Callback<Unit> {
-                override fun onResponse(call: Call<Unit>, response: Response<Unit>) {
-                    callback()
-                }
-
-                override fun onFailure(call: Call<Unit>, t: Throwable) {
-                    callback()
-                }
-            })
-    }
-
-    private fun deleteWebhook(
-        id: Int,
-        callback: () -> Unit
-    ) {
-        traewellingApi.authService.deleteWebhook(id)
-            .enqueue(object : Callback<Unit> {
-                override fun onResponse(call: Call<Unit>, response: Response<Unit>) {
-                    callback()
-                }
-
-                override fun onFailure(call: Call<Unit>, t: Throwable) {
-                    callback()
-                }
-            })
-    }
-
-    fun getLastVisitedStations(onDone: (List<Station>) -> Unit) {
-        traewellingApi.authService.getLastVisitedStations()
-            .enqueue(object : Callback<Data<List<Station>>> {
-                override fun onResponse(
-                    call: Call<Data<List<Station>>>,
-                    response: Response<Data<List<Station>>>
-                ) {
-                    if (response.isSuccessful) {
-                        val stations = response.body()
-                        if (stations != null) {
-                            _lastVisitedStations.postValue(stations.data)
-                            onDone(stations.data)
-                        }
-                    }
-                }
-
-                override fun onFailure(call: Call<Data<List<Station>>>, t: Throwable) {
-                    Logger.captureException(t)
-                }
-            })
+    fun getLastVisitedStations() {
+        viewModelScope.launch {
+            safeDataApiCall(reportError = false) { traewellingApi.authService.getLastVisitedStations() }
+                .getOrNull()
+                ?.let { _lastVisitedStations.postValue(it) }
+        }
     }
 
     suspend fun updateCurrentStatus() {
-        try {
-            val response = traewellingApi.checkInService.getOwnActiveStatus()
-            if (response.code() != 404) {
-                currentStatus.postValue(response.body()?.data)
-            } else {
-                currentStatus.postValue(null)
-            }
-        } catch (_: Exception) {
-            currentStatus.postValue(null)
-        }
+        val status = safeDataApiCall(logError = false, reportError = false) {
+            traewellingApi.checkInService.getOwnActiveStatus()
+        }.getOrNull()
+        currentStatus.postValue(status)
     }
 }

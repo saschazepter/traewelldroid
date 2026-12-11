@@ -100,7 +100,11 @@ fun CheckInResultView(
                     )
                 }
                 // Display error message
-                CheckInResult.ERROR -> { }
+                CheckInResult.ERROR -> {
+                    traewellingResponse.error?.let { error ->
+                        ApiErrorCard(error = error)
+                    }
+                }
             }
         }
         if (travelynxResponse != null) {
@@ -120,11 +124,19 @@ fun CheckInResultView(
                 )
             }
             if (travelynxResponse.result == CheckInResult.ERROR) {
-                Text(
-                    text = stringResource(id = R.string.please_use_website),
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center
-                )
+                val travelynxError = travelynxResponse.error
+                if (travelynxError != null) {
+                    ApiErrorCard(
+                        error = travelynxError,
+                        generalMessage = stringResource(id = R.string.please_use_website),
+                    )
+                } else {
+                    Text(
+                        text = stringResource(id = R.string.please_use_website),
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
         }
     }

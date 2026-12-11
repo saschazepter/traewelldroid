@@ -1,7 +1,6 @@
 package de.hbch.traewelling.ui.followers
 
 import android.app.Application
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +9,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import de.hbch.traewelling.TraewelldroidApplication
 import de.hbch.traewelling.api.models.user.User
+import de.hbch.traewelling.api.safeDataApiCall
+import de.hbch.traewelling.api.safeUnitApiCall
 import kotlinx.coroutines.launch
 
 class ManageFollowersViewModel(application: Application) : AndroidViewModel(application) {
@@ -66,24 +67,15 @@ class ManageFollowersViewModel(application: Application) : AndroidViewModel(appl
     }
 
     suspend fun getFollowers(page: Int = 1): List<User> {
-        val users = try {
-            val response = traewellingApi.userService.getFollowers(page)
-            response.body()?.data ?: listOf()
-        } catch (_: Exception) {
-            listOf()
-        }
-
-        return users
+        return safeDataApiCall(logError = false) {
+            traewellingApi.userService.getFollowers(page)
+        }.getOrNull() ?: emptyList()
     }
 
     suspend fun removeFollower(userId: Int): Boolean {
-        val success = try {
-            val response = traewellingApi.userService.removeFollower(userId)
-            response.isSuccessful
-        } catch (ex: Exception) {
-            Log.e("Error", ex.message ?: "")
-            false
-        }
+        val success = safeUnitApiCall(logError = false) {
+            traewellingApi.userService.removeFollower(userId)
+        }.isSuccess
         if (success) {
             followersState.removeUser(userId)
         }
@@ -91,24 +83,15 @@ class ManageFollowersViewModel(application: Application) : AndroidViewModel(appl
     }
 
     suspend fun getFollowings(page: Int = 1): List<User> {
-        val users = try {
-            val response = traewellingApi.userService.getFollowings(page)
-            response.body()?.data ?: listOf()
-        } catch (_: Exception) {
-            listOf()
-        }
-
-        return users
+        return safeDataApiCall(logError = false) {
+            traewellingApi.userService.getFollowings(page)
+        }.getOrNull() ?: emptyList()
     }
 
     suspend fun unfollowUser(userId: Int): Boolean {
-        val success = try {
-            val response = traewellingApi.userService.removeFollowing(userId)
-            response.isSuccessful
-        } catch (ex: Exception) {
-            Log.e("Error", ex.message ?: "")
-            false
-        }
+        val success = safeUnitApiCall(logError = false) {
+            traewellingApi.userService.unfollowUser(userId)
+        }.isSuccess
         if (success) {
             followingsState.removeUser(userId)
         }
@@ -116,22 +99,15 @@ class ManageFollowersViewModel(application: Application) : AndroidViewModel(appl
     }
 
     suspend fun getFollowRequests(page: Int = 1): List<User> {
-        return try {
-            val response = traewellingApi.userService.getFollowRequests(page)
-            response.body()?.data ?: listOf()
-        } catch (_: Exception) {
-            listOf()
-        }
+        return safeDataApiCall(logError = false) {
+            traewellingApi.userService.getFollowRequests(page)
+        }.getOrNull() ?: emptyList()
     }
 
     suspend fun acceptFollowRequest(userId: Int): Boolean {
-        val success = try {
-            val response = traewellingApi.userService.acceptFollowRequest(userId)
-            response.isSuccessful
-        } catch (ex: Exception) {
-            Log.e("Error", ex.message ?: "")
-            false
-        }
+        val success = safeUnitApiCall(logError = false) {
+            traewellingApi.userService.acceptFollowRequest(userId)
+        }.isSuccess
         if (success) {
             followRequestsState.removeUser(userId)
             followersState.hasLoaded = false
@@ -140,13 +116,9 @@ class ManageFollowersViewModel(application: Application) : AndroidViewModel(appl
     }
 
     suspend fun declineFollowRequest(userId: Int): Boolean {
-        val success = try {
-            val response = traewellingApi.userService.declineFollowRequest(userId)
-            response.isSuccessful
-        } catch (ex: Exception) {
-            Log.e("Error", ex.message ?: "")
-            false
-        }
+        val success = safeUnitApiCall(logError = false) {
+            traewellingApi.userService.declineFollowRequest(userId)
+        }.isSuccess
         if (success) {
             followRequestsState.removeUser(userId)
         }
