@@ -10,6 +10,7 @@ import de.hbch.traewelling.api.AuthManager
 import de.hbch.traewelling.api.TraewellingApi
 import de.hbch.traewelling.api.interceptors.CoilInterceptor
 import de.hbch.traewelling.logging.Logger
+import de.hbch.traewelling.util.createLocalizedMapStyleResourceProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -33,11 +34,13 @@ class TraewelldroidApplication : Application(), ImageLoaderFactory {
 
         Logger.getInstance().initialize(this)
 
+        val mapUserAgent = "${BuildConfig.APPLICATION_ID}/${BuildConfig.VERSION_NAME}"
         DefaultMapRuntime.configure {
             cacheFile = Path(cacheDir.resolve("maplibre-cache.db").absolutePath)
             requestInterceptor = MapRequestInterceptor(
-                headers = { mapOf("User-Agent" to "${BuildConfig.APPLICATION_ID}/${BuildConfig.VERSION_NAME}") }
+                headers = { mapOf("User-Agent" to mapUserAgent) }
             )
+            resourceProvider = createLocalizedMapStyleResourceProvider(userAgent = mapUserAgent)
         }
 
         val migrationPrefs = getSharedPreferences("migrations", MODE_PRIVATE)

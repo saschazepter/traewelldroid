@@ -24,12 +24,15 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.UiComposable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import com.jcloquell.androidsecurestorage.SecureStorage
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import de.hbch.traewelling.R
 import de.hbch.traewelling.shared.SharedValues
 import de.hbch.traewelling.theme.PolylineColor
+import de.hbch.traewelling.util.buildLocalizedMapStyleUrl
+import java.util.Locale
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filter
@@ -62,10 +65,16 @@ import org.maplibre.spatialk.geojson.Position
 internal const val OPEN_RAILWAY_MAP_ATTRIBUTION_HTML =
     "<a href=\"https://www.openrailwaymap.org/\">OpenRailwayMap</a> (<a href=\"https://creativecommons.org/licenses/by-sa/2.0/\">CC-BY-SA 2.0</a>)"
 
-fun traewelldroidMapBaseStyleUri(isDark: Boolean): String = if (isDark) {
-    "https://app.traewelldroid.de/assets/map_styles/dark.json"
-} else {
-    "https://app.traewelldroid.de/assets/map_styles/light.json"
+fun traewelldroidMapBaseStyleUri(
+    isDark: Boolean,
+    languageTag: String? = Locale.getDefault().language,
+): String {
+    val baseUrl = if (isDark) {
+        "https://app.traewelldroid.de/assets/map_styles/dark.json"
+    } else {
+        "https://app.traewelldroid.de/assets/map_styles/light.json"
+    }
+    return buildLocalizedMapStyleUrl(baseUrl, languageTag)
 }
 
 fun openRailwayMapTileUrl(layer: OpenRailwayMapLayer): String =
@@ -122,7 +131,8 @@ fun OpenRailwayMapView(
     var internalOrmEnabled by remember { mutableStateOf(defaultOrmEnabled) }
     val effectiveOrmEnabled = ormEnabled ?: internalOrmEnabled
     val isDark = isSystemInDarkTheme()
-    val baseStyleUri = traewelldroidMapBaseStyleUri(isDark)
+    val languageTag = LocalLocale.current.platformLocale.language
+    val baseStyleUri = traewelldroidMapBaseStyleUri(isDark, languageTag)
 
     val mapState = rememberMapState(
         baseStyle = BaseStyle.Uri(baseStyleUri),

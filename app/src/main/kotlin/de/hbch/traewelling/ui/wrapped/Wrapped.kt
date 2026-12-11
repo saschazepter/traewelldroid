@@ -405,6 +405,7 @@ fun WrappedRouteMap(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val isDark = isSystemInDarkTheme()
+    val mapLanguageTag = LocalLocale.current.platformLocale.language
     val primaryColor = LocalColorScheme.current.primary
     val polylineOutlineColor = if (isDark) Color.White else Color.Black
 
@@ -461,7 +462,7 @@ fun WrappedRouteMap(
             )
             val currentCamera = mapState?.cameraPosition ?: data.initialCameraPosition
             val snapshot = captureWrappedMapSnapshot(
-                baseStyleUri = traewelldroidMapBaseStyleUri(isDark),
+                baseStyleUri = traewelldroidMapBaseStyleUri(isDark, mapLanguageTag),
                 ormLayer = selectedOrmLayer,
                 includeOrm = ormEnabled,
                 preparedData = data,
