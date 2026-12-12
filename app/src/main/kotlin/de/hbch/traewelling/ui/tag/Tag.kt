@@ -79,23 +79,13 @@ fun StatusTags(
     defaultVisibility: StatusVisibility = StatusVisibility.PUBLIC
 ) {
     val tagViewModel: TagViewModel = viewModel()
-    var tagsRequested by remember { mutableStateOf(true) }
+    val coroutineScope = rememberCoroutineScope()
     var tagFormVisible by remember { mutableStateOf(false) }
     var tagFormData by remember { mutableStateOf<Tag?>(null) }
 
-    val currentTags = remember {
+    val currentTags = remember(statusId, tags) {
         mutableStateListOf<Tag>().also {
             it.addAll(tags)
-        }
-    }
-
-    LaunchedEffect(tagsRequested) {
-        if (!tagsRequested) {
-            currentTags.clear()
-            tagsRequested = true
-            tagViewModel.getTagsForStatus(statusId)?.let {
-                currentTags.addAll(it)
-            }
         }
     }
 
@@ -112,8 +102,13 @@ fun StatusTags(
                     statusId = statusId,
                     alreadyAddedTags = currentTags,
                     onSaveSucceeded = {
-                        tagsRequested = false
                         tagFormVisible = false
+                        coroutineScope.launch {
+                            tagViewModel.getTagsForStatus(statusId)?.let {
+                                currentTags.clear()
+                                currentTags.addAll(it)
+                            }
+                        }
                     },
                     defaultVisibility = defaultVisibility
                 )
