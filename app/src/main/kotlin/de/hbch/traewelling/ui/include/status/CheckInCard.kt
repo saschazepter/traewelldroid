@@ -557,13 +557,17 @@ private fun CheckInCardFooter(
                             coroutineScope.launch {
                                 if (likedState) {
                                     if (checkInCardViewModel.deleteFavorite(status.id)) {
+                                        status.liked = false
+                                        status.likes = likeCountState - 1
                                         likedState = false
-                                        likeCountState--
+                                        likeCountState = status.likes ?: 0
                                     }
                                 } else {
                                     if (checkInCardViewModel.createFavorite(status.id)) {
+                                        status.liked = true
+                                        status.likes = likeCountState + 1
                                         likedState = true
-                                        likeCountState++
+                                        likeCountState = status.likes ?: 0
                                     }
                                 }
                             }
