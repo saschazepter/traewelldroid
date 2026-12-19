@@ -98,6 +98,7 @@ import de.hbch.traewelling.navigation.Notifications
 import de.hbch.traewelling.navigation.PersonalProfile
 import de.hbch.traewelling.navigation.SCREENS
 import de.hbch.traewelling.navigation.SearchConnection as SearchConnectionRoute
+import de.hbch.traewelling.navigation.SelectDestination as SelectDestinationRoute
 import de.hbch.traewelling.navigation.StatusDetails
 import de.hbch.traewelling.navigation.TraewelldroidNavHost
 import de.hbch.traewelling.shared.CheckInViewModel
@@ -113,8 +114,10 @@ import de.hbch.traewelling.theme.MainTheme
 import de.hbch.traewelling.ui.composables.ApiErrorBanner
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.ContentDialog
+import de.hbch.traewelling.ui.composables.LineIcon
 import de.hbch.traewelling.ui.composables.ProfilePicture
 import de.hbch.traewelling.ui.searchConnection.StationTopBarState
+import de.hbch.traewelling.ui.selectDestination.DestinationTopBarState
 import de.hbch.traewelling.ui.user.ProfileTopBarState
 import de.hbch.traewelling.ui.include.status.ActiveStatusBar
 import de.hbch.traewelling.ui.notifications.NotificationsViewModel
@@ -336,6 +339,7 @@ fun TraewelldroidApp(
     val snackbarHostState = remember { SnackbarHostState() }
     var topBarProfileState by remember { mutableStateOf<ProfileTopBarState?>(null) }
     var topBarStationState by remember { mutableStateOf<StationTopBarState?>(null) }
+    var topBarDestinationState by remember { mutableStateOf<DestinationTopBarState?>(null) }
     val density = LocalDensity.current
 
     LaunchedEffect(currentBackStack?.id) {
@@ -344,6 +348,9 @@ fun TraewelldroidApp(
         }
         if (currentScreen !is SearchConnectionRoute) {
             topBarStationState = null
+        }
+        if (currentScreen !is SelectDestinationRoute) {
+            topBarDestinationState = null
         }
     }
 
@@ -363,6 +370,7 @@ fun TraewelldroidApp(
                     title = {
                         val profileHeader = topBarProfileState
                         val stationHeader = topBarStationState
+                        val destinationHeader = topBarDestinationState
                         if (currentDestination?.route == Dashboard::class.qualifiedName) {
                             Icon(
                                 modifier = Modifier.size(64.dp),
@@ -495,6 +503,60 @@ fun TraewelldroidApp(
                                             )
                                         }
                                     }
+                                }
+                            }
+                        } else if (currentScreen is SelectDestinationRoute && destinationHeader != null) {
+                            val slideDistancePx = with(density) { 14.dp.toPx() }
+                            val isDockedClickable by remember(destinationHeader) {
+                                derivedStateOf { destinationHeader.collapseProgressProvider() > 0.5f }
+                            }
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = stringResource(id = currentScreen.label),
+                                    modifier = Modifier.graphicsLayer {
+                                        val progress = destinationHeader.collapseProgressProvider()
+                                        alpha = (1f - progress * 1.4f).coerceIn(0f, 1f)
+                                        translationY = -slideDistancePx * progress
+                                    }
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .graphicsLayer {
+                                            val progress = destinationHeader.collapseProgressProvider()
+                                            alpha = ((progress - 0.15f) / 0.85f).coerceIn(0f, 1f)
+                                            translationY = slideDistancePx * (1f - progress)
+                                            val scale = 0.92f + 0.08f * progress
+                                            scaleX = scale
+                                            scaleY = scale
+                                        }
+                                        .clickable(
+                                            enabled = isDockedClickable,
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = destinationHeader.onTapToScrollTop
+                                        ),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    LineIcon(
+                                        lineName = destinationHeader.lineName,
+                                        journeyNumber = null,
+                                        lineColorString = destinationHeader.lineColor
+                                    )
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_arrow_right),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = destinationHeader.destinationName,
+                                        style = LocalFont.current.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
                                 }
                             }
                         } else {
@@ -697,7 +759,10 @@ fun TraewelldroidApp(
             }
         ) { innerPadding ->
             val layoutDirection = LocalLayoutDirection.current
-            val navHostPadding = if (currentScreen is SearchConnectionRoute) {
+            val navHostPadding = if (
+                currentScreen is SearchConnectionRoute ||
+                currentScreen is SelectDestinationRoute
+            ) {
                 PaddingValues(
                     start = innerPadding.calculateStartPadding(layoutDirection),
                     top = innerPadding.calculateTopPadding(),
@@ -741,6 +806,12 @@ fun TraewelldroidApp(
                 onClearTopBarStation = { ownerKey ->
                     if (topBarStationState?.ownerKey == ownerKey) {
                         topBarStationState = null
+                    }
+                },
+                onTopBarDestinationChange = { topBarDestinationState = it },
+                onClearTopBarDestination = { ownerKey ->
+                    if (topBarDestinationState?.ownerKey == ownerKey) {
+                        topBarDestinationState = null
                     }
                 }
             )

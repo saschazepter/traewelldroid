@@ -1055,7 +1055,7 @@ fun ConnectionListItem(
             } else {
                 Text(
                     text = getLocalTimeString(departureReal ?: departurePlanned),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = when {
                         delayMinutes > 5 -> if (isDark) MajorDelayTimeDark else AlertRedLight

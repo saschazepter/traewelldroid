@@ -475,4 +475,31 @@
     <string name="stat_average_speed">Ø Geschw.</string>
     <string name="settings_profile">Profil</string>
     <string name="settings_profile_description">Bearbeite dein Träwelling-Profil und verwalte deine Follower:innen.</string>
+    <plurals name="show_earlier_stops">
+        <item quantity="one">1 früheren Halt anzeigen</item>
+        <item quantity="other">%1$d frühere Halte anzeigen</item>
+    </plurals>
+    <string name="hide_earlier_stops">Frühere Halte ausblenden</string>
+    <string name="boarding_station">Einstieg</string>
+    <string name="tap_to_board_here">Tippen für Einstieg</string>
+    <string name="departure">Abfahrt</string>
+    <string name="final_stop">Endhalt</string>
+    <string name="final_stop_with_duration">Endhalt · %1$s</string>
+    <plurals name="stops_count">
+        <item quantity="one">1 Halt</item>
+        <item quantity="other">%1$d Halte</item>
+    </plurals>
+    <string name="duration_hours_minutes">%1$d Std. %2$d Min.</string>
+    <string name="duration_hours">%1$d Std.</string>
+    <string name="duration_minutes">%1$d Min.</string>
+    <string name="select_destination_subtitle">ab %1$s · %2$s · %3$s</string>
+    <string name="tap_earlier_stop_hint">Tippe einen früheren Halt an, um dort einzusteigen</string>
+    <string name="departure_prefix">ab %1$s</string>
+    <string name="title_select_origin">Einstieg wählen</string>
+    <string name="select_origin_hint">Tippe einen früheren oder späteren Halt als neuen Einstieg an</string>
+    <string name="departure_times_active">Abfahrtszeiten aktiv</string>
+    <string name="current_boarding">Aktuell</string>
+    <string name="current_boarding_station">Aktueller Einstieg</string>
+    <string name="final_stop_no_boarding">Endhalt · kein Einstieg möglich</string>
+    <string name="tap_to_change_boarding">Abfahrt · tippen zum Ändern</string>
 </resources>

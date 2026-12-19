@@ -50,6 +50,7 @@ import de.hbch.traewelling.ui.notifications.Notifications
 import de.hbch.traewelling.ui.notifications.NotificationsViewModel
 import de.hbch.traewelling.ui.searchConnection.SearchConnection
 import de.hbch.traewelling.ui.searchConnection.StationTopBarState
+import de.hbch.traewelling.ui.selectDestination.DestinationTopBarState
 import de.hbch.traewelling.ui.selectDestination.SelectDestination
 import de.hbch.traewelling.ui.settings.Settings
 import de.hbch.traewelling.ui.statistics.DailyStatistics
@@ -84,7 +85,9 @@ fun TraewelldroidNavHost(
     onTopBarProfileChange: (ProfileTopBarState?) -> Unit = { },
     onClearTopBarProfile: (String) -> Unit = { },
     onTopBarStationChange: (StationTopBarState?) -> Unit = { },
-    onClearTopBarStation: (String) -> Unit = { }
+    onClearTopBarStation: (String) -> Unit = { },
+    onTopBarDestinationChange: (DestinationTopBarState?) -> Unit = { },
+    onClearTopBarDestination: (String) -> Unit = { }
 ) {
     val context = LocalContext.current
     val secureStorage = SecureStorage(context)
@@ -503,6 +506,8 @@ fun TraewelldroidNavHost(
             }
             SelectDestination(
                 checkInViewModel = checkInViewModel,
+                editMode = editMode,
+                ownerKey = it.id,
                 onStationSelected = {
                     navController.navigate(
                         CheckIn(editMode)
@@ -514,7 +519,9 @@ fun TraewelldroidNavHost(
                         }
                         launchSingleTop = true
                     }
-                }
+                },
+                onTopBarDestinationChange = onTopBarDestinationChange,
+                onClearTopBarDestination = onClearTopBarDestination
             )
             onResetFloatingActionButton()
         }

@@ -514,4 +514,31 @@
     <string name="stat_average_speed">Avg. speed</string>
     <string name="settings_profile">Profile</string>
     <string name="settings_profile_description">Edit your Träwelling profile and manage your followers.</string>
+    <plurals name="show_earlier_stops">
+        <item quantity="one">Show 1 earlier stop</item>
+        <item quantity="other">Show %1$d earlier stops</item>
+    </plurals>
+    <string name="hide_earlier_stops">Hide earlier stops</string>
+    <string name="boarding_station">Boarding</string>
+    <string name="tap_to_board_here">Tap to board here</string>
+    <string name="departure">Departure</string>
+    <string name="final_stop">Final stop</string>
+    <string name="final_stop_with_duration">Final stop · %1$s</string>
+    <plurals name="stops_count">
+        <item quantity="one">1 stop</item>
+        <item quantity="other">%1$d stops</item>
+    </plurals>
+    <string name="duration_hours_minutes">%1$d hr %2$d min</string>
+    <string name="duration_hours">%1$d hr</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="select_destination_subtitle">from %1$s · %2$s · %3$s</string>
+    <string name="tap_earlier_stop_hint">Tap an earlier stop to change boarding</string>
+    <string name="departure_prefix">dep. %1$s</string>
+    <string name="title_select_origin">Select boarding station</string>
+    <string name="select_origin_hint">Tap an earlier or later stop as your new boarding station</string>
+    <string name="departure_times_active">Departure times active</string>
+    <string name="current_boarding">Current</string>
+    <string name="current_boarding_station">Current boarding</string>
+    <string name="final_stop_no_boarding">Final stop · cannot board here</string>
+    <string name="tap_to_change_boarding">Departure · tap to change</string>
 </resources>

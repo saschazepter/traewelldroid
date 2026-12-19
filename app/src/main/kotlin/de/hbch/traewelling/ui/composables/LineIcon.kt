@@ -34,6 +34,8 @@ fun LineIcon(
     lineColorString: String? = null,
     textColorString: String? = null,
     defaultTextStyle: TextStyle = LocalFont.current.bodyMedium,
+    textStyle: TextStyle = LineIconStyle,
+    pillPadding: PaddingValues = PaddingValues(2.dp),
     displayJourneyNumber: Boolean = true
 ) {
     val context = LocalContext.current
@@ -69,13 +71,13 @@ fun LineIcon(
                         color = lineColor,
                         shape = RoundedCornerShape(percent = 20)
                     )
-                    .padding(2.dp)
+                    .padding(pillPadding)
             ) {
                 Text(
                     text = displayedName,
                     modifier = Modifier.align(Alignment.Center),
                     color = textColor ?: getContrastTextColor(lineColor),
-                    style = LineIconStyle,
+                    style = textStyle,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -107,7 +109,9 @@ fun LineIconView(
     modifier: Modifier = Modifier,
     lineColorString: String? = null,
     textColorString: String? = null,
-    defaultTextStyle: TextStyle = LocalFont.current.bodyMedium
+    defaultTextStyle: TextStyle = LocalFont.current.bodyMedium,
+    textStyle: TextStyle = LineIconStyle,
+    pillPadding: PaddingValues = PaddingValues(2.dp)
 ) {
     val displayedName = lineName.split(" (").firstOrNull() ?: lineName
 
@@ -136,13 +140,13 @@ fun LineIconView(
                         color = lineColor,
                         shape = RoundedCornerShape(percent = 20)
                     )
-                    .padding(2.dp)
+                    .padding(pillPadding)
             ) {
                 Text(
                     text = displayedName,
                     modifier = Modifier.align(Alignment.Center),
                     color = textColor ?: getContrastTextColor(lineColor),
-                    style = LineIconStyle,
+                    style = textStyle,
                     fontWeight = FontWeight.Bold
                 )
             }
