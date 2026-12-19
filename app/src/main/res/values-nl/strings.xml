@@ -103,7 +103,7 @@
     <string name="tag_ticket_example">bijv. Dagkaart, …</string>
     <string name="product_type_taxi">Taxi</string>
     <string name="tag_coach_example">bijv. 7</string>
-    <string name="tag_price_title">Prijs</string>&gt;
+    <string name="tag_price_title">Prijs</string>
     <string name="tag_travel_class_example">bijv. 1e klas, 2e klas, Business, …</string>
     <string name="co_travellers">Ook in je verbinding:</string>
     <string name="status_delete_failure">Er was een fout bij het verwijderen van je check-in.</string>

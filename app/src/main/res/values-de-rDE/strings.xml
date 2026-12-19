@@ -236,12 +236,12 @@
     <string name="greeting_morning">Guten Morgen zZz</string>
     <string name="greeting_day">Hab einen schönen Tag!</string>
     <string name="greeting_evening">Guten Abend :)</string>
-    <string name="greeting_night">Du bist ja lang wach :O</string>
+    <string name="greeting_night">Wer braucht schon Schlaf, oder?</string>
     <string name="stops">Haltestellen</string>
     <string name="users">Benutzer</string>
     <string name="search_stop_users">Haltestelle oder Benutzer suchen</string>
     <string name="search_users">Benutzer suchen</string>
-    <string name="search_stops">Haltestelle / RL 100 suchen</string>
+    <string name="search_stops">Haltestelle / Ril 100 suchen</string>
     <string name="auto_check_in">Check-In standardmäßig aktivieren</string>
     <string name="check_in_trwl">Bei Träwelling einchecken</string>
     <string name="check_in_travelynx">Bei travelynx einchecken</string>
@@ -430,9 +430,9 @@
     <string name="journey_number">Fahrtnummer</string>
     <string name="create_manual_trip">Manuelle Fahrt erstellen</string>
     <string name="arrival_time">Ankunftszeit</string>
-    <string name="arrival_station">Ankunftsstation</string>
+    <string name="arrival_station">Ankunftshalt</string>
     <string name="departure_time">Abfahrtszeit</string>
-    <string name="departure_station">Startstation</string>
+    <string name="departure_station">Starthalt</string>
     <string name="stopover">Unterwegshalt</string>
     <string name="add_stopover">Unterwegshalt hinzufügen</string>
     <string name="error_manual_trip_validation">Um eine manuelle Fahrt zu erstellen müssen mindestens das Verkehrsmittel sowie die Abfahrts- und Ankunftsstation angegeben werden.</string>

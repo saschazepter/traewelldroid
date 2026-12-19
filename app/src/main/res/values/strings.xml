@@ -38,7 +38,7 @@
     <string name="username_or_email">Username or email address</string>
     <string name="check_in_successful">You are checked in!</string>
     <string name="check_in_failure">There was an error when checking you in.</string>
-    <string name="check_in_conflict">You are already checked in another connection!</string>
+    <string name="check_in_conflict">You are already checked on another connection!</string>
     <string name="title_select_date">Select the departure date</string>
     <string name="title_select_time">Select the departure time</string>
     <string name="title_select_visibility">Select the desired status visibility</string>
@@ -153,7 +153,7 @@
     <string name="mute">Mute</string>
     <string name="unmute">Unmute</string>
     <string name="welcome">Welcome!</string>
-    <string name="account_notice">To use Träwelldroid, you are required to have created an account with Träwelling. If you have one already, just sign in by clicking the button below. Otherwise you can create an account there.</string>
+    <string name="account_notice">To use Träwelldroid, you are required to have created an account with Träwelling. If you have one already, just sign in by tapping the button below. Otherwise you can create an account there.</string>
     <string name="status_invisible">This status is invisible for you.</string>
     <string name="send_toot">Share this check-in on Mastodon</string>
     <string name="chain_toot">Chain this toot to the last tooted Mastodon post</string>
@@ -182,11 +182,11 @@
     <string name="configure_map">You can configure the map view here</string>
     <string name="openrailwaymap" translatable="false">OpenRailwayMap</string>
     <string name="standard_layer">Standard</string>
-    <string name="standard_description">Visualizes infrastructure like tracks, stations, …</string>
+    <string name="standard_description">Visualises infrastructure like tracks, stations, …</string>
     <string name="signal_layer">Signals</string>
-    <string name="signal_description">Visualizes signalling systems, signals, …</string>
+    <string name="signal_description">Visualises signalling systems, signals, …</string>
     <string name="maxspeed_layer">Maximum speed</string>
-    <string name="maxspeed_description">Visualizes maximum speed of line and speed signals.</string>
+    <string name="maxspeed_description">Visualises maximum speed of line and speed signals.</string>
     <string name="daily_overview">Daily overview</string>
     <plurals name="journeys">
         <item quantity="one">1 journey</item>
@@ -201,7 +201,7 @@
     <string name="tag_travel_class_title">Travel class</string>
     <string name="tag_travel_class_example">i.e. First, economy, business, …</string>
     <string name="tag_ticket_title">Ticket</string>
-    <string name="tag_ticket_example">i.e. Flexible, …</string>
+    <string name="tag_ticket_example">i.e. Flexible, Advance Single…</string>
     <string name="tag_coach_title">Coach</string>
     <string name="tag_coach_example">i.e. 7</string>
     <string name="tag_seat_title">Seat</string>
@@ -262,9 +262,9 @@
     <string name="last_updated">Last updated: %1$s</string>
     <string name="refresh">Refresh</string>
     <string name="greeting_morning">Good morning zZz</string>
-    <string name="greeting_day">Have a nice day!</string>
-    <string name="greeting_evening">Good evening :)</string>
-    <string name="greeting_night">Still awake, huh? :O</string>
+    <string name="greeting_day">Have a splendid day!</string>
+    <string name="greeting_evening">Welcome, fellow traweller!</string>
+    <string name="greeting_night">Who needs sleep, right?</string>
     <string name="stops">Stops</string>
     <string name="users">Users</string>
     <string name="search_stop_users">Find stops or users</string>
@@ -339,7 +339,7 @@
     <string name="add_trusted_user">Add trusted user</string>
     <string name="these_can_check_you_in">These users can check you in:</string>
     <string name="select_co_travellers">Select co-travellers</string>
-    <string name="select_co_travellers_description">Here you can check-in other users into your connection. You can use this when travelling e.g. in a group.</string>
+    <string name="select_co_travellers_description">Here you can check-in other users onto your connection. You can use this when travelling e.g. in a group.</string>
     <string name="only_check_in_persons">Please only check-in co-travellers really travelling with you.</string>
     <string name="no_person_allowed_check_in">No one allowed you to check them in.</string>
     <string name="checked_in_by">You have been checked-in by %1$s</string>
@@ -353,7 +353,7 @@
     <string name="take_me_back">Take me back!</string>
     <string name="wrapped_is_being_prepared">Your year in review is being prepared. This can take a few seconds - please be patient. 😊</string>
     <string name="wrapped_hey">Hey %1$s! 👋🏼</string>
-    <string name="wrapped_intro">Together we experienced many things. Let\'s have a look on your journey year %1$d and explore your recap! ⏳</string>
+    <string name="wrapped_intro">Together we experienced many things. Let\'s have a look on your journeys in %1$d and explore your recap! ⏳</string>
     <string name="wrapped_title">Year in review</string>
     <string name="wrapped_times"> times …</string>
     <string name="wrapped_times_checked_in">… you have checked in! In total this were …</string>
@@ -363,7 +363,7 @@
     <string name="wrapped_farest_travels">You travelled the longest distances with</string>
     <string name="wrapped_in_a_total">in a total of</string>
     <string name="wrapped_times_travels">The time travels so fast! ⏰</string>
-    <string name="wrapped_longest_travels">Most of the time you used the trains of</string>
+    <string name="wrapped_longest_travels">Most of the time you used the services of</string>
     <string name="wrapped_like_trains">You like their trains, don\'t you?</string>
     <string name="wrapped_favorite_lines">Your favourite lines! 🤗</string>
     <string name="wrapped_line_distance">The line with the most distance you used was</string>
@@ -415,7 +415,7 @@
     <string name="wrapped_personality_bus">Bus Ultra 🚌</string>
     <string name="wrapped_personality_ferry">Ferry Captain ⛴️</string>
     <string name="wrapped_personality_plane">High Flyer ✈️</string>
-    <string name="wrapped_personality_default">Public Transit Allrounder 🎫</string>
+    <string name="wrapped_personality_default">Public Transport Allrounder 🎫</string>
     <string name="wrapped_personality_purpose_private">%1$d%% of your travel time was purely for fun!</string>
     <string name="wrapped_personality_purpose_commute">%1$d%% of your travel time was commuting – true dedication!</string>
     <string name="wrapped_personality_purpose_business">%1$d%% of your travel time was business travel!</string>
@@ -430,8 +430,8 @@
     <string name="wrapped_punctuality_title">Punctuality Check ⏱️</string>
     <string name="wrapped_punctuality_rate">%1$s%% of your arrivals were on time (≤ 5-min delay)</string>
     <string name="wrapped_punctuality_great">More punctual than a Swiss watch! 🇨🇭</string>
-    <string name="wrapped_punctuality_ok">Not too shabby for public transit! 👌</string>
-    <string name="wrapped_punctuality_rough">You and delays – a classic love-hate story! 😅</string>
+    <string name="wrapped_punctuality_ok">Not too shabby for public transport! 👌</string>
+    <string name="wrapped_punctuality_rough">You and delays – a classic love-hate relationship! 😅</string>
     <string name="wrapped_punctuality_total_delay">Total arrival delay: %1$s</string>
     <string name="wrapped_punctuality_ringbahn">In that time, you could have gone around the Berlin Ringbahn %1$s times! 🔄</string>
     <string name="wrapped_punctuality_ringbahn_zero">0 minutes of delay – not a single Berlin Ringbahn lap lost waiting! 🎉</string>
