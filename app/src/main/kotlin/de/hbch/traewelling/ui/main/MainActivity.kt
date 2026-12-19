@@ -1,9 +1,11 @@
 package de.hbch.traewelling.ui.main
 
 import android.annotation.SuppressLint
+import android.graphics.Color
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -16,14 +18,18 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.BottomAppBar
@@ -40,6 +46,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -64,6 +71,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -89,6 +97,7 @@ import de.hbch.traewelling.navigation.Dashboard
 import de.hbch.traewelling.navigation.Notifications
 import de.hbch.traewelling.navigation.PersonalProfile
 import de.hbch.traewelling.navigation.SCREENS
+import de.hbch.traewelling.navigation.SearchConnection as SearchConnectionRoute
 import de.hbch.traewelling.navigation.StatusDetails
 import de.hbch.traewelling.navigation.TraewelldroidNavHost
 import de.hbch.traewelling.shared.CheckInViewModel
@@ -105,6 +114,7 @@ import de.hbch.traewelling.ui.composables.ApiErrorBanner
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.ContentDialog
 import de.hbch.traewelling.ui.composables.ProfilePicture
+import de.hbch.traewelling.ui.searchConnection.StationTopBarState
 import de.hbch.traewelling.ui.user.ProfileTopBarState
 import de.hbch.traewelling.ui.include.status.ActiveStatusBar
 import de.hbch.traewelling.ui.notifications.NotificationsViewModel
@@ -172,7 +182,9 @@ class MainActivity : ComponentActivity()
 
         settingsViewModel.loadSettings(this)
 
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)
+        )
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         setContent {
@@ -323,11 +335,15 @@ fun TraewelldroidApp(
 
     val snackbarHostState = remember { SnackbarHostState() }
     var topBarProfileState by remember { mutableStateOf<ProfileTopBarState?>(null) }
+    var topBarStationState by remember { mutableStateOf<StationTopBarState?>(null) }
     val density = LocalDensity.current
 
     LaunchedEffect(currentBackStack?.id) {
         if (currentScreen !is PersonalProfile) {
             topBarProfileState = null
+        }
+        if (currentScreen !is SearchConnectionRoute) {
+            topBarStationState = null
         }
     }
 
@@ -346,6 +362,7 @@ fun TraewelldroidApp(
                 CenterAlignedTopAppBar(
                     title = {
                         val profileHeader = topBarProfileState
+                        val stationHeader = topBarStationState
                         if (currentDestination?.route == Dashboard::class.qualifiedName) {
                             Icon(
                                 modifier = Modifier.size(64.dp),
@@ -420,6 +437,63 @@ fun TraewelldroidApp(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
+                                    }
+                                }
+                            }
+                        } else if (currentScreen is SearchConnectionRoute && stationHeader != null) {
+                            val slideDistancePx = with(density) { 14.dp.toPx() }
+                            val isDockedClickable by remember(stationHeader) {
+                                derivedStateOf { stationHeader.collapseProgressProvider() > 0.5f }
+                            }
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = stringResource(id = currentScreen.label),
+                                    modifier = Modifier.graphicsLayer {
+                                        val progress = stationHeader.collapseProgressProvider()
+                                        alpha = (1f - progress * 1.4f).coerceIn(0f, 1f)
+                                        translationY = -slideDistancePx * progress
+                                    }
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .graphicsLayer {
+                                            val progress = stationHeader.collapseProgressProvider()
+                                            alpha = ((progress - 0.15f) / 0.85f).coerceIn(0f, 1f)
+                                            translationY = slideDistancePx * (1f - progress)
+                                            val scale = 0.92f + 0.08f * progress
+                                            scaleX = scale
+                                            scaleY = scale
+                                        }
+                                        .clickable(
+                                            enabled = isDockedClickable,
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = stationHeader.onTapToScrollTop
+                                        ),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = stationHeader.stationName,
+                                        style = LocalFont.current.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    if (!stationHeader.stationRl100.isNullOrBlank()) {
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = MaterialTheme.colorScheme.primaryContainer
+                                        ) {
+                                            Text(
+                                                text = stationHeader.stationRl100,
+                                                style = LocalFont.current.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -622,6 +696,17 @@ fun TraewelldroidApp(
                 }
             }
         ) { innerPadding ->
+            val layoutDirection = LocalLayoutDirection.current
+            val navHostPadding = if (currentScreen is SearchConnectionRoute) {
+                PaddingValues(
+                    start = innerPadding.calculateStartPadding(layoutDirection),
+                    top = innerPadding.calculateTopPadding(),
+                    end = innerPadding.calculateEndPadding(layoutDirection),
+                    bottom = 0.dp
+                )
+            } else {
+                innerPadding
+            }
             TraewelldroidNavHost(
                 navController = navController,
                 loggedInUserViewModel = loggedInUserViewModel,
@@ -631,7 +716,7 @@ fun TraewelldroidApp(
                 snackbarHostState = snackbarHostState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
+                    .padding(navHostPadding),
                 onMenuChange = menuItemsChanged,
                 onFloatingActionButtonChange = { icon, label, listener ->
                     fabIcon = icon
@@ -650,6 +735,12 @@ fun TraewelldroidApp(
                 onClearTopBarProfile = { ownerKey ->
                     if (topBarProfileState?.ownerKey == ownerKey) {
                         topBarProfileState = null
+                    }
+                },
+                onTopBarStationChange = { topBarStationState = it },
+                onClearTopBarStation = { ownerKey ->
+                    if (topBarStationState?.ownerKey == ownerKey) {
+                        topBarStationState = null
                     }
                 }
             )

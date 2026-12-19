@@ -49,6 +49,7 @@ import de.hbch.traewelling.ui.manualTrip.ManualTripCreation
 import de.hbch.traewelling.ui.notifications.Notifications
 import de.hbch.traewelling.ui.notifications.NotificationsViewModel
 import de.hbch.traewelling.ui.searchConnection.SearchConnection
+import de.hbch.traewelling.ui.searchConnection.StationTopBarState
 import de.hbch.traewelling.ui.selectDestination.SelectDestination
 import de.hbch.traewelling.ui.settings.Settings
 import de.hbch.traewelling.ui.statistics.DailyStatistics
@@ -81,7 +82,9 @@ fun TraewelldroidNavHost(
     onMenuChange: (List<ComposeMenuItem>) -> Unit = { },
     onNotificationCountChange: () -> Unit = { },
     onTopBarProfileChange: (ProfileTopBarState?) -> Unit = { },
-    onClearTopBarProfile: (String) -> Unit = { }
+    onClearTopBarProfile: (String) -> Unit = { },
+    onTopBarStationChange: (StationTopBarState?) -> Unit = { },
+    onClearTopBarStation: (String) -> Unit = { }
 ) {
     val context = LocalContext.current
     val secureStorage = SecureStorage(context)
@@ -456,6 +459,7 @@ fun TraewelldroidNavHost(
                 station = data.station,
                 currentSearchDate = zonedDateTime,
                 checkInViewModel = checkInViewModel,
+                ownerKey = it.id,
                 onTripSelected = {
                     navController.navigate(
                         SelectDestination(false)
@@ -478,7 +482,9 @@ fun TraewelldroidNavHost(
                 },
                 onCreateManualTrip = {
                     navController.navigate(ManualTripCreation)
-                }
+                },
+                onTopBarStationChange = onTopBarStationChange,
+                onClearTopBarStation = onClearTopBarStation
             )
             onResetFloatingActionButton()
         }

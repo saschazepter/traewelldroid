@@ -30,6 +30,10 @@
     <string name="change_destination">Ziel ändern</string>
     <string name="status_message">Status-Nachricht</string>
     <string name="departures_at">Abfahrten in %1$s</string>
+    <string name="departures_from_time">Abfahrten ab %1$s</string>
+    <string name="on_time">pünktlich</string>
+    <string name="earlier">Früher</string>
+    <string name="later">Später</string>
     <string name="error_credentials">Bitte überprüfe deine Anmeldedaten</string>
     <string name="error_logout">Abmeldung nicht erfolgreich!</string>
     <string name="error_missing_location_permission">Um diese Funktion zu nutzen, musst du die Standortberechtigung in deinen Geräteeinstellungen aktivieren.</string>

@@ -32,6 +32,10 @@
     <string name="change_destination">Change destination</string>
     <string name="status_message">Status message</string>
     <string name="departures_at">Departures at %1$s</string>
+    <string name="departures_from_time">Departures from %1$s</string>
+    <string name="on_time">on time</string>
+    <string name="earlier">Earlier</string>
+    <string name="later">Later</string>
     <string name="error_credentials">Please check your credentials</string>
     <string name="error_logout">Logout was not successful!</string>
     <string name="error_missing_location_permission">For using this feature, you need to enable the location permission in your device settings.</string>
