@@ -1,50 +1,123 @@
 package de.hbch.traewelling.ui.checkIn
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.maxLengthReject
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RichTooltip
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.jcloquell.androidsecurestorage.SecureStorage
@@ -61,28 +134,53 @@ import de.hbch.traewelling.shared.EventViewModel
 import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.shared.MastodonEmojis
 import de.hbch.traewelling.shared.SharedValues
-import de.hbch.traewelling.theme.LocalColorScheme
+import de.hbch.traewelling.theme.LineIconStyle
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
-import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.DataLoading
-import de.hbch.traewelling.ui.composables.DateTimeSelection
-import de.hbch.traewelling.ui.composables.ContentDialog
-import de.hbch.traewelling.ui.composables.OutlinedButtonWithIconAndText
+import de.hbch.traewelling.ui.composables.LineIcon
+import de.hbch.traewelling.ui.composables.LineIconView
 import de.hbch.traewelling.ui.composables.ProfilePicture
-import de.hbch.traewelling.ui.composables.SwitchWithIconAndText
-import de.hbch.traewelling.ui.selectDestination.FromToTextRow
 import de.hbch.traewelling.ui.user.TrustedUsersViewModel
 import de.hbch.traewelling.util.checkAnyUsernames
 import de.hbch.traewelling.util.checkCustomEmojis
+import de.hbch.traewelling.util.colorFromHex
 import de.hbch.traewelling.util.getLocalDateString
+import de.hbch.traewelling.util.getLocalTimeString
 import de.hbch.traewelling.util.getTravelTypeIcon
 import de.hbch.traewelling.util.getTravelTypeString
+import de.hbch.traewelling.util.performConfirmHaptic
+import de.hbch.traewelling.util.performSegmentTickHaptic
 import de.hbch.traewelling.util.performToggleHaptic
 import de.hbch.traewelling.util.useDebounce
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.net.URL
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.time.Duration.Companion.milliseconds
+
+data class CheckInTopBarState(
+    val ownerKey: String,
+    val lineName: String,
+    val lineColor: String?,
+    val title: String,
+    val collapseProgressProvider: () -> Float,
+    val onTapToScrollTop: () -> Unit
+)
+
+private val multicolorTravelIcons = setOf(
+    R.drawable.ic_suburban,
+    R.drawable.ic_subway,
+    R.drawable.ic_tram,
+    R.drawable.ic_bus
+)
+
+private const val MAX_STATUS_LENGTH = 280
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,7 +192,10 @@ fun CheckIn(
     checkInAction: (Boolean, Boolean) -> Unit = { _, _ -> },
     initText: String = "",
     isEditMode: Boolean = false,
-    changeDestinationAction: () -> Unit = { }
+    changeDestinationAction: () -> Unit = { },
+    ownerKey: String = "",
+    onTopBarCheckInChange: (CheckInTopBarState?) -> Unit = { },
+    onClearTopBarCheckIn: (String) -> Unit = { }
 ) {
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -102,38 +203,60 @@ fun CheckIn(
     val loggedInUser by loggedInUserViewModel.loggedInUser.observeAsState()
 
     val mastodonEmojis = remember { MastodonEmojis.getInstance(context) }
-    val instanceEmojis by remember { derivedStateOf {
-        if (loggedInUser?.mastodonUrl?.isNotBlank() == true) {
-            mastodonEmojis.emojis[URL(loggedInUser?.mastodonUrl).host] ?: listOf()
-        } else {
-            listOf()
+    val instanceEmojis by remember {
+        derivedStateOf {
+            if (loggedInUser?.mastodonUrl?.isNotBlank() == true) {
+                runCatching {
+                    mastodonEmojis.emojis[URL(loggedInUser?.mastodonUrl).host] ?: listOf()
+                }.getOrDefault(listOf())
+            } else {
+                listOf()
+            }
         }
-    } }
+    }
     val bottomSearchViewModel: BottomSearchViewModel = viewModel()
 
-    var enableTrwlCheckIn by rememberSaveable { mutableStateOf(secureStorage.getObject(SharedValues.SS_TRWL_AUTO_LOGIN, Boolean::class.java) ?: true) }
-    val travelynxConfigured = secureStorage.getObject(SharedValues.SS_TRAVELYNX_TOKEN, String::class.java)?.isNotBlank() ?: false
-    var enableTravelynxCheckIn by rememberSaveable { mutableStateOf(secureStorage.getObject(SharedValues.SS_TRAVELYNX_AUTO_CHECKIN, Boolean::class.java) ?: false) }
+    // Preserve silent auto-check-in preference without exposing travelynx UI controls
+    val travelynxAutoCheckIn = remember {
+        secureStorage.getObject(SharedValues.SS_TRAVELYNX_AUTO_CHECKIN, Boolean::class.java) ?: false
+    }
 
-    var businessSelectionVisible by remember { mutableStateOf(false) }
-    var visibilitySelectionVisible by remember { mutableStateOf(false) }
-    var eventSelectionVisible by remember { mutableStateOf(false) }
-    var coTravellerSelectionVisible by remember { mutableStateOf(false) }
+    var visibilitySheetVisible by remember { mutableStateOf(false) }
+    var eventSheetVisible by remember { mutableStateOf(false) }
+    var coTravellerSheetVisible by remember { mutableStateOf(false) }
+    var isCheckingIn by remember { mutableStateOf(false) }
 
-    var statusText by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(text = initText)) }
-    val userSearchQuery by remember { derivedStateOf {
-        val matches = statusText.text.checkAnyUsernames()
-        matches.firstOrNull { it.range.contains(statusText.selection.min - 1) || it.range.contains(statusText.selection.max + 1) }?.value?.replace("@", "")
-    } }
-    val customEmojiQuery by remember { derivedStateOf {
-        val matches = statusText.text.checkCustomEmojis()
-        matches.firstOrNull { it.range.contains(statusText.selection.min - 1) || it.range.contains(statusText.selection.max + 1) }?.value?.replace(":", "")
-    } }
+    val statusTextState = rememberTextFieldState(initialText = initText)
+    LaunchedEffect(statusTextState) {
+        snapshotFlow { statusTextState.text.toString() }
+            .collect { checkInViewModel.message.postValue(it) }
+    }
+    val userSearchQuery by remember {
+        derivedStateOf {
+            val currentText = statusTextState.text.toString()
+            val matches = currentText.checkAnyUsernames()
+            matches.firstOrNull {
+                it.range.contains(statusTextState.selection.min - 1) ||
+                    it.range.contains(statusTextState.selection.max + 1)
+            }?.value?.replace("@", "")
+        }
+    }
+    val customEmojiQuery by remember {
+        derivedStateOf {
+            val currentText = statusTextState.text.toString()
+            val matches = currentText.checkCustomEmojis()
+            matches.firstOrNull {
+                it.range.contains(statusTextState.selection.min - 1) ||
+                    it.range.contains(statusTextState.selection.max + 1)
+            }?.value?.replace(":", "")
+        }
+    }
 
     val userResults = remember { mutableStateListOf<User>() }
     val customEmojiResults = remember { mutableStateListOf<CustomEmoji>() }
     var usersQuerying by remember { mutableStateOf(false) }
     var displayUserResults by remember { mutableStateOf(false) }
+
     userSearchQuery.useDebounce(
         onChange = { query ->
             if (query == null) {
@@ -154,24 +277,27 @@ fun CheckIn(
     )
     customEmojiQuery.useDebounce(
         onChange = { query ->
-            if (query == null) {
-                customEmojiResults.clear()
-            } else {
-                customEmojiResults.clear()
+            customEmojiResults.clear()
+            if (query != null) {
                 coroutineScope.launch {
-                    customEmojiResults.addAll(instanceEmojis.filter { it.shortcode.contains(query, ignoreCase = true) })
+                    customEmojiResults.addAll(
+                        instanceEmojis.filter { it.shortcode.contains(query, ignoreCase = true) }
+                    )
                 }
             }
         },
         delayMillis = 250L
     )
 
-    val selectedVisibility by checkInViewModel.statusVisibility.observeAsState()
-    val selectedBusiness by checkInViewModel.statusBusiness.observeAsState()
+    val selectedVisibility by checkInViewModel.statusVisibility.observeAsState(StatusVisibility.PUBLIC)
+    val selectedBusiness by checkInViewModel.statusBusiness.observeAsState(StatusBusiness.PRIVATE)
     val activeEvents = remember { mutableStateListOf<Event>() }
     val selectedEvent by checkInViewModel.event.observeAsState()
-    val selectedCoTravellers by checkInViewModel.coTravellers.observeAsState()
-    val dialogModifier = Modifier.fillMaxWidth(0.99f)
+    val selectedCoTravellers by checkInViewModel.coTravellers.observeAsState(emptyList())
+    val shareOnMastodon by checkInViewModel.toot.observeAsState(false)
+    val chainToot by checkInViewModel.chainToot.observeAsState(false)
+    var manualDepartureTime by remember { mutableStateOf(checkInViewModel.manualDepartureTime) }
+    var manualArrivalTime by remember { mutableStateOf(checkInViewModel.manualArrivalTime) }
 
     LaunchedEffect(checkInViewModel.departureTime) {
         val departureTime = checkInViewModel.departureTime ?: return@LaunchedEffect
@@ -182,269 +308,478 @@ fun CheckIn(
         }
     }
 
-    if (businessSelectionVisible) {
-        ContentDialog(
-            modifier = dialogModifier,
-            onDismissRequest = {
-                businessSelectionVisible = false
-            }
-        ) {
-            SelectStatusBusinessDialog(
-                businessSelectedAction = {
-                    businessSelectionVisible = false
-                    checkInViewModel.statusBusiness.postValue(it)
-                }
-            )
-        }
-    }
+    val sheetTopInsetModifier = Modifier.windowInsetsPadding(
+        WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
+    )
 
-    if (visibilitySelectionVisible) {
-        ContentDialog(
-            modifier = dialogModifier,
-            onDismissRequest = {
-                visibilitySelectionVisible = false
-            }
+    val sheetEnabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+
+    if (visibilitySheetVisible) {
+        ModalBottomSheet(
+            onDismissRequest = { visibilitySheetVisible = false },
+            sheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = sheetEnabledValues
+            ),
+            modifier = sheetTopInsetModifier,
+            contentWindowInsets = { WindowInsets(0) }
         ) {
-            SelectStatusVisibilityDialog(
-                visibilitySelectedAction = {
-                    visibilitySelectionVisible = false
+            SelectStatusVisibilitySheet(
+                selectedVisibility = selectedVisibility,
+                onVisibilitySelected = {
+                    visibilitySheetVisible = false
                     checkInViewModel.statusVisibility.postValue(it)
                 }
             )
         }
     }
 
-    if (eventSelectionVisible) {
-        ContentDialog(
-            modifier = dialogModifier,
-            onDismissRequest = {
-                eventSelectionVisible = false
-            }
+    if (eventSheetVisible) {
+        ModalBottomSheet(
+            onDismissRequest = { eventSheetVisible = false },
+            sheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = sheetEnabledValues
+            ),
+            modifier = sheetTopInsetModifier,
+            contentWindowInsets = { WindowInsets(0) }
         ) {
-            SelectEventDialog(
+            SelectEventSheet(
                 activeEvents = activeEvents,
-                eventSelectedAction = {
+                selectedEvent = selectedEvent,
+                onEventSelected = {
                     checkInViewModel.event.postValue(it)
-                    eventSelectionVisible = false
+                    eventSheetVisible = false
                 }
             )
         }
     }
 
-    if (coTravellerSelectionVisible) {
-        ContentDialog(
-            modifier = dialogModifier,
-            onDismissRequest = {
-                coTravellerSelectionVisible = false
-                checkInViewModel.coTravellers.postValue(listOf())
-            }
+    if (coTravellerSheetVisible) {
+        ModalBottomSheet(
+            onDismissRequest = { coTravellerSheetVisible = false },
+            sheetState = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                enabledValues = sheetEnabledValues
+            ),
+            modifier = sheetTopInsetModifier,
+            contentWindowInsets = { WindowInsets(0) }
         ) {
-            SelectCoTravellers(
+            SelectCoTravellersSheet(
+                initialSelection = selectedCoTravellers,
                 onUsersSelected = {
                     checkInViewModel.coTravellers.postValue(it)
-                    coTravellerSelectionVisible = false
+                    coTravellerSheetVisible = false
                 }
             )
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-    ) {
-        ElevatedCard(
-            modifier = modifier
-                .fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.End
-            ) {
-                FromToTextRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    icon = getTravelTypeIcon(checkInViewModel.travelType, checkInViewModel.category),
-                    text = getTravelTypeString(checkInViewModel.travelType, checkInViewModel.category),
-                    lineName = checkInViewModel.lineName,
-                    lineColor = checkInViewModel.lineColor,
-                    destination = checkInViewModel.destination
-                )
+    val currentDateTime = remember { ZonedDateTime.now() }
+    val showManualDeparture = isEditMode &&
+        checkInViewModel.departureTime != null &&
+        currentDateTime.isAfter(checkInViewModel.departureTime!!.minusMinutes(30))
+    val showManualArrival = isEditMode &&
+        checkInViewModel.arrivalTime != null &&
+        currentDateTime.isAfter(checkInViewModel.arrivalTime!!.minusMinutes(30))
 
-                // Text field
-                Column(
-                    horizontalAlignment = Alignment.End
-                ) {
-                    OutlinedTextField(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(
-                                min = 72.dp,
-                                max = Dp.Unspecified
-                            ),
-                        value = statusText,
-                        onValueChange = {
-                            if (it.text.count() > 280)
-                                return@OutlinedTextField
-                            statusText = it
-                            checkInViewModel.message.postValue(it.text)
-                        },
-                        label = {
-                            Text(
-                                text = stringResource(id = R.string.status_message)
-                            )
+    CheckInContent(
+        modifier = modifier,
+        travelTypeIcon = getTravelTypeIcon(checkInViewModel.travelType, checkInViewModel.category),
+        travelTypeLabel = getTravelTypeString(checkInViewModel.travelType, checkInViewModel.category),
+        lineName = checkInViewModel.lineName,
+        lineColor = checkInViewModel.lineColor,
+        textColor = checkInViewModel.textColor,
+        origin = checkInViewModel.origin,
+        destination = checkInViewModel.destination,
+        tripDestination = checkInViewModel.tripDestination.ifBlank { checkInViewModel.destination },
+        departureTime = checkInViewModel.departureTime,
+        departureTimeReal = checkInViewModel.departureTimeReal,
+        arrivalTime = checkInViewModel.arrivalTime,
+        arrivalTimeReal = checkInViewModel.arrivalTimeReal,
+        statusTextState = statusTextState,
+        displayUserResults = displayUserResults,
+        usersQuerying = usersQuerying,
+        userResults = userResults,
+        onUserSuggestionClick = { user ->
+            val currentText = statusTextState.text.toString()
+            val firstMatch = currentText.checkAnyUsernames().firstOrNull {
+                it.range.contains(statusTextState.selection.min - 1) ||
+                    it.range.contains(statusTextState.selection.max + 1)
+            }
+            if (firstMatch != null) {
+                val replacement = "@${user.username} "
+                val newLength = currentText.length - (firstMatch.range.last - firstMatch.range.first + 1) + replacement.length
+                if (newLength <= MAX_STATUS_LENGTH) {
+                    statusTextState.edit {
+                        replace(firstMatch.range.first, firstMatch.range.last + 1, replacement)
+                        selection = TextRange(firstMatch.range.first + replacement.length)
+                    }
+                }
+            }
+        },
+        customEmojiResults = customEmojiResults,
+        onEmojiSuggestionClick = { emoji ->
+            val currentText = statusTextState.text.toString()
+            val firstMatch = currentText.checkCustomEmojis().firstOrNull {
+                it.range.contains(statusTextState.selection.min - 1) ||
+                    it.range.contains(statusTextState.selection.max + 1)
+            }
+            if (firstMatch != null) {
+                val replacement = ":${emoji.shortcode}: "
+                val newLength = currentText.length - (firstMatch.range.last - firstMatch.range.first + 1) + replacement.length
+                if (newLength <= MAX_STATUS_LENGTH) {
+                    statusTextState.edit {
+                        replace(firstMatch.range.first, firstMatch.range.last + 1, replacement)
+                        selection = TextRange(firstMatch.range.first + replacement.length)
+                    }
+                }
+            }
+        },
+        selectedBusiness = selectedBusiness,
+        onBusinessSelected = { checkInViewModel.statusBusiness.postValue(it) },
+        selectedVisibility = selectedVisibility,
+        onVisibilityClick = { visibilitySheetVisible = true },
+        selectedCoTravellers = selectedCoTravellers,
+        onCoTravellersClick = { coTravellerSheetVisible = true },
+        showEventsRow = activeEvents.isNotEmpty() || selectedEvent != null,
+        selectedEvent = selectedEvent,
+        onEventClick = { eventSheetVisible = true },
+        hasMastodon = !loggedInUser?.mastodonUrl.isNullOrEmpty(),
+        shareOnMastodon = shareOnMastodon,
+        onShareOnMastodonChange = { enabled ->
+            checkInViewModel.toot.postValue(enabled)
+            if (!enabled) {
+                checkInViewModel.chainToot.postValue(false)
+            }
+        },
+        chainToot = chainToot,
+        onChainTootChange = { enabled ->
+            checkInViewModel.chainToot.postValue(enabled)
+        },
+        isEditMode = isEditMode,
+        onChangeDestinationClick = changeDestinationAction,
+        showManualDeparture = showManualDeparture,
+        manualDepartureTime = manualDepartureTime,
+        onManualDepartureTimeChange = {
+            manualDepartureTime = it
+            checkInViewModel.manualDepartureTime = it
+        },
+        showManualArrival = showManualArrival,
+        manualArrivalTime = manualArrivalTime,
+        onManualArrivalTimeChange = {
+            manualArrivalTime = it
+            checkInViewModel.manualArrivalTime = it
+        },
+        isCheckingIn = isCheckingIn,
+        onSubmitClick = {
+            checkInViewModel.message.value = statusTextState.text.toString()
+            isCheckingIn = true
+            checkInAction(true, travelynxAutoCheckIn)
+        },
+        ownerKey = ownerKey,
+        onTopBarCheckInChange = onTopBarCheckInChange,
+        onClearTopBarCheckIn = onClearTopBarCheckIn
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CheckInContent(
+    @DrawableRes travelTypeIcon: Int,
+    @StringRes travelTypeLabel: Int,
+    lineName: String,
+    lineColor: String?,
+    textColor: String?,
+    origin: String,
+    destination: String,
+    tripDestination: String,
+    departureTime: ZonedDateTime?,
+    departureTimeReal: ZonedDateTime?,
+    arrivalTime: ZonedDateTime?,
+    arrivalTimeReal: ZonedDateTime?,
+    statusTextState: TextFieldState,
+    displayUserResults: Boolean,
+    usersQuerying: Boolean,
+    userResults: List<User>,
+    onUserSuggestionClick: (User) -> Unit,
+    customEmojiResults: List<CustomEmoji>,
+    onEmojiSuggestionClick: (CustomEmoji) -> Unit,
+    selectedBusiness: StatusBusiness,
+    onBusinessSelected: (StatusBusiness) -> Unit,
+    selectedVisibility: StatusVisibility,
+    onVisibilityClick: () -> Unit,
+    selectedCoTravellers: List<TrustedUser>,
+    onCoTravellersClick: () -> Unit,
+    showEventsRow: Boolean,
+    selectedEvent: Event?,
+    onEventClick: () -> Unit,
+    hasMastodon: Boolean,
+    shareOnMastodon: Boolean,
+    onShareOnMastodonChange: (Boolean) -> Unit,
+    chainToot: Boolean,
+    onChainTootChange: (Boolean) -> Unit,
+    isEditMode: Boolean,
+    onChangeDestinationClick: () -> Unit,
+    showManualDeparture: Boolean,
+    manualDepartureTime: ZonedDateTime?,
+    onManualDepartureTimeChange: (ZonedDateTime?) -> Unit,
+    showManualArrival: Boolean,
+    manualArrivalTime: ZonedDateTime?,
+    onManualArrivalTimeChange: (ZonedDateTime?) -> Unit,
+    isCheckingIn: Boolean,
+    onSubmitClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    ownerKey: String = "",
+    onTopBarCheckInChange: (CheckInTopBarState?) -> Unit = { },
+    onClearTopBarCheckIn: (String) -> Unit = { }
+) {
+    val isPreview = LocalInspectionMode.current
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val scrollState = rememberScrollState()
+    val coroutineScope = rememberCoroutineScope()
+    val focusRequester = remember { FocusRequester() }
+
+    val lineAccentColor = remember(lineColor, MaterialTheme.colorScheme.primary) {
+        val raw = lineColor?.trim()
+        if (!raw.isNullOrEmpty()) {
+            runCatching { colorFromHex(if (raw.startsWith("#")) raw else "#$raw") }.getOrNull()
+        } else {
+            null
+        }
+    } ?: MaterialTheme.colorScheme.primary
+
+    val titleText = stringResource(
+        if (isEditMode) R.string.title_edit_check_in else R.string.title_create_check_in
+    )
+
+    val defaultHeaderHeightPx = with(density) { 64.dp.roundToPx() }
+    var measuredHeaderHeightPx by remember { mutableIntStateOf(0) }
+    val headerCollapseProgress by remember(scrollState, defaultHeaderHeightPx) {
+        derivedStateOf {
+            val range = (if (measuredHeaderHeightPx > 0) measuredHeaderHeightPx else defaultHeaderHeightPx)
+                .coerceAtLeast(1)
+                .toFloat()
+            (scrollState.value / range).coerceIn(0f, 1f)
+        }
+    }
+
+    LaunchedEffect(ownerKey, lineName, lineColor, titleText) {
+        if (ownerKey.isNotBlank() && lineName.isNotBlank()) {
+            onTopBarCheckInChange(
+                CheckInTopBarState(
+                    ownerKey = ownerKey,
+                    lineName = lineName,
+                    lineColor = lineColor,
+                    title = titleText,
+                    collapseProgressProvider = { headerCollapseProgress },
+                    onTapToScrollTop = {
+                        coroutineScope.launch {
+                            scrollState.animateScrollTo(0)
                         }
+                    }
+                )
+            )
+        } else if (ownerKey.isNotBlank()) {
+            onClearTopBarCheckIn(ownerKey)
+        }
+    }
+
+    DisposableEffect(ownerKey) {
+        onDispose {
+            if (ownerKey.isNotBlank()) {
+                onClearTopBarCheckIn(ownerKey)
+            }
+        }
+    }
+
+    val navigationBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val effectiveDeparture = departureTimeReal ?: departureTime
+    val effectiveArrival = arrivalTimeReal ?: arrivalTime
+    val durationText = if (effectiveDeparture != null && effectiveArrival != null) {
+        formatTripDuration(effectiveDeparture, effectiveArrival)
+    } else {
+        null
+    }
+
+    val subtitleParts = buildList {
+        effectiveDeparture?.let { add(formatShortDate(it)) }
+        when {
+            effectiveDeparture != null && effectiveArrival != null -> {
+                add("${getLocalTimeString(effectiveDeparture)} – ${getLocalTimeString(effectiveArrival)}")
+            }
+            effectiveDeparture != null -> add(getLocalTimeString(effectiveDeparture))
+            effectiveArrival != null -> add(getLocalTimeString(effectiveArrival))
+        }
+        durationText?.let { add(it) }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .imePadding()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(top = 8.dp, bottom = 104.dp + navigationBarsBottom)
+        ) {
+            // Canvas-first Header (mirrors SearchConnection & SelectDestination)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { coordinates ->
+                        if (coordinates.size.height > 0) {
+                            measuredHeaderHeightPx = coordinates.size.height
+                        }
+                    }
+                    .graphicsLayer {
+                        val clamped = headerCollapseProgress.coerceIn(0f, 1f)
+                        alpha = 1f - (clamped * 0.85f)
+                        val scale = 1f - (clamped * 0.04f)
+                        scaleX = scale
+                        scaleY = scale
+                    },
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                val lineBadgeTextStyle = LineIconStyle.copy(fontSize = 15.sp, lineHeight = 19.sp)
+                val lineBadgePadding = PaddingValues(horizontal = 7.dp, vertical = 2.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TravelTypeBadgeIcon(
+                        iconRes = travelTypeIcon,
+                        contentDescription = stringResource(travelTypeLabel),
+                        monochromeTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(21.dp)
+                    )
+                    if (isPreview) {
+                        LineIconView(
+                            lineName = lineName,
+                            lineColorString = lineColor,
+                            textColorString = textColor,
+                            defaultTextStyle = LocalFont.current.titleMedium,
+                            textStyle = lineBadgeTextStyle,
+                            pillPadding = lineBadgePadding
+                        )
+                    } else {
+                        LineIcon(
+                            lineName = lineName,
+                            journeyNumber = null,
+                            lineColorString = lineColor,
+                            textColorString = textColor,
+                            defaultTextStyle = LocalFont.current.titleMedium,
+                            textStyle = lineBadgeTextStyle,
+                            pillPadding = lineBadgePadding
+                        )
+                    }
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_arrow_right),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        modifier = Modifier.padding(4.dp),
-                        text = "${statusText.text.count()}/280",
-                        style = LocalFont.current.labelSmall
+                        text = tripDestination,
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 22.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    AnimatedVisibility(displayUserResults) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            if (usersQuerying) {
-                                Text(
-                                    text = stringResource(id = R.string.data_loading)
-                                )
-                            } else {
-                                if (userResults.isEmpty()) {
-                                    Text(
-                                        text = stringResource(id = R.string.no_results_found)
-                                    )
-                                } else {
-                                    userResults.forEach {
-                                        val username = "@${it.username}"
-                                        AssistChip(
-                                            onClick = {
-                                                val firstMatch =
-                                                    statusText.text.checkAnyUsernames()
-                                                        .first {
-                                                            it.range.contains(statusText.selection.min - 1) || it.range.contains(
-                                                                statusText.selection.max + 1
-                                                            )
-                                                        }
-                                                statusText = statusText.copy(
-                                                    text = statusText.text.replaceRange(
-                                                        firstMatch.range.first,
-                                                        firstMatch.range.last + 1,
-                                                        "@${it.username} "
-                                                    ),
-                                                    selection = TextRange(firstMatch.range.first + it.username.length + 2)
-                                                )
-                                            },
-                                            label = {
-                                                Text(
-                                                    text = username
-                                                )
-                                            },
-                                            leadingIcon = {
-                                                ProfilePicture(
-                                                    user = it,
-                                                    modifier = Modifier.size(24.dp)
-                                                )
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    AnimatedVisibility(customEmojiResults.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            customEmojiResults.forEach { emoji ->
-                                AssistChip(
-                                    onClick = {
-                                        val firstMatch = statusText.text.checkCustomEmojis()
-                                            .first {
-                                                it.range.contains(statusText.selection.min - 1) || it.range.contains(
-                                                    statusText.selection.max + 1
-                                                )
-                                            }
-                                        statusText = statusText.copy(
-                                            text = statusText.text.replaceRange(
-                                                firstMatch.range.first,
-                                                firstMatch.range.last + 1,
-                                                ":${emoji.shortcode}: "
-                                            ),
-                                            selection = TextRange(firstMatch.range.first + emoji.shortcode.length + 3)
-                                        )
-                                    },
-                                    label = {
-                                        Text(
-                                            text = emoji.shortcode
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        AsyncImage(
-                                            model = emoji.url,
-                                            contentDescription = emoji.shortcode,
-                                            modifier = Modifier.size(24.dp)
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
                 }
 
-                if (travelynxConfigured && !isEditMode) {
-                    Card(
+                Text(
+                    text = titleText,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                if (subtitleParts.isNotEmpty()) {
+                    Text(
+                        text = subtitleParts.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // Group 1: Mini-Perlschnur + Borderless Status Composer
+            ExpressiveSectionEntrance(index = 0, isPreview = isPreview) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Surface(
+                        shape = segmentedShape(0, 1),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        ) {
-                            SwitchWithIconAndText(
-                                checked = enableTrwlCheckIn,
-                                onCheckedChange = {
-                                    enableTrwlCheckIn = it
-                                },
-                                drawableId = R.drawable.ic_trwl,
-                                stringId = R.string.check_in_trwl
-                            )
-                            SwitchWithIconAndText(
-                                checked = enableTravelynxCheckIn,
-                                onCheckedChange = {
-                                    enableTravelynxCheckIn = it
-                                },
-                                drawableId = R.drawable.ic_travelynx,
-                                stringId = R.string.check_in_travelynx
-                            )
-                        }
+                        MiniPerlschnurRoute(
+                            lineColor = lineAccentColor,
+                            origin = origin,
+                            originTimePlanned = departureTime,
+                            originTimeReal = departureTimeReal,
+                            destination = destination,
+                            destTimePlanned = arrivalTime,
+                            destTimeReal = arrivalTimeReal,
+                            duration = durationText,
+                            showEditDestination = isEditMode,
+                            onEditDestinationClick = onChangeDestinationClick
+                        )
                     }
-                }
 
-                AnimatedVisibility(enableTrwlCheckIn) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        horizontalAlignment = Alignment.End
-                    ) {
-                        // Co-travellers
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            if (!isEditMode) {
-                                OutlinedButtonWithIconAndText(
-                                    stringId = R.string.select_co_travellers,
-                                    drawableId = R.drawable.ic_also_check_in,
-                                    onClick = {
-                                        coTravellerSelectionVisible = true
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                    Surface(
+                        shape = segmentedShape(1, 1),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                focusRequester.requestFocus()
                             }
-                            if (selectedCoTravellers?.isNotEmpty() == true) {
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            BasicTextField(
+                                state = statusTextState,
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                    color = MaterialTheme.colorScheme.onSurface
+                                ),
+                                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                                inputTransformation = InputTransformation.maxLengthReject(MAX_STATUS_LENGTH),
+                                lineLimits = TextFieldLineLimits.MultiLine(
+                                    minHeightInLines = 2,
+                                    maxHeightInLines = 8
+                                ),
+                                decorator = { innerTextField ->
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .widthIn(min = 48.dp)
+                                    ) {
+                                        if (statusTextState.text.isEmpty()) {
+                                            Text(
+                                                text = stringResource(id = R.string.check_in_message_placeholder),
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        innerTextField()
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .focusRequester(focusRequester)
+                            )
+
+                            AnimatedVisibility(displayUserResults) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -452,195 +787,526 @@ fun CheckIn(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    AssistChip(
-                                        onClick = {
-                                            checkInViewModel.coTravellers.postValue(listOf())
-                                        },
-                                        label = {
-                                            Text(
-                                                text = stringResource(id = R.string.remove)
-                                            )
-                                        },
-                                        leadingIcon = {
-                                            Icon(
-                                                painter = painterResource(id = R.drawable.ic_remove),
-                                                contentDescription = null
+                                    if (usersQuerying) {
+                                        Text(
+                                            text = stringResource(id = R.string.data_loading),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    } else if (userResults.isEmpty()) {
+                                        Text(
+                                            text = stringResource(id = R.string.no_results_found),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    } else {
+                                        userResults.forEach { user ->
+                                            AssistChip(
+                                                onClick = { onUserSuggestionClick(user) },
+                                                label = { Text(text = "@${user.username}") },
+                                                leadingIcon = {
+                                                    ProfilePicture(
+                                                        user = user,
+                                                        modifier = Modifier.size(22.dp)
+                                                    )
+                                                }
                                             )
                                         }
-                                    )
-                                    selectedCoTravellers?.forEach {
+                                    }
+                                }
+                            }
+
+                            AnimatedVisibility(customEmojiResults.isNotEmpty()) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    customEmojiResults.forEach { emoji ->
                                         AssistChip(
-                                            onClick = {
-                                                coTravellerSelectionVisible = true
-                                            },
-                                            label = {
-                                                Text(
-                                                    text = "@${it.user.username}"
-                                                )
-                                            },
+                                            onClick = { onEmojiSuggestionClick(emoji) },
+                                            label = { Text(text = emoji.shortcode) },
                                             leadingIcon = {
-                                                ProfilePicture(
-                                                    name = it.user.name,
-                                                    url = it.user.avatarUrl,
-                                                    modifier = Modifier.size(24.dp)
+                                                AsyncImage(
+                                                    model = emoji.url,
+                                                    contentDescription = emoji.shortcode,
+                                                    modifier = Modifier.size(22.dp)
                                                 )
                                             }
                                         )
                                     }
                                 }
                             }
-                        }
-                        // Option buttons
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            val optionButtonModifier = Modifier
-                                .weight(1f)
 
-                            if (selectedVisibility != null) {
-                                OutlinedButtonWithIconAndText(
-                                    modifier = optionButtonModifier,
-                                    stringId = selectedVisibility!!.title,
-                                    drawableId = selectedVisibility!!.icon,
-                                    onClick = {
-                                        visibilitySelectionVisible = true
-                                    }
-                                )
-                            }
-                            if (selectedBusiness != null) {
-                                OutlinedButtonWithIconAndText(
-                                    modifier = optionButtonModifier,
-                                    stringId = selectedBusiness!!.title,
-                                    drawableId = selectedBusiness!!.icon,
-                                    onClick = {
-                                        businessSelectionVisible = true
-                                    }
-                                )
-                            }
-                        }
-
-                        // Event button
-                        if (activeEvents.isNotEmpty()) {
-                            OutlinedButtonWithIconAndText(
+                            Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                drawableId = if (selectedEvent == null)
-                                    R.drawable.ic_calendar
-                                else
-                                    R.drawable.ic_calendar_checked,
-                                text = selectedEvent?.name
-                                    ?: stringResource(id = R.string.title_select_event),
-                                onClick = {
-                                    eventSelectionVisible = true
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val tooltipState = rememberTooltipState(isPersistent = false)
+                                val hintTitle = stringResource(
+                                    id = if (hasMastodon) {
+                                        R.string.check_in_message_hint_title
+                                    } else {
+                                        R.string.check_in_message_hint_title_mentions_only
+                                    }
+                                )
+                                val hintText = stringResource(
+                                    id = if (hasMastodon) {
+                                        R.string.check_in_message_formatting_hint
+                                    } else {
+                                        R.string.check_in_message_mentions_hint
+                                    }
+                                )
+                                TooltipBox(
+                                    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                                        TooltipAnchorPosition.Above,
+                                        4.dp
+                                    ),
+                                    tooltip = {
+                                        RichTooltip(
+                                            title = { Text(text = hintTitle) }
+                                        ) {
+                                            Text(text = hintText)
+                                        }
+                                    },
+                                    state = tooltipState
+                                ) {
+                                    IconButton(
+                                        onClick = {
+                                            coroutineScope.launch {
+                                                tooltipState.show()
+                                            }
+                                        },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_info),
+                                            contentDescription = hintTitle,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
                                 }
-                            )
-                        }
 
-                        // Share options
-                        if (!isEditMode && !loggedInUser?.mastodonUrl.isNullOrEmpty()) {
-                            ShareOptions(
-                                modifier = Modifier.fillMaxWidth(),
-                                checkInViewModel = checkInViewModel
-                            )
+                                val currentLength = statusTextState.text.length
+                                val remainingCritical = currentLength >= MAX_STATUS_LENGTH - 20
+                                Text(
+                                    text = "$currentLength / $MAX_STATUS_LENGTH",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (remainingCritical) {
+                                        MaterialTheme.colorScheme.error
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    }
+                                )
+                            }
                         }
                     }
                 }
+            }
 
-                // Manual time overwrites
-                if (isEditMode) {
-                    val currentDateTime = ZonedDateTime.now()
-                    val plannedDeparture = checkInViewModel.departureTime
-                    if (plannedDeparture != null && currentDateTime.isAfter(plannedDeparture.minusMinutes(30))) {
-                        DateTimeSelection(
-                            initDate = checkInViewModel.manualDepartureTime,
-                            plannedDate = checkInViewModel.departureTime,
-                            label = R.string.manual_departure,
-                            modifier = Modifier.fillMaxWidth(),
-                            dateSelected = { checkInViewModel.manualDepartureTime = it }
-                        )
-                    }
-                    val plannedArrival = checkInViewModel.arrivalTime
-                    if (plannedArrival != null && currentDateTime.isAfter(plannedArrival.minusMinutes(30))) {
-                        DateTimeSelection(
-                            initDate = checkInViewModel.manualArrivalTime,
-                            plannedDate = checkInViewModel.arrivalTime,
-                            label = R.string.manual_arrival,
-                            modifier = Modifier.fillMaxWidth(),
-                            dateSelected = { checkInViewModel.manualArrivalTime = it }
-                        )
-                    }
-                }
+            Spacer(Modifier.height(14.dp))
 
+            // Fahrttyp: Connected ToggleButton group (1-tap, no dialog)
+            ExpressiveSectionEntrance(index = 1, isPreview = isPreview) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
                 ) {
-                    if (isEditMode) {
-                        ButtonWithIconAndText(
-                            stringId = R.string.change_destination,
-                            drawableId = R.drawable.ic_edit,
-                            onClick = changeDestinationAction
-                        )
-                    } else {
-                        Box {}
-                    }
-                    var isCheckingIn by remember { mutableStateOf(false) }
-                    ButtonWithIconAndText(
-                        stringId = if (isEditMode) R.string.save else R.string.check_in,
-                        drawableId = R.drawable.ic_check_in,
-                        onClick = {
-                            checkInViewModel.message.value = statusText.text
-                            checkInAction(
-                                enableTrwlCheckIn,
-                                (travelynxConfigured && enableTravelynxCheckIn)
+                    val entries = StatusBusiness.entries
+                    entries.forEachIndexed { index, business ->
+                        val isSelected = selectedBusiness == business
+                        ToggleButton(
+                            checked = isSelected,
+                            onCheckedChange = {
+                                if (!isSelected) {
+                                    view.performSegmentTickHaptic()
+                                    onBusinessSelected(business)
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            shapes = when (index) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(id = business.icon),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
                             )
-                            isCheckingIn = true
-                        },
-                        isLoading = isCheckingIn,
-                        isEnabled = (enableTrwlCheckIn || (travelynxConfigured && enableTravelynxCheckIn))
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(id = business.title),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // Group 2: Segmented metadata rows (Visibility, Co-travellers, Event)
+            ExpressiveSectionEntrance(index = 2, isPreview = isPreview) {
+                val showCoTravellersRow = !isEditMode
+                val rows = buildList {
+                    add("visibility")
+                    if (showCoTravellersRow) add("co_travellers")
+                    if (showEventsRow) add("event")
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    rows.forEachIndexed { index, rowId ->
+                        val shape = segmentedShape(index, rows.lastIndex)
+                        when (rowId) {
+                            "visibility" -> {
+                                OptionNavigationRow(
+                                    iconRes = selectedVisibility.icon,
+                                    title = stringResource(id = R.string.visibility),
+                                    value = stringResource(id = selectedVisibility.title),
+                                    shape = shape,
+                                    onClick = onVisibilityClick
+                                )
+                            }
+                            "co_travellers" -> {
+                                Surface(
+                                    shape = shape,
+                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(onClick = onCoTravellersClick)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(
+                                            horizontal = 16.dp,
+                                            vertical = if (selectedCoTravellers.isNotEmpty()) 12.dp else 14.dp
+                                        ),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_also_check_in),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Text(
+                                            text = stringResource(id = R.string.co_travellers_label),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        if (selectedCoTravellers.isEmpty()) {
+                                            Text(
+                                                text = stringResource(id = R.string.add),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        } else {
+                                            CoTravellerAvatarStack(
+                                                travellers = selectedCoTravellers,
+                                                ringColor = MaterialTheme.colorScheme.surfaceContainer
+                                            )
+                                        }
+                                        Icon(
+                                            painter = painterResource(id = R.drawable.ic_arrow_right),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            "event" -> {
+                                OptionNavigationRow(
+                                    iconRes = if (selectedEvent == null) {
+                                        R.drawable.ic_calendar
+                                    } else {
+                                        R.drawable.ic_calendar_checked
+                                    },
+                                    title = stringResource(id = R.string.event_label),
+                                    value = selectedEvent?.name ?: stringResource(id = R.string.none),
+                                    shape = shape,
+                                    onClick = onEventClick
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Group 3: Mastodon + Chain-Toot (only in create mode if Mastodon is linked)
+            if (!isEditMode && hasMastodon) {
+                Spacer(Modifier.height(14.dp))
+                ExpressiveSectionEntrance(index = 3, isPreview = isPreview) {
+                    val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.Dp>()
+                    val mainBottomRadius by animateDpAsState(
+                        targetValue = if (shareOnMastodon) 6.dp else 24.dp,
+                        animationSpec = spatialSpec,
+                        label = "mastodonMainBottomRadius"
                     )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Surface(
+                            shape = RoundedCornerShape(
+                                topStart = 24.dp,
+                                topEnd = 24.dp,
+                                bottomStart = mainBottomRadius,
+                                bottomEnd = mainBottomRadius
+                            ),
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    val next = !shareOnMastodon
+                                    view.performToggleHaptic(next)
+                                    onShareOnMastodonChange(next)
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_mastodon),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(id = R.string.send_toot_title),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = stringResource(id = R.string.send_toot_subtitle),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Switch(
+                                    checked = shareOnMastodon,
+                                    onCheckedChange = {
+                                        view.performToggleHaptic(it)
+                                        onShareOnMastodonChange(it)
+                                    }
+                                )
+                            }
+                        }
+
+                        AnimatedVisibility(
+                            visible = shareOnMastodon,
+                            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+                                expandVertically(MaterialTheme.motionScheme.defaultSpatialSpec()),
+                            exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec())
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(
+                                    topStart = 6.dp,
+                                    topEnd = 6.dp,
+                                    bottomStart = 24.dp,
+                                    bottomEnd = 24.dp
+                                ),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        val next = !chainToot
+                                        view.performToggleHaptic(next)
+                                        onChainTootChange(next)
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_chain),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(id = R.string.chain_toot_title),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = stringResource(id = R.string.chain_toot_subtitle),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Switch(
+                                        checked = chainToot,
+                                        onCheckedChange = {
+                                            view.performToggleHaptic(it)
+                                            onChainTootChange(it)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Group 4: Manual time overrides (only in edit mode when within time window)
+            if (isEditMode && (showManualDeparture || showManualArrival)) {
+                Spacer(Modifier.height(14.dp))
+                ExpressiveSectionEntrance(index = 3, isPreview = isPreview) {
+                    val timeRows = buildList {
+                        if (showManualDeparture) add("departure")
+                        if (showManualArrival) add("arrival")
+                    }
+                    Column {
+                        Text(
+                            text = stringResource(id = R.string.override_times),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 6.dp, bottom = 6.dp)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            timeRows.forEachIndexed { index, id ->
+                                val shape = segmentedShape(index, timeRows.lastIndex)
+                                if (id == "departure") {
+                                    TimeOverrideRow(
+                                        label = stringResource(id = R.string.departure),
+                                        plannedTime = departureTime,
+                                        manualTime = manualDepartureTime,
+                                        shape = shape,
+                                        onTimeChange = onManualDepartureTimeChange
+                                    )
+                                } else {
+                                    TimeOverrideRow(
+                                        label = stringResource(id = R.string.arrival),
+                                        plannedTime = arrivalTime,
+                                        manualTime = manualArrivalTime,
+                                        shape = shape,
+                                        onTimeChange = onManualArrivalTimeChange
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
-        Box(modifier = Modifier.padding(top = 4.dp))
+
+        // Floating centered Expressive primary CTA
+        Button(
+            onClick = {
+                view.performConfirmHaptic()
+                onSubmitClick()
+            },
+            enabled = !isCheckingIn,
+            shapes = ButtonDefaults.shapes(),
+            elevation = ButtonDefaults.elevatedButtonElevation(defaultElevation = 6.dp),
+            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 16.dp),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 20.dp)
+                .height(56.dp)
+        ) {
+            if (isCheckingIn) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+            } else {
+                Icon(
+                    painter = painterResource(
+                        id = if (isEditMode) R.drawable.ic_check else R.drawable.ic_check_in
+                    ),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = stringResource(
+                    id = if (isEditMode) R.string.save else R.string.check_in
+                ),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
     }
 }
 
+private val OnTimeLight = Color(0xFF147A2E)
+private val OnTimeDark = Color(0xFF4ADE80)
+private val MinorDelayTimeLight = Color(0xFFC65100)
+private val MinorDelayTimeDark = Color(0xFFFFB74D)
+private val MajorDelayTimeDark = Color(0xFFFF6B6B)
+private val AlertRedLight = Color(0xFFB71C1C)
+
 @Composable
-private fun SelectStatusVisibilityDialog(
-    visibilitySelectedAction: (StatusVisibility) -> Unit = { }
+private fun RouteStopTimeText(
+    planned: ZonedDateTime?,
+    real: ZonedDateTime?
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-    ) {
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val displayTime = real ?: planned ?: return
+    val delayMinutes = if (planned != null && real != null) {
+        Duration.between(planned, real).toMinutes()
+    } else {
+        null
+    }
+    val timeColor = when {
+        delayMinutes == null -> MaterialTheme.colorScheme.onSurface
+        delayMinutes > 5 -> if (isDark) MajorDelayTimeDark else AlertRedLight
+        delayMinutes > 0 -> if (isDark) MinorDelayTimeDark else MinorDelayTimeLight
+        else -> if (isDark) OnTimeDark else OnTimeLight
+    }
+
+    Column(horizontalAlignment = Alignment.End) {
         Text(
-            modifier = Modifier.padding(bottom = 8.dp),
-            text = stringResource(id = R.string.title_select_visibility),
-            style = LocalFont.current.titleLarge,
-            color = LocalColorScheme.current.primary
+            text = getLocalTimeString(displayTime),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = timeColor,
+            maxLines = 1,
+            softWrap = false
         )
-        StatusVisibility.entries.forEach { visibility ->
+        if (delayMinutes != null && delayMinutes != 0L && planned != null) {
+            val delta = if (delayMinutes > 0) "+$delayMinutes" else delayMinutes.toString()
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        visibilitySelectedAction(visibility)
-                    }
-                    .padding(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    painter = painterResource(id = visibility.icon),
-                    contentDescription = null
+                Text(
+                    text = getLocalTimeString(planned),
+                    style = MaterialTheme.typography.labelSmall,
+                    textDecoration = TextDecoration.LineThrough,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false
                 )
                 Text(
-                    text = stringResource(id = visibility.title),
-                    style = LocalFont.current.titleLarge
+                    text = delta,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = timeColor,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }
@@ -648,123 +1314,130 @@ private fun SelectStatusVisibilityDialog(
 }
 
 @Composable
-private fun SelectStatusBusinessDialog(
-    businessSelectedAction: (StatusBusiness) -> Unit = { }
+private fun MiniPerlschnurRoute(
+    lineColor: Color,
+    origin: String,
+    originTimePlanned: ZonedDateTime?,
+    originTimeReal: ZonedDateTime?,
+    destination: String,
+    destTimePlanned: ZonedDateTime?,
+    destTimeReal: ZonedDateTime?,
+    duration: String?,
+    showEditDestination: Boolean,
+    onEditDestinationClick: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-    ) {
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp),
-            text = stringResource(id = R.string.title_select_business),
-            style = LocalFont.current.titleLarge,
-            color = LocalColorScheme.current.primary
-        )
-        StatusBusiness.entries.forEach { business ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        businessSelectedAction(business)
-                    }
-                    .padding(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    painter = painterResource(id = business.icon),
-                    contentDescription = null
-                )
-                Text(
-                    text = stringResource(id = business.title),
-                    style = LocalFont.current.titleLarge
-                )
-            }
-        }
-    }
-}
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainer
+    val showOrigin = origin.isNotBlank()
+    val hasTimes = originTimePlanned != null || originTimeReal != null ||
+        destTimePlanned != null || destTimeReal != null
 
-@Composable
-private fun SelectEventDialog(
-    activeEvents: List<Event?>,
-    eventSelectedAction: (Event?) -> Unit = { }
-) {
-    val events = mutableListOf<Event?>(null)
-    events.addAll(activeEvents)
-    Column(
+    Row(
         modifier = Modifier
-            .verticalScroll(rememberScrollState())
             .fillMaxWidth()
-            .padding(16.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
+        Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp),
-            text = stringResource(id = R.string.title_select_event),
-            style = LocalFont.current.titleLarge,
-            color = LocalColorScheme.current.primary
-        )
-        Text(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 8.dp),
-            text = stringResource(id = R.string.hint_event_missing),
-            style = LocalFont.current.labelLarge
-        )
-        events.forEach { event ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        eventSelectedAction(event)
-                    }
-                    .padding(8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Icon(
-                        painter = painterResource(id =
-                            if (event == null)
-                                R.drawable.ic_remove
-                            else
-                                R.drawable.ic_calendar
-                        ),
-                        contentDescription = null
-                    )
-                }
+                .weight(1f)
+                .height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (hasTimes) {
                 Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = if (showOrigin) Arrangement.SpaceBetween else Arrangement.Center,
                     modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 16.dp)
+                        .widthIn(min = 48.dp)
+                        .fillMaxHeight()
                 ) {
+                    if (showOrigin) {
+                        RouteStopTimeText(
+                            planned = originTimePlanned,
+                            real = originTimeReal
+                        )
+                    }
+                    RouteStopTimeText(
+                        planned = destTimePlanned,
+                        real = destTimeReal
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+            }
+
+            Canvas(
+                modifier = Modifier
+                    .width(20.dp)
+                    .fillMaxHeight()
+            ) {
+                val cx = size.width / 2f
+                if (showOrigin) {
+                    val topY = 10.dp.toPx()
+                    val botY = (size.height - 10.dp.toPx()).coerceAtLeast(topY + 12.dp.toPx())
+                    drawLine(
+                        color = lineColor,
+                        start = Offset(cx, topY),
+                        end = Offset(cx, botY),
+                        strokeWidth = 4.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                    drawCircle(color = lineColor, radius = 7.dp.toPx(), center = Offset(cx, topY))
+                    drawCircle(color = Color.White, radius = 2.8.dp.toPx(), center = Offset(cx, topY))
+                    drawCircle(color = lineColor, radius = 7.dp.toPx(), center = Offset(cx, botY))
+                    drawCircle(color = surfaceColor, radius = 3.dp.toPx(), center = Offset(cx, botY))
+                } else {
+                    val cy = size.height / 2f
+                    drawCircle(color = lineColor, radius = 7.dp.toPx(), center = Offset(cx, cy))
+                    drawCircle(color = surfaceColor, radius = 3.dp.toPx(), center = Offset(cx, cy))
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (showOrigin) {
                     Text(
-                        text = event?.name ?: stringResource(id = R.string.reset_selection),
-                        style = LocalFont.current.titleLarge,
+                        text = origin,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = if (event == null) {
-                            stringResource(R.string.no_event_check_in)
-                        } else {
-                            stringResource(
-                                id = R.string.date_range,
-                                getLocalDateString(event.begin),
-                                getLocalDateString(event.end)
-                            )
-                        },
-                        style = LocalFont.current.titleSmall
-                    )
                 }
+                if (!duration.isNullOrBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest
+                    ) {
+                        Text(
+                            text = duration,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = destination,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        if (showEditDestination) {
+            Spacer(Modifier.width(8.dp))
+            FilledTonalIconButton(onClick = onEditDestinationClick) {
                 Icon(
-                    painter = painterResource(id = R.drawable.ic_select),
-                    contentDescription = null
+                    painter = painterResource(id = R.drawable.ic_edit),
+                    contentDescription = stringResource(id = R.string.change_destination),
+                    modifier = Modifier.size(18.dp)
                 )
             }
         }
@@ -772,164 +1445,819 @@ private fun SelectEventDialog(
 }
 
 @Composable
-private fun ShareOptions(
-    modifier: Modifier = Modifier,
-    checkInViewModel: CheckInViewModel
+private fun OptionNavigationRow(
+    @DrawableRes iconRes: Int,
+    title: String,
+    value: String,
+    shape: RoundedCornerShape,
+    onClick: () -> Unit
 ) {
-    val shareOnMastodon by checkInViewModel.toot.observeAsState(false)
-    val chainShareOnMastodon by checkInViewModel.chainToot.observeAsState(false)
-    var toot by remember { mutableStateOf(shareOnMastodon) }
-    var chainToot by remember { mutableStateOf(chainShareOnMastodon) }
-
-    val chainTootAction: (Boolean) -> Unit = {
-        chainToot = it
-        checkInViewModel.chainToot.postValue(it)
-    }
-    val tootAction: (Boolean) -> Unit = {
-        toot = it
-        checkInViewModel.toot.postValue(it)
-
-        if (!it) {
-            chainTootAction(false)
-        }
-    }
-
-    Column(
-        modifier = modifier
+    Surface(
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
     ) {
-        SwitchWithIconAndText(
-            modifier = Modifier.fillMaxWidth(),
-            checked = toot,
-            onCheckedChange = {
-                tootAction(it)
-            },
-            drawableId = R.drawable.ic_mastodon,
-            stringId = R.string.send_toot
-        )
-        AnimatedVisibility(shareOnMastodon) {
-            SwitchWithIconAndText(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp),
-                checked = chainToot,
-                onCheckedChange =  {
-                    chainTootAction(it)
-                },
-                drawableId = R.drawable.ic_chain,
-                stringId = R.string.chain_toot
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                painter = painterResource(id = R.drawable.ic_arrow_right),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
             )
         }
     }
 }
 
 @Composable
-fun SelectCoTravellers(
-    onUsersSelected: (List<TrustedUser>) -> Unit,
-    modifier: Modifier = Modifier
+private fun CoTravellerAvatarStack(
+    travellers: List<TrustedUser>,
+    ringColor: Color
 ) {
-    val viewModel: TrustedUsersViewModel = viewModel()
-    val trustingPersons = remember { mutableStateListOf<TrustedUser>() }
-    val selectedForCheckIn = remember { mutableStateListOf<TrustedUser>() }
-    var isLoading by remember { mutableStateOf(false) }
-
-    LaunchedEffect(trustingPersons.toList()) {
-        if (trustingPersons.isEmpty()) {
-            isLoading = true
-            val trusting = viewModel.getTrustingUsers()
-            if (trusting != null) {
-                trustingPersons.addAll(trusting)
+    val visible = travellers.take(3)
+    val overflow = travellers.size - visible.size
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .height(24.dp)
+                .width(((visible.size - 1) * 16 + 24).dp)
+        ) {
+            visible.forEachIndexed { index, trustedUser ->
+                Box(
+                    modifier = Modifier
+                        .padding(start = (index * 16).dp)
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .border(1.5.dp, ringColor, CircleShape)
+                ) {
+                    ProfilePicture(
+                        name = trustedUser.user.name,
+                        url = trustedUser.user.avatarUrl,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
-            isLoading = false
+        }
+        if (overflow > 0) {
+            Text(
+                text = "+$overflow",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun TimeOverrideRow(
+    label: String,
+    plannedTime: ZonedDateTime?,
+    manualTime: ZonedDateTime?,
+    shape: RoundedCornerShape,
+    onTimeChange: (ZonedDateTime?) -> Unit
+) {
+    val initial = manualTime ?: plannedTime ?: ZonedDateTime.now()
+    var datePickerVisible by remember { mutableStateOf(false) }
+    var timePickerVisible by remember { mutableStateOf(false) }
+    val datePickerState = rememberDatePickerState(
+        initialSelectedDateMillis = initial.toInstant().toEpochMilli()
+    )
+    val timePickerState = rememberTimePickerState(
+        initialHour = initial.hour,
+        initialMinute = initial.minute
+    )
+
+    if (datePickerVisible) {
+        DatePickerDialog(
+            onDismissRequest = { datePickerVisible = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerVisible = false
+                        timePickerVisible = true
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                    enabled = datePickerState.selectedDateMillis != null
+                ) {
+                    Text(text = stringResource(id = R.string.ok))
+                }
+            },
+            dismissButton = {
+                Row {
+                    if (manualTime != null) {
+                        TextButton(
+                            onClick = {
+                                onTimeChange(null)
+                                datePickerVisible = false
+                            },
+                            shapes = ButtonDefaults.shapes()
+                        ) {
+                            Text(text = stringResource(id = R.string.reset_time))
+                        }
+                    }
+                    TextButton(
+                        onClick = { datePickerVisible = false },
+                        shapes = ButtonDefaults.shapes()
+                    ) {
+                        Text(text = stringResource(id = android.R.string.cancel))
+                    }
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
         }
     }
 
+    if (timePickerVisible) {
+        DatePickerDialog(
+            onDismissRequest = { timePickerVisible = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val millis = datePickerState.selectedDateMillis
+                        if (millis != null) {
+                            val selected = Instant.ofEpochMilli(millis)
+                                .atZone(ZoneId.systemDefault())
+                                .withHour(timePickerState.hour)
+                                .withMinute(timePickerState.minute)
+                                .withSecond(0)
+                                .withNano(0)
+                            onTimeChange(selected)
+                        }
+                        timePickerVisible = false
+                    },
+                    shapes = ButtonDefaults.shapes()
+                ) {
+                    Text(text = stringResource(id = R.string.ok))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { timePickerVisible = false },
+                    shapes = ButtonDefaults.shapes()
+                ) {
+                    Text(text = stringResource(id = android.R.string.cancel))
+                }
+            }
+        ) {
+            TimePicker(
+                state = timePickerState,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+
+    val valueText = when {
+        manualTime != null && plannedTime != null -> {
+            val deltaMinutes = Duration.between(plannedTime, manualTime).toMinutes()
+            val formatted = getLocalTimeString(manualTime)
+            when {
+                deltaMinutes > 0 -> "$formatted (+$deltaMinutes)"
+                deltaMinutes < 0 -> "$formatted ($deltaMinutes)"
+                else -> formatted
+            }
+        }
+        manualTime != null -> getLocalTimeString(manualTime)
+        plannedTime != null -> stringResource(
+            id = R.string.planned_time,
+            getLocalTimeString(plannedTime)
+        )
+        else -> stringResource(id = R.string.add)
+    }
+
+    Surface(
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                datePickerState.selectedDateMillis = (manualTime ?: plannedTime ?: ZonedDateTime.now())
+                    .toInstant()
+                    .toEpochMilli()
+                datePickerVisible = true
+            }
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_time),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = valueText,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = if (manualTime != null) FontWeight.Bold else FontWeight.Normal,
+                color = if (manualTime != null) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+            Icon(
+                painter = painterResource(id = R.drawable.ic_edit),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SelectStatusVisibilitySheet(
+    selectedVisibility: StatusVisibility,
+    onVisibilitySelected: (StatusVisibility) -> Unit
+) {
+    val entries = StatusVisibility.entries
+    val navigationBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Column(
-        modifier = modifier
-            .padding(8.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 24.dp + navigationBarsBottom),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
-            text = stringResource(id = R.string.select_co_travellers),
-            style = LocalFont.current.titleLarge
+            text = stringResource(id = R.string.title_select_visibility),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
         )
-        Text(
-            text = stringResource(id = R.string.only_check_in_persons),
-            style = LocalFont.current.labelMedium
-        )
-        if (isLoading) {
-            DataLoading()
-        } else {
-            if (trustingPersons.isEmpty()) {
-                Text(
-                    text = stringResource(id = R.string.no_person_allowed_check_in),
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center
-                )
-            } else {
-                trustingPersons.forEach { user ->
-                    val view = LocalView.current
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            if (user in selectedForCheckIn) {
-                                selectedForCheckIn.remove(user)
-                                view.performToggleHaptic(false)
-                            } else {
-                                selectedForCheckIn.add(user)
-                                view.performToggleHaptic(true)
-                            }
+        entries.forEachIndexed { index, visibility ->
+            val isSelected = visibility == selectedVisibility
+            Surface(
+                shape = segmentedShape(index, entries.lastIndex),
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainer
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onVisibilitySelected(visibility) }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(id = visibility.icon),
+                        contentDescription = null,
+                        tint = if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Checkbox(
-                            checked = selectedForCheckIn.contains(user),
-                            onCheckedChange = {
-                                view.performToggleHaptic(it)
-                                if (it) {
-                                    selectedForCheckIn.add(user)
-                                } else {
-                                    selectedForCheckIn.remove(user)
-                                }
-                            }
-                        )
-                        ProfilePicture(
-                            name = user.user.name,
-                            url = user.user.avatarUrl,
-                            modifier = Modifier.size(36.dp)
-                        )
-                        Text(
-                            text = "@${user.user.username}"
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = stringResource(id = visibility.title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (isSelected) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_check),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    ButtonWithIconAndText(
-                        stringId = R.string.ok,
-                        drawableId = R.drawable.ic_check_in,
-                        onClick = {
-                            onUsersSelected(selectedForCheckIn)
-                        }
-                    )
                 }
             }
         }
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-private fun DialogPreviews() {
-    MainTheme {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+private fun SelectEventSheet(
+    activeEvents: List<Event>,
+    selectedEvent: Event?,
+    onEventSelected: (Event?) -> Unit
+) {
+    val events: List<Event?> = listOf(null) + activeEvents
+    val navigationBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 24.dp + navigationBarsBottom),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = stringResource(id = R.string.title_select_event),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 4.dp, bottom = 4.dp)
+        )
+        Text(
+            text = stringResource(id = R.string.hint_event_missing),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)
+        )
+        events.forEachIndexed { index, event ->
+            val isSelected = event?.id == selectedEvent?.id
+            Surface(
+                shape = segmentedShape(index, events.lastIndex),
+                color = if (isSelected) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainer
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onEventSelected(event) }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            id = if (event == null) R.drawable.ic_remove else R.drawable.ic_calendar
+                        ),
+                        contentDescription = null,
+                        tint = if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = event?.name ?: stringResource(id = R.string.reset_selection),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (event == null) {
+                                stringResource(R.string.no_event_check_in)
+                            } else {
+                                stringResource(
+                                    id = R.string.date_range,
+                                    getLocalDateString(event.begin),
+                                    getLocalDateString(event.end)
+                                )
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                    }
+                    if (isSelected) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_check),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectCoTravellersSheet(
+    initialSelection: List<TrustedUser>,
+    onUsersSelected: (List<TrustedUser>) -> Unit
+) {
+    val viewModel: TrustedUsersViewModel = viewModel()
+    val trustingPersons = remember { mutableStateListOf<TrustedUser>() }
+    val selectedIds = remember {
+        mutableStateListOf<Int>().apply {
+            addAll(initialSelection.map { it.user.id })
+        }
+    }
+    var isLoading by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        isLoading = true
+        val trusting = viewModel.getTrustingUsers()
+        if (trusting != null) {
+            trustingPersons.clear()
+            trustingPersons.addAll(trusting)
+        }
+        isLoading = false
+    }
+
+    val navigationBarsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // Pinned header with always-visible confirm action
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            SelectStatusBusinessDialog()
-            SelectStatusVisibilityDialog()
-            SelectEventDialog(activeEvents = listOf())
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = stringResource(id = R.string.select_co_travellers),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = stringResource(id = R.string.only_check_in_persons),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (!isLoading && trustingPersons.isNotEmpty()) {
+                Button(
+                    onClick = {
+                        onUsersSelected(trustingPersons.filter { it.user.id in selectedIds })
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_check),
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = if (selectedIds.isEmpty()) {
+                            stringResource(id = R.string.done)
+                        } else {
+                            "${stringResource(id = R.string.done)} (${selectedIds.size})"
+                        },
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+        }
+
+        if (isLoading) {
+            DataLoading()
+            Spacer(Modifier.height(16.dp + navigationBarsBottom))
+        } else if (trustingPersons.isEmpty()) {
+            Text(
+                text = stringResource(id = R.string.no_person_allowed_check_in),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 24.dp),
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(16.dp + navigationBarsBottom))
+        } else {
+            val view = LocalView.current
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 16.dp + navigationBarsBottom),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                trustingPersons.forEachIndexed { index, user ->
+                    val checked = user.user.id in selectedIds
+                    val toggle: (Boolean) -> Unit = { next ->
+                        view.performToggleHaptic(next)
+                        if (next) {
+                            if (user.user.id !in selectedIds) selectedIds.add(user.user.id)
+                        } else {
+                            selectedIds.remove(user.user.id)
+                        }
+                    }
+                    Surface(
+                        shape = segmentedShape(index, trustingPersons.lastIndex),
+                        color = if (checked) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { toggle(!checked) }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Checkbox(
+                                checked = checked,
+                                onCheckedChange = toggle
+                            )
+                            ProfilePicture(
+                                name = user.user.name,
+                                url = user.user.avatarUrl,
+                                modifier = Modifier.size(34.dp)
+                            )
+                            Text(
+                                text = "@${user.user.username}",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (checked) {
+                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TravelTypeBadgeIcon(
+    @DrawableRes iconRes: Int,
+    contentDescription: String?,
+    monochromeTint: Color,
+    modifier: Modifier = Modifier
+) {
+    if (iconRes in multicolorTravelIcons) {
+        Image(
+            painter = painterResource(id = iconRes),
+            contentDescription = contentDescription,
+            modifier = modifier
+        )
+    } else {
+        Icon(
+            painter = painterResource(id = iconRes),
+            contentDescription = contentDescription,
+            tint = monochromeTint,
+            modifier = modifier
+        )
+    }
+}
+
+@Composable
+private fun ExpressiveSectionEntrance(
+    index: Int,
+    isPreview: Boolean,
+    content: @Composable () -> Unit
+) {
+    val motionScheme = MaterialTheme.motionScheme
+    val spatialSpec = motionScheme.defaultSpatialSpec<Float>()
+    val effectsSpec = motionScheme.defaultEffectsSpec<Float>()
+    val slideScaleProgress = remember { Animatable(if (isPreview) 1f else 0f) }
+    val alphaProgress = remember { Animatable(if (isPreview) 1f else 0f) }
+    val translateOffsetPx = with(LocalDensity.current) { 24.dp.toPx() }
+
+    LaunchedEffect(Unit) {
+        if (!isPreview) {
+            delay((index * 45).milliseconds)
+            launch { alphaProgress.animateTo(1f, effectsSpec) }
+            launch { slideScaleProgress.animateTo(1f, spatialSpec) }
+        }
+    }
+
+    Box(
+        modifier = Modifier.graphicsLayer {
+            val spatial = slideScaleProgress.value
+            alpha = alphaProgress.value.coerceIn(0f, 1f)
+            translationY = (1f - spatial) * translateOffsetPx
+            val scale = 0.97f + 0.03f * spatial
+            scaleX = scale
+            scaleY = scale
+        }
+    ) {
+        content()
+    }
+}
+
+private fun segmentedShape(index: Int, lastIndex: Int): RoundedCornerShape = RoundedCornerShape(
+    topStart = if (lastIndex <= 0 || index == 0) 24.dp else 6.dp,
+    topEnd = if (lastIndex <= 0 || index == 0) 24.dp else 6.dp,
+    bottomStart = if (lastIndex <= 0 || index == lastIndex) 24.dp else 6.dp,
+    bottomEnd = if (lastIndex <= 0 || index == lastIndex) 24.dp else 6.dp
+)
+
+@Composable
+private fun formatTripDuration(start: ZonedDateTime, end: ZonedDateTime): String? {
+    val minutes = Duration.between(start, end).toMinutes()
+    if (minutes <= 0) return null
+    val hours = (minutes / 60).toInt()
+    val remMinutes = (minutes % 60).toInt()
+    return when {
+        hours > 0 && remMinutes > 0 -> stringResource(R.string.duration_hours_minutes, hours, remMinutes)
+        hours > 0 -> stringResource(R.string.duration_hours, hours)
+        else -> stringResource(R.string.duration_minutes, remMinutes)
+    }
+}
+
+private fun formatShortDate(date: ZonedDateTime): String {
+    val formatter = DateTimeFormatter.ofPattern("EEE, d. MMM", Locale.getDefault())
+    return date.format(formatter)
+}
+
+@Preview(name = "Check-In erstellen (Light)", device = Devices.PHONE, showSystemUi = false)
+@Composable
+private fun CheckInCreateLightPreview() {
+    val dep = ZonedDateTime.of(2026, 12, 19, 13, 20, 0, 0, ZoneId.systemDefault())
+    val arr = ZonedDateTime.of(2026, 12, 19, 15, 42, 0, 0, ZoneId.systemDefault())
+    MainTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CheckInContent(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                travelTypeIcon = R.drawable.ic_train,
+                travelTypeLabel = R.string.product_type_train,
+                lineName = "ICE 572",
+                lineColor = "EC0016",
+                textColor = "FFFFFF",
+                origin = "Frankfurt (Main) Hbf",
+                destination = "Kassel-Wilhelmshöhe",
+                tripDestination = "Hamburg-Altona",
+                departureTime = dep,
+                departureTimeReal = dep.plusMinutes(3),
+                arrivalTime = arr,
+                arrivalTimeReal = arr.plusMinutes(7),
+                statusTextState = rememberTextFieldState(),
+                displayUserResults = false,
+                usersQuerying = false,
+                userResults = emptyList(),
+                onUserSuggestionClick = {},
+                customEmojiResults = emptyList(),
+                onEmojiSuggestionClick = {},
+                selectedBusiness = StatusBusiness.PRIVATE,
+                onBusinessSelected = {},
+                selectedVisibility = StatusVisibility.PUBLIC,
+                onVisibilityClick = {},
+                selectedCoTravellers = emptyList(),
+                onCoTravellersClick = {},
+                showEventsRow = true,
+                selectedEvent = Event(
+                    id = 1,
+                    name = "Glühweinbahn Tram 88 Schöneiche/Rüdersdorf (4. Advent)",
+                    slug = "gluehweinbahn",
+                    hashtag = "glühweinbahn",
+                    host = "tram88",
+                    url = "",
+                    begin = dep,
+                    end = arr,
+                    station = null
+                ),
+                onEventClick = {},
+                hasMastodon = true,
+                shareOnMastodon = true,
+                onShareOnMastodonChange = {},
+                chainToot = true,
+                onChainTootChange = {},
+                isEditMode = false,
+                onChangeDestinationClick = {},
+                showManualDeparture = false,
+                manualDepartureTime = null,
+                onManualDepartureTimeChange = {},
+                showManualArrival = false,
+                manualArrivalTime = null,
+                onManualArrivalTimeChange = {},
+                isCheckingIn = false,
+                onSubmitClick = {}
+            )
+        }
+    }
+}
+
+@Preview(
+    name = "Check-In erstellen (Dark)",
+    device = Devices.PHONE,
+    showSystemUi = false,
+    uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES
+)
+@Composable
+private fun CheckInCreateDarkPreview() {
+    CheckInCreateLightPreview()
+}
+
+@Preview(name = "Check-In bearbeiten", device = Devices.PHONE, showSystemUi = false)
+@Composable
+private fun CheckInEditPreview() {
+    val dep = ZonedDateTime.of(2026, 12, 19, 13, 20, 0, 0, ZoneId.systemDefault())
+    val arr = ZonedDateTime.of(2026, 12, 19, 15, 42, 0, 0, ZoneId.systemDefault())
+    MainTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CheckInContent(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                travelTypeIcon = R.drawable.ic_train,
+                travelTypeLabel = R.string.product_type_train,
+                lineName = "ICE 572",
+                lineColor = "EC0016",
+                textColor = "FFFFFF",
+                origin = "Frankfurt (Main) Hbf",
+                destination = "Kassel-Wilhelmshöhe",
+                tripDestination = "Hamburg-Altona",
+                departureTime = dep,
+                departureTimeReal = null,
+                arrivalTime = arr,
+                arrivalTimeReal = null,
+                statusTextState = rememberTextFieldState("Endlich unterwegs Richtung Kassel!"),
+                displayUserResults = false,
+                usersQuerying = false,
+                userResults = emptyList(),
+                onUserSuggestionClick = {},
+                customEmojiResults = emptyList(),
+                onEmojiSuggestionClick = {},
+                selectedBusiness = StatusBusiness.BUSINESS,
+                onBusinessSelected = {},
+                selectedVisibility = StatusVisibility.PUBLIC,
+                onVisibilityClick = {},
+                selectedCoTravellers = emptyList(),
+                onCoTravellersClick = {},
+                showEventsRow = true,
+                selectedEvent = null,
+                onEventClick = {},
+                hasMastodon = true,
+                shareOnMastodon = false,
+                onShareOnMastodonChange = {},
+                chainToot = false,
+                onChainTootChange = {},
+                isEditMode = true,
+                onChangeDestinationClick = {},
+                showManualDeparture = true,
+                manualDepartureTime = null,
+                onManualDepartureTimeChange = {},
+                showManualArrival = true,
+                manualArrivalTime = arr.plusMinutes(6),
+                onManualArrivalTimeChange = {},
+                isCheckingIn = false,
+                onSubmitClick = {}
+            )
         }
     }
 }

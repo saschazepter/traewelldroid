@@ -93,6 +93,7 @@ import de.hbch.traewelling.R
 import de.hbch.traewelling.events.PrivacyPolicyNotAcceptedEvent
 import de.hbch.traewelling.events.UnauthorizedEvent
 import de.hbch.traewelling.navigation.BOTTOM_NAVIGATION
+import de.hbch.traewelling.navigation.CheckIn as CheckInRoute
 import de.hbch.traewelling.navigation.ComposeMenuItem
 import de.hbch.traewelling.navigation.Dashboard
 import de.hbch.traewelling.navigation.Notifications
@@ -117,6 +118,7 @@ import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.ContentDialog
 import de.hbch.traewelling.ui.composables.LineIcon
 import de.hbch.traewelling.ui.composables.ProfilePicture
+import de.hbch.traewelling.ui.checkIn.CheckInTopBarState
 import de.hbch.traewelling.ui.searchConnection.StationTopBarState
 import de.hbch.traewelling.ui.selectDestination.DestinationTopBarState
 import de.hbch.traewelling.ui.user.ProfileTopBarState
@@ -342,6 +344,7 @@ fun TraewelldroidApp(
     var topBarProfileState by remember { mutableStateOf<ProfileTopBarState?>(null) }
     var topBarStationState by remember { mutableStateOf<StationTopBarState?>(null) }
     var topBarDestinationState by remember { mutableStateOf<DestinationTopBarState?>(null) }
+    var topBarCheckInState by remember { mutableStateOf<CheckInTopBarState?>(null) }
     val density = LocalDensity.current
 
     LaunchedEffect(currentBackStack?.id) {
@@ -353,6 +356,9 @@ fun TraewelldroidApp(
         }
         if (currentScreen !is SelectDestinationRoute) {
             topBarDestinationState = null
+        }
+        if (currentScreen !is CheckInRoute) {
+            topBarCheckInState = null
         }
     }
 
@@ -373,6 +379,7 @@ fun TraewelldroidApp(
                         val profileHeader = topBarProfileState
                         val stationHeader = topBarStationState
                         val destinationHeader = topBarDestinationState
+                        val checkInHeader = topBarCheckInState
                         if (currentDestination?.route == Dashboard::class.qualifiedName) {
                             Icon(
                                 modifier = Modifier.size(64.dp),
@@ -553,6 +560,54 @@ fun TraewelldroidApp(
                                     )
                                     Text(
                                         text = destinationHeader.destinationName,
+                                        style = LocalFont.current.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                }
+                            }
+                        } else if (currentScreen is CheckInRoute && checkInHeader != null) {
+                            val slideDistancePx = with(density) { 14.dp.toPx() }
+                            val isDockedClickable by remember(checkInHeader) {
+                                derivedStateOf { checkInHeader.collapseProgressProvider() > 0.5f }
+                            }
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = stringResource(id = currentScreen.label),
+                                    modifier = Modifier.graphicsLayer {
+                                        val progress = checkInHeader.collapseProgressProvider()
+                                        alpha = (1f - progress * 1.4f).coerceIn(0f, 1f)
+                                        translationY = -slideDistancePx * progress
+                                    }
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .graphicsLayer {
+                                            val progress = checkInHeader.collapseProgressProvider()
+                                            alpha = ((progress - 0.15f) / 0.85f).coerceIn(0f, 1f)
+                                            translationY = slideDistancePx * (1f - progress)
+                                            val scale = 0.92f + 0.08f * progress
+                                            scaleX = scale
+                                            scaleY = scale
+                                        }
+                                        .clickable(
+                                            enabled = isDockedClickable,
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = checkInHeader.onTapToScrollTop
+                                        ),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    LineIcon(
+                                        lineName = checkInHeader.lineName,
+                                        journeyNumber = null,
+                                        lineColorString = checkInHeader.lineColor
+                                    )
+                                    Text(
+                                        text = checkInHeader.title,
                                         style = LocalFont.current.titleMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
@@ -768,7 +823,8 @@ fun TraewelldroidApp(
             val layoutDirection = LocalLayoutDirection.current
             val navHostPadding = if (
                 currentScreen is SearchConnectionRoute ||
-                currentScreen is SelectDestinationRoute
+                currentScreen is SelectDestinationRoute ||
+                currentScreen is CheckInRoute
             ) {
                 PaddingValues(
                     start = innerPadding.calculateStartPadding(layoutDirection),
@@ -819,6 +875,12 @@ fun TraewelldroidApp(
                 onClearTopBarDestination = { ownerKey ->
                     if (topBarDestinationState?.ownerKey == ownerKey) {
                         topBarDestinationState = null
+                    }
+                },
+                onTopBarCheckInChange = { topBarCheckInState = it },
+                onClearTopBarCheckIn = { ownerKey ->
+                    if (topBarCheckInState?.ownerKey == ownerKey) {
+                        topBarCheckInState = null
                     }
                 }
             )

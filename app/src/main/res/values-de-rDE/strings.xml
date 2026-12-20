@@ -502,4 +502,28 @@
     <string name="current_boarding_station">Aktueller Einstieg</string>
     <string name="final_stop_no_boarding">Endhalt · kein Einstieg möglich</string>
     <string name="tap_to_change_boarding">Abfahrt · tippen zum Ändern</string>
+    <string name="title_create_check_in">Check-in erstellen</string>
+    <string name="title_edit_check_in">Check-in bearbeiten</string>
+    <string name="check_in_message_placeholder">Wie ist deine Fahrt?</string>
+    <string name="check_in_message_hint_title">Erwähnungen &amp; Emojis</string>
+    <string name="check_in_message_formatting_hint">Tippe @Username, um jemanden zu erwähnen, oder :emoji: für benutzerdefinierte Emojis.</string>
+    <string name="check_in_message_hint_title_mentions_only">Erwähnungen</string>
+    <string name="check_in_message_mentions_hint">Tippe @Username, um jemanden zu erwähnen.</string>
+    <string name="visibility">Sichtbarkeit</string>
+    <string name="co_travellers_label">Mitreisende</string>
+    <string name="event_label">Event</string>
+    <string name="none">Keines</string>
+    <plurals name="co_travellers_selected_count">
+        <item quantity="one">1 ausgewählt</item>
+        <item quantity="other">%1$d ausgewählt</item>
+    </plurals>
+    <string name="send_toot_title">Auf Mastodon teilen</string>
+    <string name="send_toot_subtitle">Als neuen Post veröffentlichen</string>
+    <string name="chain_toot_title">An letzten Post anhängen</string>
+    <string name="chain_toot_subtitle">Als Antwort / Thread verketten</string>
+    <string name="override_times">Zeiten überschreiben</string>
+    <string name="arrival">Ankunft</string>
+    <string name="planned_time">Plan: %1$s</string>
+    <string name="reset_time">Zurücksetzen</string>
+    <string name="done">Fertig</string>
 </resources>

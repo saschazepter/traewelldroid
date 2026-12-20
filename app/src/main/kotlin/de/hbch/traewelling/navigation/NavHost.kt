@@ -40,6 +40,7 @@ import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.shared.SharedValues
 import de.hbch.traewelling.ui.activeCheckins.EnRoute
 import de.hbch.traewelling.ui.checkIn.CheckIn
+import de.hbch.traewelling.ui.checkIn.CheckInTopBarState
 import de.hbch.traewelling.ui.checkInResult.CheckInResultView
 import de.hbch.traewelling.ui.dashboard.Dashboard
 import de.hbch.traewelling.ui.followers.ManageFollowers
@@ -87,7 +88,9 @@ fun TraewelldroidNavHost(
     onTopBarStationChange: (StationTopBarState?) -> Unit = { },
     onClearTopBarStation: (String) -> Unit = { },
     onTopBarDestinationChange: (DestinationTopBarState?) -> Unit = { },
-    onClearTopBarDestination: (String) -> Unit = { }
+    onClearTopBarDestination: (String) -> Unit = { },
+    onTopBarCheckInChange: (CheckInTopBarState?) -> Unit = { },
+    onClearTopBarCheckIn: (String) -> Unit = { }
 ) {
     val context = LocalContext.current
     val secureStorage = SecureStorage(context)
@@ -122,11 +125,15 @@ fun TraewelldroidNavHost(
         checkInViewModel.message.postValue(it.body)
         checkInViewModel.statusVisibility.postValue(it.visibility)
         checkInViewModel.statusBusiness.postValue(it.business)
+        checkInViewModel.origin = it.journey.origin.station.name
         checkInViewModel.destination = it.journey.destination.station.name
+        checkInViewModel.tripDestination = it.journey.destination.station.name
         checkInViewModel.destinationId = it.journey.destination.station.id
         checkInViewModel.departureTime = it.journey.origin.departurePlanned
+        checkInViewModel.departureTimeReal = it.journey.origin.departureReal
         checkInViewModel.manualDepartureTime = it.journey.departureManual
         checkInViewModel.arrivalTime = it.journey.destination.arrivalPlanned
+        checkInViewModel.arrivalTimeReal = it.journey.destination.arrivalReal
         checkInViewModel.manualArrivalTime = it.journey.arrivalManual
         checkInViewModel.originId = it.journey.origin.station.id
         checkInViewModel.tripId = it.journey.hafasTripId
@@ -141,18 +148,23 @@ fun TraewelldroidNavHost(
     }
 
     val navToJoinConnection: (Status) -> Unit = { status ->
+        checkInViewModel.reset()
         checkInViewModel.lineName = status.journey.line
         checkInViewModel.lineId = status.journey.lineId
         checkInViewModel.lineColor = status.journey.lineColor
         checkInViewModel.textColor = status.journey.textColor
         checkInViewModel.tripId = status.journey.hafasTripId
+        checkInViewModel.origin = status.journey.origin.station.name
         checkInViewModel.originId = status.journey.origin.station.id
         checkInViewModel.departureTime = status.journey.origin.departurePlanned
+        checkInViewModel.departureTimeReal = status.journey.origin.departureReal
         checkInViewModel.destinationId = status.journey.destination.station.id
         checkInViewModel.arrivalTime = status.journey.destination.arrivalPlanned
+        checkInViewModel.arrivalTimeReal = status.journey.destination.arrivalReal
         checkInViewModel.category = status.journey.safeProductType
         checkInViewModel.travelType = status.journey.travelType
         checkInViewModel.destination = status.journey.destination.station.name
+        checkInViewModel.tripDestination = status.journey.destination.station.name
         checkInViewModel.event.postValue(status.event)
 
         navController.navigate(
@@ -169,10 +181,13 @@ fun TraewelldroidNavHost(
         checkInViewModel.tripId = trip.id.toString()
         checkInViewModel.originId = trip.origin.id
         checkInViewModel.originEvaIdentifier = trip.origin.evaIdentifier
-        checkInViewModel.departureTime = trip.stopovers.first().departurePlanned
+        val firstStop = trip.stopovers.first()
+        checkInViewModel.departureTime = firstStop.departurePlanned
+        checkInViewModel.departureTimeReal = firstStop.departureReal
         checkInViewModel.category = trip.category ?: ProductType.UNKNOWN
         checkInViewModel.travelType = trip.travelType
         checkInViewModel.origin = trip.origin.name
+        checkInViewModel.tripDestination = trip.destination.name
 
         navController.navigate(
             SelectDestination(false)
@@ -601,7 +616,10 @@ fun TraewelldroidNavHost(
                     ) {
                         launchSingleTop = true
                     }
-                }
+                },
+                ownerKey = it.id,
+                onTopBarCheckInChange = onTopBarCheckInChange,
+                onClearTopBarCheckIn = onClearTopBarCheckIn
             )
             onResetFloatingActionButton()
         }

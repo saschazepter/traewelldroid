@@ -219,12 +219,23 @@ fun SelectDestination(
             checkInViewModel.originId = stopover.station.id
             checkInViewModel.originEvaIdentifier = stopover.station.evaIdentifier
             checkInViewModel.departureTime = stopover.departurePlanned
+            checkInViewModel.departureTimeReal = stopover.departureReal
             originIndex = newIndex
             showEarlierStops = false
             isSelectingOrigin = false
         },
         onDestinationSelected = { tripStation ->
+            val currentOriginStop = trip?.stopovers?.getOrNull(originIndex.coerceAtLeast(0))
+            if (currentOriginStop != null) {
+                checkInViewModel.origin = currentOriginStop.station.name
+                checkInViewModel.departureTime = currentOriginStop.departurePlanned
+                checkInViewModel.departureTimeReal = currentOriginStop.departureReal
+            }
+            trip?.destination?.name?.takeIf { it.isNotBlank() }?.let {
+                checkInViewModel.tripDestination = it
+            }
             checkInViewModel.arrivalTime = tripStation.arrivalPlanned
+            checkInViewModel.arrivalTimeReal = tripStation.arrivalReal
             checkInViewModel.destination = tripStation.station.name
             checkInViewModel.destinationId = tripStation.station.id
             onStationSelected(tripStation)
@@ -1546,47 +1557,6 @@ private val CancelledTextLight = Color(0xFF5A2E31)
 private val CancelledTextDark = Color(0xFFEBC8CA)
 private val CancelledTimeLight = Color(0xFFB71C1C)
 private val CancelledTimeDark = Color(0xFFFFB4AB)
-
-@Composable
-fun FromToTextRow(
-    modifier: Modifier = Modifier,
-    icon: Int,
-    text: Int,
-    lineName: String,
-    lineColor: String?,
-    destination: String
-) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Image(
-            modifier = Modifier.size(24.dp),
-            painter = painterResource(id = icon),
-            contentDescription = stringResource(id = text)
-        )
-
-        LineIcon(
-            lineName = lineName,
-            modifier = Modifier.padding(start = 4.dp),
-            defaultTextStyle = LocalFont.current.titleLarge,
-            journeyNumber = null,
-            lineColorString = lineColor
-        )
-        Icon(
-            painter = painterResource(id = R.drawable.ic_arrow_right),
-            contentDescription = null,
-            modifier = Modifier.padding(start = 8.dp)
-        )
-        Text(
-            modifier = Modifier.padding(start = 8.dp),
-            text = destination,
-            style = LocalFont.current.titleLarge,
-            overflow = TextOverflow.Ellipsis,
-            maxLines = 2
-        )
-    }
-}
 
 private fun previewTrip(): Trip {
     val base = ZonedDateTime.of(2026, 12, 19, 13, 20, 0, 0, ZoneId.systemDefault())
