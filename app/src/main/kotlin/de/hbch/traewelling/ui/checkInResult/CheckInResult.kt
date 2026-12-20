@@ -218,7 +218,8 @@ private fun SuccessfulCheckInResult(
                 statusId = checkInResponse.data.status.id,
                 isOwnStatus = true,
                 defaultVisibility = loggedInUserViewModel.defaultStatusVisibility,
-                tags = checkInResponse.data.status.tags
+                tags = checkInResponse.data.status.tags,
+                onTagsChanged = { checkInResponse.data.status.tags = it }
             )
             val pointReasonText = checkInResponse.data.points.calculation.safeReason.getExplanation()
             if (pointReasonText != null) {

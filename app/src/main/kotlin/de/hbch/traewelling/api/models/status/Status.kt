@@ -43,7 +43,7 @@ data class Status(
     val client: ApiClient?,
     @SerializedName("bodyMentions") val mentions: List<UserMention>,
     val user: LightUser,
-    val tags: List<Tag>
+    var tags: List<Tag>
 ) {
     fun getStatusText(): String {
         var statusBody = body ?: ""
@@ -124,7 +124,7 @@ data class Status(
     val isTraewelldroidCheckIn get() = client?.id == 43
 }
 
-enum class StatusVisibility() {
+enum class StatusVisibility {
     @SerializedName("0")
     PUBLIC {
         override val icon = R.drawable.ic_public

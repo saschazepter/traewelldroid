@@ -78,7 +78,8 @@ fun StatusTags(
     statusId: Int,
     modifier: Modifier = Modifier,
     isOwnStatus: Boolean = false,
-    defaultVisibility: StatusVisibility = StatusVisibility.PUBLIC
+    defaultVisibility: StatusVisibility = StatusVisibility.PUBLIC,
+    onTagsChanged: (List<Tag>) -> Unit = {}
 ) {
     val tagViewModel: TagViewModel = viewModel()
     val coroutineScope = rememberCoroutineScope()
@@ -109,6 +110,7 @@ fun StatusTags(
                             tagViewModel.getTagsForStatus(statusId)?.let {
                                 currentTags.clear()
                                 currentTags.addAll(it)
+                                onTagsChanged(it)
                             }
                         }
                     },
@@ -546,7 +548,7 @@ fun TagInputField(
                     }
                 } else {
                     tagType.allowedValues.filterKeys { key -> key != "unknown" }
-                        .forEach { (key, stringRes) ->
+                        .forEach { [key, stringRes] ->
                             DropdownMenuItem(text = {
                                 Text(text = stringResource(id = stringRes))
                             }, onClick = {

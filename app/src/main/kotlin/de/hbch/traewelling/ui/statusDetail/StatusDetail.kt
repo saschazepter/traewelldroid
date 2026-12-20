@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -64,21 +65,21 @@ import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.DataLoading
 import de.hbch.traewelling.ui.composables.OpenRailwayMapView
-import de.hbch.traewelling.ui.composables.RoutePolylineLayer
 import de.hbch.traewelling.ui.composables.ProfilePicture
-import de.hbch.traewelling.ui.tag.StatusTags
-import de.hbch.traewelling.ui.include.status.CheckInCard
-import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
-import androidx.compose.runtime.snapshotFlow
+import de.hbch.traewelling.ui.composables.RoutePolylineLayer
 import de.hbch.traewelling.ui.composables.extractPositionsFromGeoJson
 import de.hbch.traewelling.ui.composables.toBoundingBox
 import de.hbch.traewelling.ui.composables.toInitialCameraPosition
+import de.hbch.traewelling.ui.include.status.CheckInCard
+import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
+import de.hbch.traewelling.ui.tag.StatusTags
 import de.hbch.traewelling.util.performToggleHaptic
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.maplibre.compose.map.MapState
 import java.time.format.DateTimeFormatter
+import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun StatusDetail(
@@ -204,7 +205,10 @@ fun StatusDetail(
                                 ?: -1) == status?.user?.id,
                             defaultVisibility = loggedInUserViewModel?.defaultStatusVisibility
                                 ?: StatusVisibility.PUBLIC,
-                            tags = status?.tags ?: listOf()
+                            tags = status?.tags ?: listOf(),
+                            onTagsChanged = { updatedTags ->
+                                status?.tags = updatedTags
+                            }
                         )
                     }
                     if (displayMap == false) {

@@ -116,14 +116,14 @@ fun CheckInCard(
                 ConstraintLayout(
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    val (
+                    val [
                         perlschnurTop,
                         perlschnurConnection,
                         perlschnurBottom,
                         stationRowTop,
                         stationRowBottom,
                         content
-                    ) = createRefs()
+                    ] = createRefs()
 
                     // Perlschnur
                     Icon(
@@ -545,7 +545,8 @@ private fun CheckInCardFooter(
             statusId = status.id,
             modifier = Modifier.fillMaxWidth(),
             isOwnStatus = isOwnStatus,
-            defaultVisibility = defaultVisibility
+            defaultVisibility = defaultVisibility,
+            onTagsChanged = { status.tags = it }
         )
     }
 
