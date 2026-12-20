@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -58,6 +59,7 @@ import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
 import de.hbch.traewelling.shared.SharedValues
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
+import de.hbch.traewelling.util.performResultHaptic
 import de.hbch.traewelling.ui.composables.ContentDialog
 import de.hbch.traewelling.ui.composables.OutlinedButtonWithIconAndText
 import kotlinx.coroutines.Dispatchers
@@ -414,6 +416,7 @@ fun TagForm(
                 }
             }
             AnimatedVisibility(tagType != null) {
+                val view = LocalView.current
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -428,7 +431,9 @@ fun TagForm(
                             onClick = {
                                 deleting = true
                                 coroutineScope.launch {
-                                    if (tagViewModel.deleteTag(statusId, tagData)) {
+                                    val deleted = tagViewModel.deleteTag(statusId, tagData)
+                                    view.performResultHaptic(deleted)
+                                    if (deleted) {
                                         onSaveSucceeded()
                                     } else {
                                         deleting = false
@@ -450,6 +455,7 @@ fun TagForm(
                                 } else {
                                     tagViewModel.updateTag(statusId = statusId, tag = tag)
                                 }
+                                view.performResultHaptic(savedTag != null)
                                 if (savedTag != null) {
                                     onSaveSucceeded()
                                 } else {

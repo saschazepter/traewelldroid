@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,6 +34,7 @@ import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.getBTModern
 import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
+import de.hbch.traewelling.ui.composables.PullToRefreshHapticBox
 import de.hbch.traewelling.ui.composables.PullToRefreshInlineIndicator
 import de.hbch.traewelling.ui.include.cardSearchStation.CardSearch
 import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
@@ -55,7 +55,7 @@ fun Dashboard(
     statusEditAction: (Status) -> Unit = { }
 ) {
     val dashboardViewModel: DashboardViewModel = viewModel()
-    val checkInCardViewModel : CheckInCardViewModel = viewModel()
+    val checkInCardViewModel: CheckInCardViewModel = viewModel()
     val refreshing by dashboardViewModel.isRefreshing.observeAsState(false)
     val loadError by dashboardViewModel.loadError.observeAsState()
     val checkIns = remember { dashboardViewModel.checkIns }
@@ -79,7 +79,7 @@ fun Dashboard(
         }
     }
 
-    PullToRefreshBox(
+    PullToRefreshHapticBox(
         modifier = Modifier.fillMaxWidth(),
         state = pullRefreshState,
         isRefreshing = refreshing,

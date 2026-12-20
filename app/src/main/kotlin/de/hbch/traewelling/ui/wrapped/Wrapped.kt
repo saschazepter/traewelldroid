@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.ParagraphStyle
@@ -89,6 +90,7 @@ import de.hbch.traewelling.ui.composables.traewelldroidMapBaseStyleUri
 import de.hbch.traewelling.ui.include.status.getFormattedDistance
 import de.hbch.traewelling.ui.user.getDurationString
 import de.hbch.traewelling.util.getLocalDateString
+import de.hbch.traewelling.util.performSegmentTickHaptic
 import kotlinx.coroutines.flow.first
 import org.maplibre.compose.camera.CameraAnimation
 import org.maplibre.compose.camera.CameraFit
@@ -721,9 +723,13 @@ private fun RouteCategoryFilterChip(
     onToggle: () -> Unit
 ) {
     val dotColor = category.routeMapColor
+    val view = LocalView.current
     FilterChip(
         selected = selected,
-        onClick = onToggle,
+        onClick = {
+            view.performSegmentTickHaptic()
+            onToggle()
+        },
         label = {
             Text(
                 text = stringResource(id = category.text),

@@ -83,10 +83,14 @@ fun Profile(
             if (listState.firstVisibleItemIndex > 0) {
                 1f
             } else {
-                val range = (if (measuredHeaderHeightPx > 0) measuredHeaderHeightPx else defaultHeaderHeightPx)
-                    .coerceAtLeast(1)
-                    .toFloat()
-                ((listState.firstVisibleItemScrollOffset - headerStartOffsetPx) / range).coerceIn(0f, 1f)
+                val range =
+                    (if (measuredHeaderHeightPx > 0) measuredHeaderHeightPx else defaultHeaderHeightPx)
+                        .coerceAtLeast(1)
+                        .toFloat()
+                ((listState.firstVisibleItemScrollOffset - headerStartOffsetPx) / range).coerceIn(
+                    0f,
+                    1f
+                )
             }
         }
     }
@@ -134,7 +138,7 @@ fun Profile(
     }
 
     PullToRefreshPushedBox(
-        isRefreshing = refreshing,
+        isRefreshing = refreshing || !initialized,
         onRefresh = {
             currentPage = 1
             userStatusViewModel.loadUser(user, (isPrivateProfile && !isFollowing))

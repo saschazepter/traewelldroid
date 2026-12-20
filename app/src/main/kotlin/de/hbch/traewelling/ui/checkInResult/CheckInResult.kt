@@ -12,6 +12,7 @@ import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -25,6 +26,7 @@ import de.hbch.traewelling.logging.Logger
 import de.hbch.traewelling.providers.checkin.CheckInResult
 import de.hbch.traewelling.shared.CheckInViewModel
 import de.hbch.traewelling.shared.LoggedInUserViewModel
+import de.hbch.traewelling.util.performResultHaptic
 import de.hbch.traewelling.shared.SharedValues
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.StarYellow
@@ -43,11 +45,18 @@ fun CheckInResultView(
     onCheckInForced: () -> Unit = { },
     onFloatingActionButtonChange: (Int, Int) -> Unit = { _, _ -> }
 ) {
+    val view = LocalView.current
     val scrollState = rememberScrollState()
     val traewellingResponse = checkInViewModel.trwlCheckInResponse
     val travelynxResponse = checkInViewModel.travelynxCheckInResponse
+    val checkInSuccessful =
+        traewellingResponse?.result == CheckInResult.SUCCESSFUL || travelynxResponse?.result == CheckInResult.SUCCESSFUL
 
-    if (traewellingResponse?.result == CheckInResult.SUCCESSFUL || travelynxResponse?.result == CheckInResult.SUCCESSFUL) {
+    LaunchedEffect(checkInSuccessful) {
+        view.performResultHaptic(checkInSuccessful)
+    }
+
+    if (checkInSuccessful) {
         onFloatingActionButtonChange(R.drawable.ic_check_in, R.string.finish)
     } else {
         onFloatingActionButtonChange(R.drawable.ic_cancel, R.string.abort)

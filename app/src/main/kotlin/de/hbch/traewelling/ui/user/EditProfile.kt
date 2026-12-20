@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -65,6 +66,7 @@ import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.OutlinedButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.SwitchWithIconAndText
+import de.hbch.traewelling.util.performResultHaptic
 import kotlinx.coroutines.launch
 
 private data class EditableProfileLink(
@@ -80,7 +82,9 @@ fun EditProfile(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
     val coroutineScope = rememberCoroutineScope()
+    val changesSavedMessage = stringResource(id = R.string.changes_saved)
 
     val settingsViewModel: SettingsViewModel = viewModel()
     val userSettings by settingsViewModel.userSettings.observeAsState()
@@ -547,18 +551,22 @@ fun EditProfile(
                         )
                     )) {
                         is ApiResult.Success -> {
+                            view.performResultHaptic(true)
                             coroutineScope.launch {
                                 snackbarHostState.showSnackbar(
-                                    context.getString(R.string.changes_saved)
+                                    changesSavedMessage
                                 )
                             }
                         }
                         is ApiResult.HttpError -> {
+                            view.performResultHaptic(false)
                             if (result.code == 422) {
                                 formErrorString = result.errorBody
                             }
                         }
-                        is ApiResult.NetworkError -> Unit
+                        is ApiResult.NetworkError -> {
+                            view.performResultHaptic(false)
+                        }
                     }
                     isSaving = false
                 }

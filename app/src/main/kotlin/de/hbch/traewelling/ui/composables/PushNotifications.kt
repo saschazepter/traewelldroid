@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -34,6 +35,7 @@ import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberPermissionState
 import de.hbch.traewelling.R
 import de.hbch.traewelling.theme.LocalFont
+import de.hbch.traewelling.util.performSegmentTickHaptic
 import org.unifiedpush.android.connector.UnifiedPush.getDistributor
 import org.unifiedpush.android.connector.UnifiedPush.getDistributors
 import org.unifiedpush.android.connector.UnifiedPush.registerApp
@@ -185,8 +187,12 @@ private fun UnifiedPushDistributorSelection(
         Column(
             modifier = Modifier.selectableGroup()
         ) {
+            val view = LocalView.current
             distributors.forEach {
                 val selected: () -> Unit = {
+                    if (selection != it) {
+                        view.performSegmentTickHaptic()
+                    }
                     selection = it
                     distributorSelected(it)
                 }

@@ -16,11 +16,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -33,7 +37,9 @@ import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.wrapped.WrappedTeaser
 import de.hbch.traewelling.util.openLink
-import java.util.Locale
+import de.hbch.traewelling.util.performSelectionTickHaptic
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import androidx.core.net.toUri
 
 private sealed interface CarouselItem {
@@ -59,6 +65,16 @@ fun AlertCarousel(
     if (items.isEmpty()) return
 
     val pagerState = rememberPagerState(pageCount = { items.size })
+    val view = LocalView.current
+
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }
+            .distinctUntilChanged()
+            .drop(1)
+            .collect {
+                view.performSelectionTickHaptic()
+            }
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -115,7 +131,7 @@ fun AlertCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val currentLocale = Locale.getDefault().language
+    val currentLocale = LocalLocale.current.platformLocale.language
     val translation = alert.translations?.find { it.locale == currentLocale }
         ?: alert.translations?.find { it.locale == "en" }
         ?: alert.translations?.firstOrNull()

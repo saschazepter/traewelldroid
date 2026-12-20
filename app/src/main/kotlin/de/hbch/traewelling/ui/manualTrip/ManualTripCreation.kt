@@ -60,6 +60,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.polyline.Feature
@@ -76,6 +77,8 @@ import de.hbch.traewelling.ui.composables.OpenRailwayMapView
 import de.hbch.traewelling.ui.composables.RoutePolylineLayer
 import de.hbch.traewelling.ui.composables.OutlinedButtonWithIconAndText
 import de.hbch.traewelling.ui.search.SearchViewModel
+import de.hbch.traewelling.util.performResultHaptic
+import de.hbch.traewelling.util.performSegmentTickHaptic
 import de.hbch.traewelling.util.useDebounce
 import androidx.compose.runtime.snapshotFlow
 import de.hbch.traewelling.ui.composables.extractPositionsFromGeoJson
@@ -123,10 +126,16 @@ fun ManualTripCreation(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        val view = LocalView.current
         PrimaryTabRow(selectedTabIndex = selectedTab) {
             Tab(
                 selected = selectedTab == 0,
-                onClick = { selectedTab = 0 },
+                onClick = {
+                    if (selectedTab != 0) {
+                        view.performSegmentTickHaptic()
+                    }
+                    selectedTab = 0
+                },
                 text = {
                     Text(
                         text = stringResource(id = R.string.trip_data)
@@ -141,7 +150,12 @@ fun ManualTripCreation(
             )
             Tab(
                 selected = selectedTab == 1,
-                onClick = { selectedTab = 1 },
+                onClick = {
+                    if (selectedTab != 1) {
+                        view.performSegmentTickHaptic()
+                    }
+                    selectedTab = 1
+                },
                 text = {
                     Text(
                         text = stringResource(id = R.string.preview)
@@ -667,9 +681,11 @@ fun ManualTripCreation(
                             )
                         )
                         if (trip == null) {
+                            view.performResultHaptic(false)
                             snackbarHostState.showSnackbar(context.getString(R.string.error_manual_trip_validation))
                             return@launch
                         }
+                        view.performResultHaptic(true)
                         onTripCreated(trip)
                     }
                 }

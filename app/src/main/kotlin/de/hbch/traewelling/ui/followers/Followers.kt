@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +47,8 @@ import de.hbch.traewelling.api.models.user.User
 import de.hbch.traewelling.theme.AppTypography
 import de.hbch.traewelling.ui.composables.ProfilePicture
 import de.hbch.traewelling.ui.composables.PullToRefreshPushedBox
+import de.hbch.traewelling.util.performResultHaptic
+import de.hbch.traewelling.util.performSegmentTickHaptic
 import kotlinx.coroutines.launch
 
 @Composable
@@ -61,27 +64,43 @@ fun ManageFollowers(
         pageCount = { 3 }
     )
     val coroutineScope = rememberCoroutineScope()
+    val view = LocalView.current
     Column(
         modifier = modifier.fillMaxSize()
     ) {
         PrimaryScrollableTabRow(selectedTabIndex = pagerState.currentPage, edgePadding = 0.dp) {
             Tab(
                 selected = pagerState.currentPage == 0,
-                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(0) } },
+                onClick = {
+                    if (pagerState.currentPage != 0) {
+                        view.performSegmentTickHaptic()
+                    }
+                    coroutineScope.launch { pagerState.animateScrollToPage(0) }
+                },
                 text = {
                     Text(text = stringResource(id = R.string.followers))
                 }
             )
             Tab(
                 selected = pagerState.currentPage == 1,
-                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(1) } },
+                onClick = {
+                    if (pagerState.currentPage != 1) {
+                        view.performSegmentTickHaptic()
+                    }
+                    coroutineScope.launch { pagerState.animateScrollToPage(1) }
+                },
                 text = {
                     Text(text = stringResource(id = R.string.followings))
                 }
             )
             Tab(
                 selected = pagerState.currentPage == 2,
-                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(2) } },
+                onClick = {
+                    if (pagerState.currentPage != 2) {
+                        view.performSegmentTickHaptic()
+                    }
+                    coroutineScope.launch { pagerState.animateScrollToPage(2) }
+                },
                 text = {
                     Text(text = stringResource(id = R.string.follow_requests))
                 }
@@ -186,6 +205,7 @@ private fun Followers(
     requireRemovalConfirmation: Boolean = false
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val view = LocalView.current
     val columnState = rememberLazyListState()
     LoadFollowers(
         state = state,
@@ -217,6 +237,7 @@ private fun Followers(
                     isRemoving = true
                     coroutineScope.launch {
                         val success = removeAction(user.id)
+                        view.performResultHaptic(success)
                         val message = if (success) removeSuccessMessage else removeErrorMessage
                         isRemoving = false
                         snackbarHostState.showSnackbar(
@@ -295,6 +316,7 @@ private fun FollowRequests(
     modifier: Modifier = Modifier
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val view = LocalView.current
     val errorOccurredMessage = stringResource(R.string.error_occurred)
     val requestAcceptedMessage = stringResource(R.string.follow_request_accepted)
     val requestDeclinedMessage = stringResource(R.string.follow_request_declined)
@@ -331,6 +353,7 @@ private fun FollowRequests(
                             isRemoving = true
                             coroutineScope.launch {
                                 val success = viewModel.acceptFollowRequest(user.id)
+                                view.performResultHaptic(success)
                                 val message =
                                     if (success) requestAcceptedMessage else errorOccurredMessage
                                 isRemoving = false
@@ -353,6 +376,7 @@ private fun FollowRequests(
                             isRemoving = true
                             coroutineScope.launch {
                                 val success = viewModel.declineFollowRequest(user.id)
+                                view.performResultHaptic(success)
                                 val message =
                                     if (success) requestDeclinedMessage else errorOccurredMessage
                                 isRemoving = false

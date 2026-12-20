@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
@@ -44,6 +45,7 @@ import de.hbch.traewelling.ui.composables.ProfilePicture
 import de.hbch.traewelling.ui.composables.SwitchWithIconAndText
 import de.hbch.traewelling.ui.search.SearchViewModel
 import de.hbch.traewelling.util.getLocalDateTimeString
+import de.hbch.traewelling.util.performSegmentTickHaptic
 import de.hbch.traewelling.util.useDebounce
 import kotlinx.coroutines.launch
 import java.time.ZonedDateTime
@@ -238,10 +240,14 @@ fun AddTrustedUser(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                val view = LocalView.current
                 foundUsers.forEach {
                     FilterChip(
                         selected = user == it,
                         onClick = {
+                            if (user != it) {
+                                view.performSegmentTickHaptic()
+                            }
                             user = it
                         },
                         label = {

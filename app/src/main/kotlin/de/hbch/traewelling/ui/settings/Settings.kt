@@ -75,6 +75,8 @@ import de.hbch.traewelling.ui.composables.ContentDialog
 import de.hbch.traewelling.ui.composables.OpenRailwayMapLayer
 import de.hbch.traewelling.ui.composables.SwitchWithIconAndText
 import de.hbch.traewelling.util.getJwtExpiration
+import de.hbch.traewelling.util.performSegmentTickHaptic
+import de.hbch.traewelling.util.performToggleHaptic
 import de.hbch.traewelling.util.refreshJwt
 import kotlinx.coroutines.launch
 
@@ -538,8 +540,12 @@ private fun MapViewSettings(
                     modifier = Modifier.padding(bottom = 8.dp),
                     text = stringResource(id = R.string.openrailwaymap)
                 )
+                val view = LocalView.current
                 OpenRailwayMapLayer.entries.forEach { layer ->
                     val layerSelected: () -> Unit = {
+                        if (selectedOrmLayer != layer) {
+                            view.performSegmentTickHaptic()
+                        }
                         selectedOrmLayer = layer
                         secureStorage?.storeObject(SharedValues.SS_ORM_LAYER, selectedOrmLayer)
                     }
@@ -815,9 +821,13 @@ private fun SettingsCard(
                     )
                 }
                 if (expandable) {
+                    val view = LocalView.current
                     IconToggleButton(
                         checked = expanded,
-                        onCheckedChange = { expanded = !expanded },
+                        onCheckedChange = {
+                            expanded = !expanded
+                            view.performToggleHaptic(expanded)
+                        },
                         shapes = IconButtonDefaults.toggleableShapes()
                     ) {
                         val icon = if (expanded) R.drawable.ic_expand_less

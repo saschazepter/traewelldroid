@@ -33,8 +33,8 @@ class UserStatusViewModel(application: Application) : AndroidViewModel(applicati
             searchForUser(username)
             return
         }
+        isRefreshing.value = true
         viewModelScope.launch {
-            isRefreshing.postValue(true)
             loadError.postValue(null)
             var delegatedToSearch = false
             try {
@@ -66,8 +66,8 @@ class UserStatusViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun searchForUser(username: String) {
+        isRefreshing.value = true
         viewModelScope.launch {
-            isRefreshing.postValue(true)
             loadError.postValue(null)
             try {
                 when (
@@ -102,8 +102,8 @@ class UserStatusViewModel(application: Application) : AndroidViewModel(applicati
         username: String = user.value?.username ?: "",
         page: Int = 1
     ) {
+        isRefreshing.value = true
         viewModelScope.launch {
-            isRefreshing.postValue(true)
             try {
                 safeApiCall {
                     traewellingApi.checkInService.getStatusesForUser(username, page)

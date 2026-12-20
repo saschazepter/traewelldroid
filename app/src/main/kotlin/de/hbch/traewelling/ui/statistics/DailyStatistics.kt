@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -58,6 +59,7 @@ import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
 import de.hbch.traewelling.ui.include.status.getFormattedDistance
 import de.hbch.traewelling.ui.user.getDurationString
 import de.hbch.traewelling.util.getLongLocalDateString
+import de.hbch.traewelling.util.performSegmentTickHaptic
 import androidx.compose.runtime.snapshotFlow
 import de.hbch.traewelling.ui.composables.extractPositionsFromGeoJson
 import de.hbch.traewelling.ui.composables.toBoundingBox
@@ -211,10 +213,16 @@ private fun DailyStatisticsView(
             }
         }
 
+        val view = LocalView.current
         PrimaryTabRow(selectedTabIndex = selectedTab) {
             Tab(
                 selected = selectedTab == 0,
-                onClick = { selectedTab = 0 },
+                onClick = {
+                    if (selectedTab != 0) {
+                        view.performSegmentTickHaptic()
+                    }
+                    selectedTab = 0
+                },
                 text = {
                     Text(
                         text = stringResource(id = R.string.check_ins)
@@ -223,7 +231,12 @@ private fun DailyStatisticsView(
             )
             Tab(
                 selected = selectedTab == 1,
-                onClick = { selectedTab = 1 },
+                onClick = {
+                    if (selectedTab != 1) {
+                        view.performSegmentTickHaptic()
+                    }
+                    selectedTab = 1
+                },
                 text = {
                     Text(
                         text = stringResource(id = R.string.map_view)

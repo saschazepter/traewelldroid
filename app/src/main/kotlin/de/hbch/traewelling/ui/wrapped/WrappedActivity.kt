@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -55,6 +56,7 @@ import de.hbch.traewelling.api.models.wrapped.WRAPPED_YEAR
 import de.hbch.traewelling.api.models.wrapped.WrappedData
 import de.hbch.traewelling.theme.AppTypography
 import de.hbch.traewelling.theme.MainTheme
+import de.hbch.traewelling.util.performSelectionTickHaptic
 import de.hbch.traewelling.util.shareImage
 import kotlinx.coroutines.launch
 
@@ -188,8 +190,15 @@ class WrappedActivity : ComponentActivity() {
                     initialized = true
                 }
 
+                val view = LocalView.current
+                var previousStep by remember { mutableIntStateOf(currentStep) }
+
                 LaunchedEffect(currentStep) {
                     isMapExpanded = false
+                    if (initialized && currentStep != previousStep) {
+                        view.performSelectionTickHaptic()
+                    }
+                    previousStep = currentStep
                 }
 
                 BackHandler(enabled = isMapExpanded) {

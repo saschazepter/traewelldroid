@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
@@ -77,6 +78,7 @@ import de.hbch.traewelling.util.checkCustomEmojis
 import de.hbch.traewelling.util.getLocalDateString
 import de.hbch.traewelling.util.getTravelTypeIcon
 import de.hbch.traewelling.util.getTravelTypeString
+import de.hbch.traewelling.util.performToggleHaptic
 import de.hbch.traewelling.util.useDebounce
 import kotlinx.coroutines.launch
 import java.net.URL
@@ -866,12 +868,15 @@ fun SelectCoTravellers(
                 )
             } else {
                 trustingPersons.forEach { user ->
+                    val view = LocalView.current
                     Row(
                         modifier = Modifier.fillMaxWidth().clickable {
                             if (user in selectedForCheckIn) {
                                 selectedForCheckIn.remove(user)
+                                view.performToggleHaptic(false)
                             } else {
                                 selectedForCheckIn.add(user)
+                                view.performToggleHaptic(true)
                             }
                         },
                         verticalAlignment = Alignment.CenterVertically,
@@ -880,6 +885,7 @@ fun SelectCoTravellers(
                         Checkbox(
                             checked = selectedForCheckIn.contains(user),
                             onCheckedChange = {
+                                view.performToggleHaptic(it)
                                 if (it) {
                                     selectedForCheckIn.add(user)
                                 } else {

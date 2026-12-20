@@ -72,6 +72,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -122,6 +123,7 @@ import de.hbch.traewelling.ui.user.ProfileTopBarState
 import de.hbch.traewelling.ui.include.status.ActiveStatusBar
 import de.hbch.traewelling.ui.notifications.NotificationsViewModel
 import de.hbch.traewelling.util.openLink
+import de.hbch.traewelling.util.performSelectionTickHaptic
 import de.hbch.traewelling.util.popBackStackAndNavigate
 import de.hbch.traewelling.util.publishStationShortcuts
 import io.getunleash.UnleashClient
@@ -677,8 +679,12 @@ fun TraewelldroidApp(
                                 )
                             }
                         }
+                        val view = LocalView.current
                         NavigationBar {
                             BOTTOM_NAVIGATION.forEach { destination ->
+                                val isSelected = currentDestination?.route?.contains(
+                                    destination::class.qualifiedName ?: "unknown"
+                                ) == true
                                 NavigationBarItem(
                                     icon = {
                                         BadgedBox(
@@ -720,10 +726,11 @@ fun TraewelldroidApp(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     },
-                                    selected = currentDestination?.route?.contains(
-                                        destination::class.qualifiedName ?: "unknown"
-                                    ) == true,
+                                    selected = isSelected,
                                     onClick = {
+                                        if (!isSelected) {
+                                            view.performSelectionTickHaptic()
+                                        }
                                         navController.popBackStackAndNavigate(destination)
                                         appBarState.contentOffset = 0f
                                     }

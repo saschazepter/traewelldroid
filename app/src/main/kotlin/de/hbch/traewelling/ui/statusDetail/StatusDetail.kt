@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -56,7 +57,6 @@ import de.hbch.traewelling.api.models.status.StatusVisibility
 import de.hbch.traewelling.api.models.user.User
 import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.shared.SettingsViewModel
-import de.hbch.traewelling.theme.AppTypography
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
 import de.hbch.traewelling.ui.checkInResult.CoTraveller
@@ -73,6 +73,7 @@ import androidx.compose.runtime.snapshotFlow
 import de.hbch.traewelling.ui.composables.extractPositionsFromGeoJson
 import de.hbch.traewelling.ui.composables.toBoundingBox
 import de.hbch.traewelling.ui.composables.toInitialCameraPosition
+import de.hbch.traewelling.util.performToggleHaptic
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -154,6 +155,7 @@ fun StatusDetail(
                         mapLoaded = { displayMap = it }
                     )
                     if (displayMap == true) {
+                        val view = LocalView.current
                         IconToggleButton(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
@@ -161,6 +163,7 @@ fun StatusDetail(
                             checked = mapExpanded,
                             onCheckedChange = {
                                 mapExpanded = it
+                                view.performToggleHaptic(it)
                             },
                             shapes = IconButtonDefaults.toggleableShapes(),
                             colors = IconButtonDefaults.filledIconToggleButtonColors()

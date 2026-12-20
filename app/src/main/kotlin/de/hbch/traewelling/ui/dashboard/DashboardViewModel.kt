@@ -29,8 +29,8 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     fun loadCheckIns(page: Int) {
+        isRefreshing.value = true
         viewModelScope.launch {
-            isRefreshing.postValue(true)
             loadError.postValue(null)
             try {
                 when (

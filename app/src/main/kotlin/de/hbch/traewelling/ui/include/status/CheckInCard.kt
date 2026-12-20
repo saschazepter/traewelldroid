@@ -52,11 +52,14 @@ import de.hbch.traewelling.util.getLocalDateTimeString
 import de.hbch.traewelling.util.getLocalTimeString
 import de.hbch.traewelling.util.getTravelTypeIcon
 import de.hbch.traewelling.util.getTravelTypeString
+import de.hbch.traewelling.util.performResultHaptic
+import de.hbch.traewelling.util.performToggleHaptic
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.ZonedDateTime
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalView
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -75,6 +78,7 @@ fun CheckInCard(
 ) {
     val primaryColor = LocalColorScheme.current.primary
     val coroutineScope = rememberCoroutineScope()
+    val view = LocalView.current
 
     if (status != null) {
         val statusClickedAction: () -> Unit = {
@@ -239,7 +243,9 @@ fun CheckInCard(
                     },
                     handleDeleteClicked = {
                         coroutineScope.launch {
-                            if (checkInCardViewModel.deleteStatus(status.id)) {
+                            val deleted = checkInCardViewModel.deleteStatus(status.id)
+                            view.performResultHaptic(deleted)
+                            if (deleted) {
                                 onDeleted(status)
                             }
                         }
@@ -458,6 +464,7 @@ private fun CheckInCardFooter(
     var deleteDialogVisible by remember { mutableStateOf(false) }
     var shareVisible by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
+    val view = LocalView.current
 
     if (reportFormVisible) {
         ContentDialog(
@@ -561,6 +568,7 @@ private fun CheckInCardFooter(
                                         status.likes = likeCountState - 1
                                         likedState = false
                                         likeCountState = status.likes ?: 0
+                                        view.performToggleHaptic(false)
                                     }
                                 } else {
                                     if (checkInCardViewModel.createFavorite(status.id)) {
@@ -568,6 +576,7 @@ private fun CheckInCardFooter(
                                         status.likes = likeCountState + 1
                                         likedState = true
                                         likeCountState = status.likes ?: 0
+                                        view.performToggleHaptic(true)
                                     }
                                 }
                             }

@@ -15,12 +15,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import de.hbch.traewelling.R
+import de.hbch.traewelling.util.performSegmentTickHaptic
 
 @Composable
 fun <T> FilterChipGroup(
@@ -32,6 +34,7 @@ fun <T> FilterChipGroup(
 ) {
     var selection by rememberSaveable { mutableStateOf(preSelection) }
     val entries = chips.entries.toList()
+    val view = LocalView.current
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -43,8 +46,11 @@ fun <T> FilterChipGroup(
                 checked = isSelected,
                 onCheckedChange = {
                     val newSelection = if (selectionRequired || !isSelected) key else null
-                    selection = newSelection
-                    onSelectionChanged(newSelection)
+                    if (newSelection != selection) {
+                        selection = newSelection
+                        view.performSegmentTickHaptic()
+                        onSelectionChanged(newSelection)
+                    }
                 },
                 shapes = when {
                     entries.size <= 1 -> ToggleButtonDefaults.shapesFor(ToggleButtonDefaults.size)

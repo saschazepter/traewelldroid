@@ -33,7 +33,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -50,7 +49,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
@@ -77,6 +75,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -111,6 +110,7 @@ import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.DataLoading
 import de.hbch.traewelling.ui.composables.LineIcon
 import de.hbch.traewelling.ui.composables.LineIconView
+import de.hbch.traewelling.ui.composables.PullToRefreshHapticBox
 import de.hbch.traewelling.ui.composables.PullToRefreshInlineIndicator
 import de.hbch.traewelling.ui.search.Search
 import de.hbch.traewelling.util.getLastDestination
@@ -118,12 +118,15 @@ import de.hbch.traewelling.util.getLocalTimeString
 import de.hbch.traewelling.util.getTravelTypeIcon
 import de.hbch.traewelling.util.getTravelTypeString
 import de.hbch.traewelling.util.openLink
+import de.hbch.traewelling.util.performSegmentTickHaptic
+import de.hbch.traewelling.util.performToggleHaptic
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlin.time.Duration.Companion.milliseconds
 
 data class StationTopBarState(
     val ownerKey: String,
@@ -395,6 +398,7 @@ fun SearchConnection(
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val view = LocalView.current
 
     val defaultHeaderHeightPx = with(density) { 56.dp.roundToPx() }
     var measuredHeaderHeightPx by remember { mutableIntStateOf(0) }
@@ -467,7 +471,7 @@ fun SearchConnection(
 
     LaunchedEffect(entranceKey, hasTrips) {
         if (hasTrips && initialEntranceActive) {
-            delay(600L)
+            delay(600.milliseconds)
             initialEntranceActive = false
         }
     }
@@ -479,7 +483,7 @@ fun SearchConnection(
     }
 
     Box(modifier = modifier) {
-        PullToRefreshBox(
+        PullToRefreshHapticBox(
             modifier = Modifier.fillMaxSize(),
             state = pullRefreshState,
             isRefreshing = isRefreshing,
@@ -579,7 +583,10 @@ fun SearchConnection(
                         }
                         FilledIconToggleButton(
                             checked = isHomelandStation,
-                            onCheckedChange = { onHomelandStationSelection() },
+                            onCheckedChange = {
+                                view.performToggleHaptic(!isHomelandStation)
+                                onHomelandStationSelection()
+                            },
                             shapes = IconButtonDefaults.toggleableShapes()
                         ) {
                             Icon(
@@ -605,6 +612,7 @@ fun SearchConnection(
                             ToggleButton(
                                 checked = isSelected,
                                 onCheckedChange = {
+                                    view.performSegmentTickHaptic()
                                     onFilter(if (isSelected) null else filter)
                                 },
                                 shapes = when (index) {
@@ -681,8 +689,8 @@ fun SearchConnection(
                 } else {
                     itemsIndexed(
                         items = keyedTrips,
-                        key = { _, (itemKey, _) -> itemKey }
-                    ) { index, (itemKey, trip) ->
+                        key = { _, [itemKey, _] -> itemKey }
+                    ) { index, [itemKey, trip] ->
                         val shape = rememberSegmentedItemShape(index, keyedTrips.lastIndex)
                         val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
@@ -857,7 +865,6 @@ private fun ToolbarDirectionButton(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ExpressiveDepartureEntrance(
     itemKey: String,
@@ -885,7 +892,7 @@ private fun ExpressiveDepartureEntrance(
     LaunchedEffect(itemKey) {
         animatedKeys.add(itemKey)
         if (shouldAnimate) {
-            delay(index.coerceAtMost(8) * 35L)
+            delay((index.coerceAtMost(8) * 35).milliseconds)
             launch {
                 alphaProgress.animateTo(1f, effectsSpec)
             }
@@ -910,7 +917,6 @@ private fun ExpressiveDepartureEntrance(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun rememberSegmentedItemShape(index: Int, lastIndex: Int): Shape {
     val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.Dp>()
@@ -932,15 +938,14 @@ private fun rememberSegmentedItemShape(index: Int, lastIndex: Int): Shape {
     )
 }
 
-private fun segmentedItemShape(index: Int, lastIndex: Int): Shape = when {
-    lastIndex <= 0 -> RoundedCornerShape(24.dp)
-    index == 0 -> RoundedCornerShape(
+private fun segmentedItemShape(index: Int): Shape = when (index) {
+    0 -> RoundedCornerShape(
         topStart = 24.dp,
         topEnd = 24.dp,
         bottomStart = 6.dp,
         bottomEnd = 6.dp
     )
-    index == lastIndex -> RoundedCornerShape(
+    1 -> RoundedCornerShape(
         topStart = 6.dp,
         topEnd = 6.dp,
         bottomStart = 24.dp,
@@ -1340,7 +1345,6 @@ fun SearchConnectionPreview() {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Preview(name = "Abfahrtssuche (Dark)", widthDp = 390, heightDp = 820)
 @Composable
 fun SearchConnectionDarkPreview() {
@@ -1379,7 +1383,7 @@ fun ConnectionListItemPreview() {
             modifier = Modifier.padding(16.dp)
         ) {
             Surface(
-                shape = segmentedItemShape(0, 1),
+                shape = segmentedItemShape(0),
                 color = MaterialTheme.colorScheme.surfaceContainer
             ) {
                 ConnectionListItem(
@@ -1399,7 +1403,7 @@ fun ConnectionListItemPreview() {
                 )
             }
             Surface(
-                shape = segmentedItemShape(1, 1),
+                shape = segmentedItemShape(1),
                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)
             ) {
                 ConnectionListItem(

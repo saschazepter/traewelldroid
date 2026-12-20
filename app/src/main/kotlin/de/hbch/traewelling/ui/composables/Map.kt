@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.UiComposable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalView
 import com.jcloquell.androidsecurestorage.SecureStorage
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -32,6 +33,7 @@ import de.hbch.traewelling.R
 import de.hbch.traewelling.shared.SharedValues
 import de.hbch.traewelling.theme.PolylineColor
 import de.hbch.traewelling.util.buildLocalizedMapStyleUrl
+import de.hbch.traewelling.util.performToggleHaptic
 import java.util.Locale
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -197,9 +199,11 @@ fun OpenRailwayMapView(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         DisappearingCompassButton()
+                        val view = LocalView.current
                         FilledIconToggleButton(
                             checked = effectiveOrmEnabled,
                             onCheckedChange = { enabled ->
+                                view.performToggleHaptic(enabled)
                                 if (ormEnabled == null) {
                                     internalOrmEnabled = enabled
                                 }

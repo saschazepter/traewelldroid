@@ -15,11 +15,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import de.hbch.traewelling.R
+import de.hbch.traewelling.util.performToggleHaptic
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
 
@@ -51,11 +53,13 @@ fun SwitchWithIconAndText(
                 style = LocalFont.current.labelLarge
             )
         }
+        val view = LocalView.current
         Switch(
             modifier = Modifier.padding(start = 16.dp),
             checked = checked,
             onCheckedChange = {
                 onCheckedChange(it)
+                view.performToggleHaptic(it)
             },
             enabled = enabled
         )

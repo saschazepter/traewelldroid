@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
@@ -37,6 +38,7 @@ import de.hbch.traewelling.api.models.report.ReportSubjectType
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.OutlinedButtonWithIconAndText
+import de.hbch.traewelling.util.performResultHaptic
 import kotlinx.coroutines.launch
 
 @Composable
@@ -45,6 +47,7 @@ fun Report(
     modifier: Modifier = Modifier
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val view = LocalView.current
     val reportViewModel: ReportViewModel = viewModel()
     var reportReasonSelectionVisible by remember { mutableStateOf(false) }
     var reportReason by remember { mutableStateOf(ReportReason.INAPPROPRIATE) }
@@ -159,6 +162,7 @@ fun Report(
                             )
                             reportLoading = false
                             reportState = state
+                            view.performResultHaptic(state)
                         }
                     }
                 )
