@@ -56,7 +56,7 @@ import de.hbch.traewelling.ui.composables.RoutePolylineLayer
 import de.hbch.traewelling.ui.composables.OutlinedButtonWithIconAndText
 import de.hbch.traewelling.ui.include.status.CheckInCard
 import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
-import de.hbch.traewelling.ui.include.status.getFormattedDistance
+import de.hbch.traewelling.util.getFormattedDistance
 import de.hbch.traewelling.ui.user.getDurationString
 import de.hbch.traewelling.util.getLongLocalDateString
 import de.hbch.traewelling.util.performSegmentTickHaptic

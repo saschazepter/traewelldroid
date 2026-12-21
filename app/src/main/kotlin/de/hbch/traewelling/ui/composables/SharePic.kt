@@ -1,11 +1,9 @@
 package de.hbch.traewelling.ui.composables
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,26 +22,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.constraintlayout.compose.ConstraintLayout
-import androidx.constraintlayout.compose.Dimension
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.status.Status
-import de.hbch.traewelling.theme.LocalColorScheme
-import de.hbch.traewelling.theme.LocalFont
-import de.hbch.traewelling.ui.include.status.StationRow
-import de.hbch.traewelling.ui.include.status.getFormattedDistance
 import de.hbch.traewelling.ui.tag.StatusTag
 import de.hbch.traewelling.ui.user.getDurationString
+import de.hbch.traewelling.util.getFormattedDistance
 import de.hbch.traewelling.util.shareStatus
 import kotlinx.coroutines.launch
 
@@ -66,7 +56,7 @@ fun SharePicDialog(
     ) {
         Text(
             text = stringResource(id = R.string.title_share),
-            style = LocalFont.current.titleLarge
+            style = MaterialTheme.typography.titleLarge
         )
         SwitchWithIconAndText(
             checked = shareImage,
@@ -93,7 +83,7 @@ fun SharePicDialog(
                         }
                         drawLayer(graphicsLayer)
                     }
-                    .background(LocalColorScheme.current.surface)
+                    .background(MaterialTheme.colorScheme.surface)
             ) {
                 SharePic(
                     status = status,
@@ -124,7 +114,6 @@ fun SharePicDialog(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SharePic(
     status: Status,
@@ -132,7 +121,8 @@ fun SharePic(
     loggedInUserMastodonUrl: String? = null,
     shareTags: Boolean = true
 ) {
-    val primaryColor = LocalColorScheme.current.primary
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val primaryColor = MaterialTheme.colorScheme.primary
     val message = status.getStatusBody(
         loggedInUserMastodonUrl = loggedInUserMastodonUrl
     )
@@ -141,142 +131,74 @@ fun SharePic(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier
     ) {
-        ConstraintLayout(
-            modifier = Modifier
-                .fillMaxWidth()
-        ) {
-            val (
-                perlschnurTop,
-                perlschnurConnection,
-                perlschnurBottom,
-                stationRowTop,
-                stationRowBottom,
-                content
-            ) = createRefs()
-
-            // Perlschnur
-            Icon(
-                modifier = Modifier
-                    .constrainAs(perlschnurTop) {
-                        start.linkTo(parent.start)
-                        top.linkTo(parent.top)
-                    }
-                    .size(20.dp),
-                painter = painterResource(id = R.drawable.ic_perlschnur_main),
-                contentDescription = null,
-                tint = primaryColor
-            )
-            Image(
-                modifier = Modifier.constrainAs(perlschnurConnection) {
-                    start.linkTo(perlschnurTop.start)
-                    end.linkTo(perlschnurTop.end)
-                    top.linkTo(perlschnurTop.bottom)
-                    bottom.linkTo(perlschnurBottom.top)
-                    height = Dimension.fillToConstraints
-                    width = Dimension.value(2.dp)
-                },
-                painter = painterResource(id = R.drawable.ic_perlschnur_connection),
-                contentDescription = null,
-                colorFilter = ColorFilter.tint(Color.Gray),
-                contentScale = ContentScale.Crop
-            )
-            Icon(
-                modifier = Modifier
-                    .constrainAs(perlschnurBottom) {
-                        start.linkTo(parent.start)
-                        bottom.linkTo(parent.bottom)
-                    }
-                    .size(20.dp),
-                painter = painterResource(id = R.drawable.ic_perlschnur_main),
-                contentDescription = null,
-                tint = primaryColor
-            )
-
-            // Station row top
-            StationRow(
-                modifier = Modifier.constrainAs(stationRowTop) {
-                    start.linkTo(perlschnurTop.end, 8.dp)
-                    end.linkTo(parent.end)
-                    top.linkTo(parent.top)
-                    width = Dimension.fillToConstraints
-                },
-                station = status.journey.origin,
-                timePlanned = status.journey.origin.departurePlanned,
-                timeReal = status.journey.departureManual ?: status.journey.origin.departureReal
-            )
-
-            // Station row bottom
-            StationRow(
-                modifier = Modifier
-                    .constrainAs(stationRowBottom) {
-                        start.linkTo(perlschnurBottom.end, 8.dp)
-                        end.linkTo(parent.end)
-                        bottom.linkTo(parent.bottom)
-                        width = Dimension.fillToConstraints
-                    },
-                station = status.journey.destination,
-                timePlanned = status.journey.destination.arrivalPlanned,
-                timeReal = status.journey.arrivalManual ?: status.journey.destination.arrivalReal,
-                verticalAlignment = Alignment.Bottom
-            )
-
-            // Main content
-            Column(
-                modifier = Modifier
-                    .padding(vertical = 8.dp)
-                    .constrainAs(content) {
-                        top.linkTo(stationRowTop.bottom)
-                        bottom.linkTo(stationRowBottom.top)
-                        start.linkTo(stationRowTop.start)
-                        end.linkTo(stationRowTop.end)
-                        width = Dimension.fillToConstraints
-                    },
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FlowRow(
-                    modifier = modifier
+        JourneyRouteSection(
+            lineColor = primaryColor,
+            surfaceColor = surfaceColor,
+            origin = {
+                JourneyStationRow(
+                    station = status.journey.origin,
+                    timePlanned = status.journey.origin.departurePlanned,
+                    timeReal = status.journey.departureManual ?: status.journey.origin.departureReal
+                )
+            },
+            middleContent = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    val alignmentModifier = Modifier.align(Alignment.CenterVertically)
-                    Image(
-                        modifier = alignmentModifier,
-                        painter = painterResource(id = status.journey.icon),
-                        contentDescription = stringResource(id = status.journey.text)
-                    )
-                    LineIconView(
-                        lineName = status.journey.line,
-                        modifier = alignmentModifier.padding(start = 4.dp),
-                        lineColorString = status.journey.lineColor,
-                        textColorString = status.journey.textColor
-                    )
-                    Text(
-                        modifier = alignmentModifier.padding(start = 12.dp),
-                        text = getFormattedDistance(status.journey.distance),
-                        style = LocalFont.current.bodySmall
-                    )
-                    Text(
-                        modifier = alignmentModifier.padding(start = 8.dp),
-                        text = getDurationString(duration = status.journey.duration),
-                        style = LocalFont.current.bodySmall
-                    )
-                }
-                if (message.first.isNotEmpty()) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_quote),
-                            contentDescription = null
+                        JourneyTravelTypeIcon(
+                            iconRes = status.journey.icon,
+                            contentDescription = stringResource(id = status.journey.text),
+                            monochromeTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
                         )
-                        CustomClickableText(
-                            modifier = Modifier.padding(horizontal = 8.dp),
-                            text = message.first,
-                            style = LocalTextStyle.current.copy(color = LocalContentColor.current),
-                            inlineContent = message.second
+                        LineIconView(
+                            lineName = status.journey.line,
+                            lineColorString = status.journey.lineColor,
+                            textColorString = status.journey.textColor
+                        )
+                        Text(
+                            text = "${getFormattedDistance(status.journey.distance)} · ${getDurationString(duration = status.journey.duration)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    if (message.first.isNotEmpty()) {
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_quote),
+                                contentDescription = null,
+                                tint = primaryColor.copy(alpha = 0.8f),
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .size(16.dp)
+                            )
+                            CustomClickableText(
+                                modifier = Modifier.weight(1f),
+                                text = message.first,
+                                style = MaterialTheme.typography.bodyMedium.copy(color = LocalContentColor.current),
+                                inlineContent = message.second
+                            )
+                        }
+                    }
                 }
+            },
+            destination = {
+                JourneyStationRow(
+                    station = status.journey.destination,
+                    timePlanned = status.journey.destination.arrivalPlanned,
+                    timeReal = status.journey.arrivalManual ?: status.journey.destination.arrivalReal,
+                    verticalAlignment = Alignment.Bottom
+                )
             }
-        }
+        )
         if (shareTags) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -318,7 +240,7 @@ fun SharePic(
                 Text(
                     text = stringResource(id = R.string.app_name),
                     color = primaryColor,
-                    style = LocalFont.current.bodySmall
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
         }

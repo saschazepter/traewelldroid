@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +19,7 @@ import de.hbch.traewelling.api.models.status.Status
 import de.hbch.traewelling.ui.composables.LineIcon
 import de.hbch.traewelling.ui.searchConnection.Platform
 import de.hbch.traewelling.ui.user.getDurationString
+import de.hbch.traewelling.util.calculateProgress
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.ZonedDateTime

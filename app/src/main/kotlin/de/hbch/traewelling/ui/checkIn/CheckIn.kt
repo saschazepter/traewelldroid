@@ -1382,7 +1382,6 @@ private fun MiniPerlschnurRoute(
                         cap = StrokeCap.Round
                     )
                     drawCircle(color = lineColor, radius = 7.dp.toPx(), center = Offset(cx, topY))
-                    drawCircle(color = Color.White, radius = 2.8.dp.toPx(), center = Offset(cx, topY))
                     drawCircle(color = lineColor, radius = 7.dp.toPx(), center = Offset(cx, botY))
                     drawCircle(color = surfaceColor, radius = 3.dp.toPx(), center = Offset(cx, botY))
                 } else {

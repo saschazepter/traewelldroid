@@ -1292,7 +1292,6 @@ private fun PerlschnurTrack(
         when (role) {
             StopoverTrackRole.ORIGIN -> {
                 drawCircle(color = color, radius = 8.5.dp.toPx(), center = Offset(cx, cy))
-                drawCircle(color = Color.White, radius = 3.2.dp.toPx(), center = Offset(cx, cy))
             }
             StopoverTrackRole.FINAL -> {
                 drawCircle(color = activeColor, radius = 8.dp.toPx(), center = Offset(cx, cy))

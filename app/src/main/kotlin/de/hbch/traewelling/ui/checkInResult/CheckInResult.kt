@@ -108,7 +108,7 @@ import de.hbch.traewelling.ui.composables.LineIcon
 import de.hbch.traewelling.ui.composables.LineIconView
 import de.hbch.traewelling.ui.composables.ProfilePicture
 import de.hbch.traewelling.ui.composables.SharePicDialog
-import de.hbch.traewelling.ui.include.status.getFormattedDistance
+import de.hbch.traewelling.util.getFormattedDistance
 import de.hbch.traewelling.ui.user.getDurationString
 import de.hbch.traewelling.util.ReviewRequest
 import de.hbch.traewelling.util.colorFromHex
@@ -852,7 +852,6 @@ private fun ResultRouteCard(
                         cap = StrokeCap.Round
                     )
                     drawCircle(color = lineAccentColor, radius = 7.dp.toPx(), center = Offset(cx, topY))
-                    drawCircle(color = Color.White, radius = 2.8.dp.toPx(), center = Offset(cx, topY))
                     drawCircle(color = lineAccentColor, radius = 7.dp.toPx(), center = Offset(cx, botY))
                     drawCircle(color = surfaceColor, radius = 3.dp.toPx(), center = Offset(cx, botY))
                 }
@@ -981,7 +980,6 @@ private fun CoTravellerRouteCard(
                         cap = StrokeCap.Round
                     )
                     drawCircle(color = lineAccentColor, radius = 4.dp.toPx(), center = Offset(cx, topY))
-                    drawCircle(color = Color.White, radius = 1.6.dp.toPx(), center = Offset(cx, topY))
                     drawCircle(color = lineAccentColor, radius = 4.dp.toPx(), center = Offset(cx, botY))
                     drawCircle(color = surfaceColor, radius = 1.8.dp.toPx(), center = Offset(cx, botY))
                 }

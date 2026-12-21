@@ -87,7 +87,7 @@ import de.hbch.traewelling.ui.composables.OpenRailwayMapLayer
 import de.hbch.traewelling.ui.composables.OpenRailwayMapView
 import de.hbch.traewelling.ui.composables.SharePic
 import de.hbch.traewelling.ui.composables.traewelldroidMapBaseStyleUri
-import de.hbch.traewelling.ui.include.status.getFormattedDistance
+import de.hbch.traewelling.util.getFormattedDistance
 import de.hbch.traewelling.ui.user.getDurationString
 import de.hbch.traewelling.util.getLocalDateString
 import de.hbch.traewelling.util.performSegmentTickHaptic
