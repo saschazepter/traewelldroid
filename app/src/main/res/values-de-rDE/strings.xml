@@ -526,4 +526,13 @@
     <string name="planned_time">Plan: %1$s</string>
     <string name="reset_time">Zurücksetzen</string>
     <string name="done">Fertig</string>
+    <string name="arrival_at_label">Ankunft um</string>
+    <string name="open_status">Status öffnen</string>
+    <string name="action_required">Aktion erforderlich</string>
+    <string name="check_in_partial_failure">Check-in konnte nicht bei allen Anbietern abgeschlossen werden.</string>
+    <string name="status_conflict">Konflikt</string>
+    <string name="status_error">Fehler</string>
+    <string name="co_travellers_count_header">Auch in deiner Verbindung (%1$d)</string>
+    <string name="display_average_speed_rounded">%1$d km/h</string>
+    <string name="points_short">+%1$d Pkt.</string>
 </resources>

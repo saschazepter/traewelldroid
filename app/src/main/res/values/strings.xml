@@ -565,4 +565,13 @@
     <string name="planned_time">Planned: %1$s</string>
     <string name="reset_time">Reset</string>
     <string name="done">Done</string>
+    <string name="arrival_at_label">Arrival at</string>
+    <string name="open_status">Open status</string>
+    <string name="action_required">Action required</string>
+    <string name="check_in_partial_failure">Check-in could not be completed for all providers.</string>
+    <string name="status_conflict">Conflict</string>
+    <string name="status_error">Error</string>
+    <string name="co_travellers_count_header">Also on your connection (%1$d)</string>
+    <string name="display_average_speed_rounded">%1$d km/h</string>
+    <string name="points_short">+%1$d pts</string>
 </resources>

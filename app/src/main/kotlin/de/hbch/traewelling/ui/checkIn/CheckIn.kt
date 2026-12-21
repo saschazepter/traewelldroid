@@ -644,8 +644,8 @@ fun CheckInContent(
                     },
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                val lineBadgeTextStyle = LineIconStyle.copy(fontSize = 15.sp, lineHeight = 19.sp)
-                val lineBadgePadding = PaddingValues(horizontal = 7.dp, vertical = 2.dp)
+                val lineBadgeTextStyle = LineIconStyle.copy(fontSize = 16.sp, lineHeight = 20.sp)
+                val lineBadgePadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -654,7 +654,7 @@ fun CheckInContent(
                         iconRes = travelTypeIcon,
                         contentDescription = stringResource(travelTypeLabel),
                         monochromeTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(21.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                     if (isPreview) {
                         LineIconView(
@@ -680,11 +680,11 @@ fun CheckInContent(
                         painter = painterResource(id = R.drawable.ic_arrow_right),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = tripDestination,
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 22.sp),
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, lineHeight = 24.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

@@ -79,6 +79,7 @@ fun TraewelldroidNavHost(
     notificationsViewModel: NotificationsViewModel,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    @Suppress("UNUSED_PARAMETER")
     onFloatingActionButtonChange: (Int, Int, () -> Unit) -> Unit = { _, _, _ -> },
     onResetFloatingActionButton: () -> Unit = { },
     onMenuChange: (List<ComposeMenuItem>) -> Unit = { },
@@ -635,11 +636,9 @@ fun TraewelldroidNavHost(
                 checkInViewModel = checkInViewModel,
                 loggedInUserViewModel = loggedInUserViewModel,
                 onStatusSelected = navToStatusDetails,
-                onFloatingActionButtonChange = { icon, label ->
-                    onFloatingActionButtonChange(icon, label) {
-                        checkInViewModel.reset()
-                        navController.popBackStackAndNavigate(Dashboard)
-                    }
+                onFinish = {
+                    checkInViewModel.reset()
+                    navController.popBackStackAndNavigate(Dashboard)
                 },
                 onCheckInForced = {
                     coroutineScope.launch {
@@ -656,6 +655,7 @@ fun TraewelldroidNavHost(
                     }
                 }
             )
+            onResetFloatingActionButton()
         }
     }
 }
