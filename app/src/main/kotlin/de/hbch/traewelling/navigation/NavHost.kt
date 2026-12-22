@@ -90,7 +90,8 @@ fun TraewelldroidNavHost(
     onTopBarDestinationChange: (DestinationTopBarState?) -> Unit = { },
     onClearTopBarDestination: (String) -> Unit = { },
     onTopBarCheckInChange: (CheckInTopBarState?) -> Unit = { },
-    onClearTopBarCheckIn: (String) -> Unit = { }
+    onClearTopBarCheckIn: (String) -> Unit = { },
+    onTopBarResetColor: () -> Unit = { }
 ) {
     val context = LocalContext.current
     val secureStorage = SecureStorage(context)
@@ -431,7 +432,8 @@ fun TraewelldroidNavHost(
                     navController.popBackStack()
                 },
                 userSelected = navToUserProfile,
-                statusSelected = navToStatusDetails
+                statusSelected = navToStatusDetails,
+                onScrolledToTop = onTopBarResetColor
             )
         }
         screenComposable<SearchConnection>(

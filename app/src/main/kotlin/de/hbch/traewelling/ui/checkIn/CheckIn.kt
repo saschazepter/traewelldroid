@@ -3,14 +3,12 @@ package de.hbch.traewelling.ui.checkIn
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -137,10 +135,14 @@ import de.hbch.traewelling.shared.SharedValues
 import de.hbch.traewelling.theme.LineIconStyle
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
+import de.hbch.traewelling.theme.delayTimeColor
 import de.hbch.traewelling.ui.composables.DataLoading
+import de.hbch.traewelling.ui.composables.ExpressiveSectionEntrance
+import de.hbch.traewelling.ui.composables.JourneyTravelTypeIcon
 import de.hbch.traewelling.ui.composables.LineIcon
 import de.hbch.traewelling.ui.composables.LineIconView
 import de.hbch.traewelling.ui.composables.ProfilePicture
+import de.hbch.traewelling.ui.composables.segmentedShape
 import de.hbch.traewelling.ui.user.TrustedUsersViewModel
 import de.hbch.traewelling.util.checkAnyUsernames
 import de.hbch.traewelling.util.checkCustomEmojis
@@ -153,7 +155,6 @@ import de.hbch.traewelling.util.performConfirmHaptic
 import de.hbch.traewelling.util.performSegmentTickHaptic
 import de.hbch.traewelling.util.performToggleHaptic
 import de.hbch.traewelling.util.useDebounce
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.net.URL
 import java.time.Duration
@@ -162,7 +163,6 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.time.Duration.Companion.milliseconds
 
 data class CheckInTopBarState(
     val ownerKey: String,
@@ -171,13 +171,6 @@ data class CheckInTopBarState(
     val title: String,
     val collapseProgressProvider: () -> Float,
     val onTapToScrollTop: () -> Unit
-)
-
-private val multicolorTravelIcons = setOf(
-    R.drawable.ic_suburban,
-    R.drawable.ic_subway,
-    R.drawable.ic_tram,
-    R.drawable.ic_bus
 )
 
 private const val MAX_STATUS_LENGTH = 280
@@ -650,7 +643,7 @@ fun CheckInContent(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    TravelTypeBadgeIcon(
+                    JourneyTravelTypeIcon(
                         iconRes = travelTypeIcon,
                         contentDescription = stringResource(travelTypeLabel),
                         monochromeTint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1251,13 +1244,6 @@ fun CheckInContent(
     }
 }
 
-private val OnTimeLight = Color(0xFF147A2E)
-private val OnTimeDark = Color(0xFF4ADE80)
-private val MinorDelayTimeLight = Color(0xFFC65100)
-private val MinorDelayTimeDark = Color(0xFFFFB74D)
-private val MajorDelayTimeDark = Color(0xFFFF6B6B)
-private val AlertRedLight = Color(0xFFB71C1C)
-
 @Composable
 private fun RouteStopTimeText(
     planned: ZonedDateTime?,
@@ -1270,12 +1256,12 @@ private fun RouteStopTimeText(
     } else {
         null
     }
-    val timeColor = when {
-        delayMinutes == null -> MaterialTheme.colorScheme.onSurface
-        delayMinutes > 5 -> if (isDark) MajorDelayTimeDark else AlertRedLight
-        delayMinutes > 0 -> if (isDark) MinorDelayTimeDark else MinorDelayTimeLight
-        else -> if (isDark) OnTimeDark else OnTimeLight
-    }
+    val timeColor = delayTimeColor(
+        delayMinutes = delayMinutes ?: 0L,
+        hasRealTime = delayMinutes != null,
+        isDark = isDark,
+        fallbackColor = MaterialTheme.colorScheme.onSurface
+    )
 
     Column(horizontalAlignment = Alignment.End) {
         Text(
@@ -2042,71 +2028,6 @@ private fun SelectCoTravellersSheet(
         }
     }
 }
-
-@Composable
-private fun TravelTypeBadgeIcon(
-    @DrawableRes iconRes: Int,
-    contentDescription: String?,
-    monochromeTint: Color,
-    modifier: Modifier = Modifier
-) {
-    if (iconRes in multicolorTravelIcons) {
-        Image(
-            painter = painterResource(id = iconRes),
-            contentDescription = contentDescription,
-            modifier = modifier
-        )
-    } else {
-        Icon(
-            painter = painterResource(id = iconRes),
-            contentDescription = contentDescription,
-            tint = monochromeTint,
-            modifier = modifier
-        )
-    }
-}
-
-@Composable
-private fun ExpressiveSectionEntrance(
-    index: Int,
-    isPreview: Boolean,
-    content: @Composable () -> Unit
-) {
-    val motionScheme = MaterialTheme.motionScheme
-    val spatialSpec = motionScheme.defaultSpatialSpec<Float>()
-    val effectsSpec = motionScheme.defaultEffectsSpec<Float>()
-    val slideScaleProgress = remember { Animatable(if (isPreview) 1f else 0f) }
-    val alphaProgress = remember { Animatable(if (isPreview) 1f else 0f) }
-    val translateOffsetPx = with(LocalDensity.current) { 24.dp.toPx() }
-
-    LaunchedEffect(Unit) {
-        if (!isPreview) {
-            delay((index * 45).milliseconds)
-            launch { alphaProgress.animateTo(1f, effectsSpec) }
-            launch { slideScaleProgress.animateTo(1f, spatialSpec) }
-        }
-    }
-
-    Box(
-        modifier = Modifier.graphicsLayer {
-            val spatial = slideScaleProgress.value
-            alpha = alphaProgress.value.coerceIn(0f, 1f)
-            translationY = (1f - spatial) * translateOffsetPx
-            val scale = 0.97f + 0.03f * spatial
-            scaleX = scale
-            scaleY = scale
-        }
-    ) {
-        content()
-    }
-}
-
-private fun segmentedShape(index: Int, lastIndex: Int): RoundedCornerShape = RoundedCornerShape(
-    topStart = if (lastIndex <= 0 || index == 0) 24.dp else 6.dp,
-    topEnd = if (lastIndex <= 0 || index == 0) 24.dp else 6.dp,
-    bottomStart = if (lastIndex <= 0 || index == lastIndex) 24.dp else 6.dp,
-    bottomEnd = if (lastIndex <= 0 || index == lastIndex) 24.dp else 6.dp
-)
 
 @Composable
 private fun formatTripDuration(start: ZonedDateTime, end: ZonedDateTime): String? {
