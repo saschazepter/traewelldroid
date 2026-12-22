@@ -57,6 +57,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -151,17 +152,12 @@ private fun ProfileSettings(
 @SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 private fun DisplayProviderSettings(
-    snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier
+    snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier,
+    settingsViewModel: SettingsViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val settingsViewModel: SettingsViewModel = viewModel(
-        viewModelStoreOwner = context as ViewModelStoreOwner
-    )
-    val displayTagsInCheckInCard by settingsViewModel.displayTagsInCard.observeAsState(true)
-    val displayJourneyNumber by settingsViewModel.displayJourneyNumber.observeAsState(true)
-    val displayDivergentStop by settingsViewModel.displayDivergentStop.observeAsState(true)
-    val useSystemFont by settingsViewModel.useSystemFont.observeAsState(false)
+    val appPreferences by settingsViewModel.appPreferences.collectAsStateWithLifecycle()
 
     SettingsCard(
         title = R.string.settings_display,
@@ -173,9 +169,9 @@ private fun DisplayProviderSettings(
             modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             SwitchWithIconAndText(
-                checked = displayTagsInCheckInCard,
+                checked = appPreferences.displayTagsInCard,
                 onCheckedChange = {
-                    settingsViewModel.updateDisplayTagsInCard(context, it)
+                    settingsViewModel.updateDisplayTagsInCard(it)
                     coroutineScope.launch {
                         snackbarHostState.showSnackbar(
                             context.getString(R.string.changes_saved)
@@ -187,9 +183,9 @@ private fun DisplayProviderSettings(
                 modifier = Modifier.fillMaxWidth()
             )
             SwitchWithIconAndText(
-                checked = displayJourneyNumber,
+                checked = appPreferences.displayJourneyNumber,
                 onCheckedChange = {
-                    settingsViewModel.updateDisplayJourneyNumber(context, it)
+                    settingsViewModel.updateDisplayJourneyNumber(it)
                     coroutineScope.launch {
                         snackbarHostState.showSnackbar(
                             context.getString(R.string.changes_saved)
@@ -201,9 +197,9 @@ private fun DisplayProviderSettings(
                 modifier = Modifier.fillMaxWidth()
             )
             SwitchWithIconAndText(
-                checked = displayDivergentStop,
+                checked = appPreferences.displayDivergentStop,
                 onCheckedChange = {
-                    settingsViewModel.updateDisplayDivergentStop(context, it)
+                    settingsViewModel.updateDisplayDivergentStop(it)
                     coroutineScope.launch {
                         snackbarHostState.showSnackbar(
                             context.getString(R.string.changes_saved)
@@ -215,9 +211,9 @@ private fun DisplayProviderSettings(
                 modifier = Modifier.fillMaxWidth()
             )
             SwitchWithIconAndText(
-                checked = useSystemFont,
+                checked = appPreferences.useSystemFont,
                 onCheckedChange = {
-                    settingsViewModel.updateUseSystemFont(context, it)
+                    settingsViewModel.updateUseSystemFont(it)
                     coroutineScope.launch {
                         snackbarHostState.showSnackbar(
                             context.getString(R.string.changes_saved)
@@ -607,14 +603,16 @@ private fun EmojiSettings(
 
 @Composable
 private fun TagSettings(
-    snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier
+    snackbarHostState: SnackbarHostState,
+    settingsViewModel: SettingsViewModel = viewModel(),
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val settingsViewModel: SettingsViewModel = viewModel(
         viewModelStoreOwner = context as ViewModelStoreOwner
     )
-    val customTagsEnabled by settingsViewModel.customTagsEnabled.observeAsState(false)
+    val appPreferences by settingsViewModel.appPreferences.collectAsStateWithLifecycle()
     val changesSavedMessage = stringResource(R.string.changes_saved)
 
     SettingsCard(
@@ -625,9 +623,9 @@ private fun TagSettings(
     ) {
         Column {
             SwitchWithIconAndText(
-                checked = customTagsEnabled,
+                checked = appPreferences.customTagsEnabled,
                 onCheckedChange = {
-                    settingsViewModel.updateCustomTagsEnabled(context, it)
+                    settingsViewModel.updateCustomTagsEnabled(it)
                     coroutineScope.launch {
                         snackbarHostState.showSnackbar(
                             changesSavedMessage

@@ -16,6 +16,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.theme.LineIconStyle
@@ -42,7 +43,7 @@ fun LineIcon(
     val settingsViewModel: SettingsViewModel = viewModel(
         viewModelStoreOwner = context as ViewModelStoreOwner
     )
-    val displayJourneyNumberSetting by settingsViewModel.displayJourneyNumber.observeAsState(true)
+    val appPreferences by settingsViewModel.appPreferences.collectAsStateWithLifecycle()
 
     val displayedName = lineName.split(" (").firstOrNull() ?: lineName
 
@@ -90,7 +91,7 @@ fun LineIcon(
             )
         }
         if (displayJourneyNumber
-            && displayJourneyNumberSetting
+            && appPreferences.displayJourneyNumber
             && !displayedName.contains(journeyNumber ?: "")
             && journeyNumber != null && journeyNumber != ""
             && journeyNumber.length <= 10

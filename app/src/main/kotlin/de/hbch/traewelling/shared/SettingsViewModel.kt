@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.TraewelldroidApplication
@@ -13,89 +14,66 @@ import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.models.user.SaveUserSettings
 import de.hbch.traewelling.api.models.user.UserSettings
 import de.hbch.traewelling.api.safeDataApiCall
+import de.hbch.traewelling.data.AppPreferencesRepository
+import de.hbch.traewelling.data.model.AppPreferences
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val traewellingApi = (application as TraewelldroidApplication).traewellingApi
+    private val appPreferencesRepository = AppPreferencesRepository(application)
+    val appPreferences: StateFlow<AppPreferences> =
+        appPreferencesRepository.appPreferencesFlow.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = AppPreferences.getDefaultInstance()
+            )
+
     val defaultTagValues: LiveData<Map<String, List<String>>>
         field = MutableLiveData<Map<String, List<String>>>(emptyMap())
-
-    val displayTagsInCard: LiveData<Boolean>
-        field = MutableLiveData(true)
-
-    val displayJourneyNumber: LiveData<Boolean>
-        field = MutableLiveData(true)
-
-    val displayDivergentStop: LiveData<Boolean>
-        field = MutableLiveData(true)
 
     val userSettings: LiveData<UserSettings?>
         field = MutableLiveData<UserSettings?>(null)
 
-    val useSystemFont: LiveData<Boolean>
-        field = MutableLiveData(false)
-
-    val customTagsEnabled: LiveData<Boolean>
-        field = MutableLiveData(false)
 
     fun loadSettings(context: Context) {
-        val secureStorage = SecureStorage(context)
-
-        displayTagsInCard.postValue(
-            secureStorage.getObject(SharedValues.SS_DISPLAY_TAGS_IN_CARD, Boolean::class.java)
-                ?: true
-        )
-        displayJourneyNumber.postValue(
-            secureStorage.getObject(SharedValues.SS_DISPLAY_JOURNEY_NUMBER, Boolean::class.java)
-                ?: true
-        )
-        displayDivergentStop.postValue(
-            secureStorage.getObject(SharedValues.SS_DISPLAY_DIVERGENT_STOP, Boolean::class.java)
-                ?: true
-        )
-        useSystemFont.postValue(
-            secureStorage.getObject(SharedValues.SS_USE_SYSTEM_FONT, Boolean::class.java) ?: false
-        )
-        customTagsEnabled.postValue(
-            secureStorage.getObject(SharedValues.SS_CUSTOM_TAGS_ENABLED, Boolean::class.java)
-                ?: false
-        )
-
         viewModelScope.launch(Dispatchers.IO) {
             getUserSettings()
         }
     }
 
-    fun updateDisplayTagsInCard(context: Context, state: Boolean) {
-        val secureStorage = SecureStorage(context)
-        secureStorage.storeObject(SharedValues.SS_DISPLAY_TAGS_IN_CARD, state)
-        displayTagsInCard.postValue(state)
+    fun updateDisplayTagsInCard(newValue: Boolean) {
+        viewModelScope.launch {
+            appPreferencesRepository.updateDisplayTagsInCard(newValue)
+        }
     }
 
-    fun updateDisplayJourneyNumber(context: Context, state: Boolean) {
-        val secureStorage = SecureStorage(context)
-        secureStorage.storeObject(SharedValues.SS_DISPLAY_JOURNEY_NUMBER, state)
-        displayJourneyNumber.postValue(state)
+    fun updateDisplayJourneyNumber(newValue: Boolean) {
+        viewModelScope.launch {
+            appPreferencesRepository.updateDisplayJourneyNumber(newValue)
+        }
     }
 
-    fun updateDisplayDivergentStop(context: Context, state: Boolean) {
-        val secureStorage = SecureStorage(context)
-        secureStorage.storeObject(SharedValues.SS_DISPLAY_DIVERGENT_STOP, state)
-        displayDivergentStop.postValue(state)
+    fun updateDisplayDivergentStop(newValue: Boolean) {
+        viewModelScope.launch {
+            appPreferencesRepository.updateDisplayDivergentStop(newValue)
+        }
     }
 
-    fun updateUseSystemFont(context: Context, state: Boolean) {
-        val secureStorage = SecureStorage(context)
-        secureStorage.storeObject(SharedValues.SS_USE_SYSTEM_FONT, state)
-        useSystemFont.postValue(state)
+    fun updateUseSystemFont(newValue: Boolean) {
+        viewModelScope.launch {
+            appPreferencesRepository.updateUseSystemFont(newValue)
+        }
     }
 
-    fun updateCustomTagsEnabled(context: Context, state: Boolean) {
-        val secureStorage = SecureStorage(context)
-        secureStorage.storeObject(SharedValues.SS_CUSTOM_TAGS_ENABLED, state)
-        customTagsEnabled.postValue(state)
+    fun updateCustomTagsEnabled(newValue: Boolean) {
+        viewModelScope.launch {
+            appPreferencesRepository.updateCustomTagsEnabled(newValue)
+        }
     }
 
     suspend fun loadDefaultTagValues(context: Context, key: String) {
@@ -135,6 +113,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     result.errorOrNull()?.let(ApiErrorReporter::report)
                 }
             }
+
             is ApiResult.NetworkError -> result.errorOrNull()?.let(ApiErrorReporter::report)
         }
         return result

@@ -183,6 +183,12 @@ dependencies {
     implementation("com.google.code.gson:gson:2.15.0")
     implementation("com.github.jcloquell:android-secure-storage:0.1.3")
 
+
+    // DataStore
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
+    implementation("androidx.datastore:datastore:1.3.0")
+    implementation("androidx.datastore:datastore-tink:1.3.0")
+
     // Navigation Component
     implementation("androidx.navigation:navigation-compose:2.10.2")
 
