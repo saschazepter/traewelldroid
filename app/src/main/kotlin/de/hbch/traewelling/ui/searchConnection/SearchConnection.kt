@@ -89,7 +89,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.ApiError
@@ -313,8 +312,8 @@ fun SearchConnection(
         val settingsViewModel: SettingsViewModel = viewModel(
             viewModelStoreOwner = context as ViewModelStoreOwner
         )
-        val appPreferences by settingsViewModel.appPreferences.collectAsStateWithLifecycle()
-        appPreferences.displayDivergentStop
+        val observed by settingsViewModel.displayDivergentStop.observeAsState(true)
+        observed
     }
 
     var datePickerVisible by remember { mutableStateOf(false) }

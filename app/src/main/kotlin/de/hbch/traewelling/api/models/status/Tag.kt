@@ -17,14 +17,12 @@ enum class TagType {
         override val title = R.string.tag_travel_class_title
         override val key = "trwl:travel_class"
         override val example = R.string.tag_travel_class_example
-        override val ssDefaultValKey = "TAG_DEFAULT_TRAVEL_CLASS"
     },
     TICKET {
         override val icon = R.drawable.ic_ticket
         override val title = R.string.tag_ticket_title
         override val key = "trwl:ticket"
         override val example = R.string.tag_ticket_example
-        override val ssDefaultValKey = "TAG_DEFAULT_TICKET"
     },
     COACH {
         override val icon = R.drawable.ic_coach
@@ -37,14 +35,12 @@ enum class TagType {
         override val title = R.string.tag_seat_title
         override val key = "trwl:seat"
         override val example = R.string.tag_seat_example
-        override val ssDefaultValKey = "TAG_DEFAULT_SEAT"
     },
     LOCOMOTIVE_CLASS {
         override val icon = R.drawable.ic_train
         override val title = R.string.tag_locomotive_class_title
         override val key = "trwl:locomotive_class"
         override val example = R.string.tag_locomotive_class_example
-        override val ssDefaultValKey = "TAG_DEFAULT_LOCOMOTIVE_CLASS"
     },
     VEHICLE_NUMBER {
         override val icon = R.drawable.ic_vehicle_number
@@ -57,21 +53,18 @@ enum class TagType {
         override val title = R.string.tag_wagon_class_title
         override val key = "trwl:wagon_class"
         override val example = R.string.tag_wagon_class_example
-        override val ssDefaultValKey = "TAG_DEFAULT_WAGON_CLASS"
     },
     STAFF_ROLE {
         override val icon = R.drawable.ic_business
         override val title = R.string.tag_staff_role_title
         override val key = "trwl:role"
         override val example = R.string.tag_staff_role_example
-        override val ssDefaultValKey = "TAG_DEFAULT_ROLE"
     },
     PASSENGER_RIGHTS {
         override val icon = R.drawable.ic_passenger_claim
         override val title = R.string.tag_passenger_rights_title
         override val key = "trwl:passenger_rights"
         override val example = R.string.tag_passenger_rights_example
-        override val ssDefaultValKey = "TAG_DEFAULT_PASSENGER_RIGHTS"
     },
     JOURNEY_NUMBER {
         override val icon = R.drawable.ic_route
@@ -84,7 +77,6 @@ enum class TagType {
         override val title = R.string.tag_price_title
         override val key = "trwl:price"
         override val example = R.string.tag_price_example
-        override val ssDefaultValKey = "TAG_DEFAULT_PRICE"
     },
     SOCIAL_STATUS {
         override val icon = R.drawable.ic_face
@@ -111,7 +103,6 @@ enum class TagType {
     abstract val key: String?
     abstract val example: Int?
     open val allowedValues: Map<String, Int>? = null
-    open val ssDefaultValKey: String? = null
 
     companion object {
         fun getTagType(key: String?): TagType = entries.firstOrNull { it.key == key } ?: CUSTOM

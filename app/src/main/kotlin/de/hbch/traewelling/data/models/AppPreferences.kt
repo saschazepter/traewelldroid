@@ -1,4 +1,4 @@
-package de.hbch.traewelling.data.model
+package de.hbch.traewelling.data.models
 
 data class AppPreferences(
     val displayTagsInCard: Boolean = true,

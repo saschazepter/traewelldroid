@@ -31,7 +31,6 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TooltipState
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -49,12 +48,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.status.StatusVisibility
 import de.hbch.traewelling.api.models.status.Tag
 import de.hbch.traewelling.api.models.status.TagType
+import de.hbch.traewelling.data.models.TagDefaultValues
+import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
 import de.hbch.traewelling.shared.SharedValues
@@ -62,9 +64,7 @@ import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.util.performResultHaptic
 import de.hbch.traewelling.ui.composables.ContentDialog
 import de.hbch.traewelling.ui.composables.OutlinedButtonWithIconAndText
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 
 // Regex originated from https://github.com/Traewelling/traewelling/blob/develop/app/Http/Requests/StoreStatusTagRequest.php
@@ -278,20 +278,11 @@ fun TagForm(
     val canSave =
         !saving && !deleting && type != null && value?.isNotBlank() == true && (type != TagType.CUSTOM || customKeyIsValid)
 
-    val secureStorage = remember { SecureStorage(context) }
-
-    var defaultTagValues by remember { mutableStateOf<List<String>>(emptyList()) }
-    LaunchedEffect(type?.ssDefaultValKey) {
-        val key = type?.ssDefaultValKey
-        if (key != null) {
-            withContext(Dispatchers.IO) {
-                val storedArray = secureStorage.getObject(key, Array<String>::class.java)
-                defaultTagValues = storedArray?.toList() ?: emptyList()
-            }
-        } else {
-            defaultTagValues = emptyList()
-        }
-    }
+    val settingsViewModel: SettingsViewModel = viewModel()
+    val savedTagDefaults by settingsViewModel.tagDefaultValues.observeAsState(
+        initial = TagDefaultValues()
+    )
+    val defaultTagValues = type?.defaultValuesField()?.let(savedTagDefaults::valuesFor).orEmpty()
 
     Column(
         modifier = modifier,

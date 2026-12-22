@@ -49,7 +49,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.ApiError
@@ -106,8 +105,7 @@ fun StatusDetail(
     val settingsViewModel: SettingsViewModel = viewModel(
         viewModelStoreOwner = LocalContext.current as ViewModelStoreOwner
     )
-    val appPreferences by settingsViewModel.appPreferences.collectAsStateWithLifecycle()
-    val displayTagsInCard = appPreferences.displayTagsInCard
+    val displayTagsInCard by settingsViewModel.displayTagsInCard.observeAsState(true)
     var displayMap by remember { mutableStateOf<Boolean?>(null) }
     val scrollState = rememberScrollState()
 

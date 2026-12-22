@@ -1,13 +1,11 @@
 package de.hbch.traewelling.shared
 
 import android.app.Application
-import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
-import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.TraewelldroidApplication
 import de.hbch.traewelling.api.ApiErrorReporter
 import de.hbch.traewelling.api.ApiResult
@@ -15,13 +13,14 @@ import de.hbch.traewelling.api.models.user.SaveUserSettings
 import de.hbch.traewelling.api.models.user.UserSettings
 import de.hbch.traewelling.api.safeDataApiCall
 import de.hbch.traewelling.data.AppPreferencesRepository
-import de.hbch.traewelling.data.model.AppPreferences
+import de.hbch.traewelling.data.models.AppPreferences
+import de.hbch.traewelling.data.models.TagDefaultValues
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class SettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val traewellingApi = (application as TraewelldroidApplication).traewellingApi
@@ -33,14 +32,20 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 initialValue = AppPreferences.getDefaultInstance()
             )
 
-    val defaultTagValues: LiveData<Map<String, List<String>>>
-        field = MutableLiveData<Map<String, List<String>>>(emptyMap())
+    val displayTagsInCard = appPreferences.map { it.displayTagsInCard }.asLiveData()
+    val displayJourneyNumber = appPreferences.map { it.displayJourneyNumber }.asLiveData()
+    val displayDivergentStop = appPreferences.map { it.displayDivergentStop }.asLiveData()
+    val useSystemFont = appPreferences.map { it.useSystemFont }.asLiveData()
+    val customTagsEnabled = appPreferences.map { it.customTagsEnabled }.asLiveData()
+
+    val tagDefaultValues: LiveData<TagDefaultValues> =
+        appPreferencesRepository.tagDefaultValuesFlow.asLiveData()
 
     val userSettings: LiveData<UserSettings?>
         field = MutableLiveData<UserSettings?>(null)
 
 
-    fun loadSettings(context: Context) {
+    fun loadSettings() {
         viewModelScope.launch(Dispatchers.IO) {
             getUserSettings()
         }
@@ -76,22 +81,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    suspend fun loadDefaultTagValues(context: Context, key: String) {
-        val values = withContext(Dispatchers.IO) {
-            SecureStorage(context).getObject(key, Array<String>::class.java)?.toList()
-                ?: emptyList()
-        }
-        val currentValues = defaultTagValues.value.orEmpty().toMutableMap()
-        currentValues[key] = values
-        defaultTagValues.postValue(currentValues)
-    }
-
-    fun updateDefaultTagValues(context: Context, key: String, values: List<String>) {
+    fun updateTagDefaultValues(field: TagDefaultValues.Field, values: List<String>) {
         viewModelScope.launch(Dispatchers.IO) {
-            SecureStorage(context).storeObject(key = key, objectToStore = values)
-            val currentValues = defaultTagValues.value.orEmpty().toMutableMap()
-            currentValues[key] = values
-            defaultTagValues.postValue(currentValues)
+            appPreferencesRepository.updateTagDefaultValues(field, values)
         }
     }
 

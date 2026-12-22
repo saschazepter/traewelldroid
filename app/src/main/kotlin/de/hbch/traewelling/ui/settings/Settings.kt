@@ -35,7 +35,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
@@ -56,7 +55,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -65,6 +63,7 @@ import com.jcloquell.androidsecurestorage.SecureStorage
 import de.c1710.filemojicompat_ui.views.picker.EmojiPackItemAdapter
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.status.TagType
+import de.hbch.traewelling.data.models.TagDefaultValues
 import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.shared.SharedValues
@@ -75,6 +74,7 @@ import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.ContentDialog
 import de.hbch.traewelling.ui.composables.OpenRailwayMapLayer
 import de.hbch.traewelling.ui.composables.SwitchWithIconAndText
+import de.hbch.traewelling.ui.tag.defaultValuesField
 import de.hbch.traewelling.util.getJwtExpiration
 import de.hbch.traewelling.util.performSegmentTickHaptic
 import de.hbch.traewelling.util.performToggleHaptic
@@ -89,6 +89,7 @@ fun Settings(
     editProfile: () -> Unit = { },
     manageFollowerAction: () -> Unit = { }
 ) {
+    val settingsViewModel: SettingsViewModel = viewModel()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -100,7 +101,8 @@ fun Settings(
             manageFollowerAction = manageFollowerAction
         )
         DisplayProviderSettings(
-            snackbarHostState = snackbarHostState
+            snackbarHostState = snackbarHostState,
+            settingsViewModel = settingsViewModel
         )
         CheckInProviderSettings(
             snackbarHostState = snackbarHostState, loggedInUserViewModel = loggedInUserViewModel
@@ -604,14 +606,10 @@ private fun EmojiSettings(
 @Composable
 private fun TagSettings(
     snackbarHostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
     settingsViewModel: SettingsViewModel = viewModel(),
-    modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val settingsViewModel: SettingsViewModel = viewModel(
-        viewModelStoreOwner = context as ViewModelStoreOwner
-    )
     val appPreferences by settingsViewModel.appPreferences.collectAsStateWithLifecycle()
     val changesSavedMessage = stringResource(R.string.changes_saved)
 
@@ -641,7 +639,7 @@ private fun TagSettings(
                 modifier = Modifier.padding(top = 8.dp),
                 style = MaterialTheme.typography.titleMedium
             )
-            TagType.entries.filter { it.ssDefaultValKey != null }.forEach {
+            TagType.entries.filter { it.defaultValuesField() != null }.forEach {
                 TagValueSetting(it)
             }
         }
@@ -651,17 +649,16 @@ private fun TagSettings(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TagValueSetting(
-    tag: TagType, modifier: Modifier = Modifier
+    tag: TagType, modifier: Modifier = Modifier, settingsViewModel: SettingsViewModel = viewModel()
 ) {
     var listVisible by remember { mutableStateOf(false) }
     val newDefaultValue = rememberTextFieldState("")
 
-    val context = LocalContext.current
-    val settingsViewModel: SettingsViewModel = viewModel(
-        viewModelStoreOwner = context as ViewModelStoreOwner
+    val tagDefaultValues by settingsViewModel.tagDefaultValues.observeAsState(
+        initial = TagDefaultValues()
     )
-    val defaultTagValuesMap by settingsViewModel.defaultTagValues.observeAsState()
-    val defaultValues = defaultTagValuesMap?.get(tag.ssDefaultValKey).orEmpty()
+    val defaultValuesField = tag.defaultValuesField()
+    val defaultValues = defaultValuesField?.let(tagDefaultValues::valuesFor).orEmpty()
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -688,11 +685,6 @@ private fun TagValueSetting(
         ContentDialog(
             onDismissRequest = { listVisible = false }, modifier = Modifier.padding(8.dp, 48.dp)
         ) {
-            LaunchedEffect(tag.ssDefaultValKey) {
-                tag.ssDefaultValKey?.let {
-                    settingsViewModel.loadDefaultTagValues(context, it)
-                }
-            }
             Column(
                 modifier = Modifier
                     .padding(20.dp, 8.dp)
@@ -715,8 +707,8 @@ private fun TagValueSetting(
                         val textToAdd = newDefaultValue.text.toString()
                         if (textToAdd.isNotBlank() && !valueIsDuplicate) {
                             val newList = listOf(textToAdd) + defaultValues
-                            tag.ssDefaultValKey?.let {
-                                settingsViewModel.updateDefaultTagValues(context, it, newList)
+                            defaultValuesField?.let {
+                                settingsViewModel.updateTagDefaultValues(it, newList)
                             }
                             newDefaultValue.edit { replace(0, length, "") }
                         }
@@ -759,8 +751,8 @@ private fun TagValueSetting(
                             Text(text = defaultValue, modifier = Modifier.weight(1f))
                             OutlinedButton(onClick = {
                                 val newList = defaultValues.filter { it != defaultValue }
-                                tag.ssDefaultValKey?.let {
-                                    settingsViewModel.updateDefaultTagValues(context, it, newList)
+                                defaultValuesField?.let {
+                                    settingsViewModel.updateTagDefaultValues(it, newList)
                                 }
                             }, shapes = ButtonDefaults.shapes()) {
                                 Icon(

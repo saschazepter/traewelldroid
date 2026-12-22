@@ -57,7 +57,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.event.Event
@@ -126,13 +125,11 @@ fun CheckInCard(
     val context = LocalContext.current
     val loggedInUser = loggedInUserViewModel?.loggedInUser?.value
     val isOwnStatus = (loggedInUser?.id ?: -1) == status.user.id
-    val shouldDisplayTags = displayTagsInCard ?: run {
-        val settingsViewModel: SettingsViewModel = viewModel(
-            viewModelStoreOwner = context as ViewModelStoreOwner
-        )
-        val appPreferences by settingsViewModel.appPreferences.collectAsStateWithLifecycle()
-        appPreferences.displayTagsInCard
-    }
+    val settingsViewModel: SettingsViewModel = viewModel(
+        viewModelStoreOwner = context as ViewModelStoreOwner
+    )
+    val shouldDisplayTags by settingsViewModel.displayTagsInCard.observeAsState(initial = true)
+
 
     CheckInCardSurface(
         modifier = modifier,
