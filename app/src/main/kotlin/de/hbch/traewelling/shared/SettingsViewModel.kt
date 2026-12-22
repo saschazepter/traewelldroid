@@ -29,7 +29,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         appPreferencesRepository.appPreferencesFlow.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = AppPreferences.getDefaultInstance()
+            initialValue = AppPreferences()
         )
 
     val displayTagsInCard = appPreferences.map { it.displayTagsInCard }.asLiveData()

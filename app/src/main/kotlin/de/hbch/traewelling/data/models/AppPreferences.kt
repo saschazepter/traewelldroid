@@ -9,19 +9,4 @@ data class AppPreferences(
     val hashtag: String = "",
     val travelynxAutoCheckin: Boolean = false,
     val trwlAutoLogin: Boolean = true,
-) {
-    companion object {
-        fun getDefaultInstance(): AppPreferences {
-            return AppPreferences(
-                displayTagsInCard = true,
-                displayJourneyNumber = true,
-                displayDivergentStop = true,
-                useSystemFont = false,
-                customTagsEnabled = false,
-                hashtag = "",
-                travelynxAutoCheckin = false,
-                trwlAutoLogin = true
-            )
-        }
-    }
-}
+)
