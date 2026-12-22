@@ -11,12 +11,13 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
-import com.jcloquell.androidsecurestorage.SecureStorage
-import de.hbch.traewelling.shared.SharedValues
+import androidx.lifecycle.viewmodel.compose.viewModel
+import de.hbch.traewelling.shared.SettingsViewModel
 
 val DarkColorScheme = darkColorScheme(
     primary = TraewelldroidDark,
@@ -42,8 +43,9 @@ fun MainTheme(
     val chosenFont: Typography = if (isPreview) {
         AppTypography
     } else {
-        val secureStorage = remember { SecureStorage(context) }
-        if (secureStorage.getObject(SharedValues.SS_USE_SYSTEM_FONT, Boolean::class.java) == true) DefaultTypography else AppTypography
+        val settingsViewModel: SettingsViewModel = viewModel()
+        val useSystemFont by settingsViewModel.useSystemFont.observeAsState(false)
+        if (useSystemFont) DefaultTypography else AppTypography
     }
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -55,6 +57,7 @@ fun MainTheme(
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
+
         darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }

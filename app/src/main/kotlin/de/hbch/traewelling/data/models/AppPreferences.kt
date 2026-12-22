@@ -6,6 +6,9 @@ data class AppPreferences(
     val displayDivergentStop: Boolean = true,
     val useSystemFont: Boolean = false,
     val customTagsEnabled: Boolean = false,
+    val hashtag: String = "",
+    val travelynxAutoCheckin: Boolean = false,
+    val trwlAutoLogin: Boolean = true,
 ) {
     companion object {
         fun getDefaultInstance(): AppPreferences {
@@ -14,7 +17,10 @@ data class AppPreferences(
                 displayJourneyNumber = true,
                 displayDivergentStop = true,
                 useSystemFont = false,
-                customTagsEnabled = false
+                customTagsEnabled = false,
+                hashtag = "",
+                travelynxAutoCheckin = false,
+                trwlAutoLogin = true
             )
         }
     }

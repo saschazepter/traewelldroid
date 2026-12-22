@@ -110,7 +110,7 @@ fun EditProfile(
     var formErrorString by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
-        settingsViewModel.loadSettings(context)
+        settingsViewModel.loadSettings()
     }
 
     LaunchedEffect(userSettings) {

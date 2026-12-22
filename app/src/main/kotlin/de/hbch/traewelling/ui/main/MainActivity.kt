@@ -187,7 +187,7 @@ class MainActivity : ComponentActivity()
         emojiPackItemAdapter = EmojiPackItemAdapter.get(this)
         SharedValues.TRAVELYNX_TOKEN = secureStorage.getObject(SharedValues.SS_TRAVELYNX_TOKEN, String::class.java) ?: ""
 
-        settingsViewModel.loadSettings(this)
+        settingsViewModel.loadSettings()
 
         enableEdgeToEdge(
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)

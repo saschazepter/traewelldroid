@@ -12,9 +12,9 @@ import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.models.user.SaveUserSettings
 import de.hbch.traewelling.api.models.user.UserSettings
 import de.hbch.traewelling.api.safeDataApiCall
-import de.hbch.traewelling.data.AppPreferencesRepository
 import de.hbch.traewelling.data.models.AppPreferences
 import de.hbch.traewelling.data.models.TagDefaultValues
+import de.hbch.traewelling.data.repositories.AppPreferencesRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,16 +27,19 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val appPreferencesRepository = AppPreferencesRepository(application)
     val appPreferences: StateFlow<AppPreferences> =
         appPreferencesRepository.appPreferencesFlow.stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5000),
-                initialValue = AppPreferences.getDefaultInstance()
-            )
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = AppPreferences.getDefaultInstance()
+        )
 
     val displayTagsInCard = appPreferences.map { it.displayTagsInCard }.asLiveData()
     val displayJourneyNumber = appPreferences.map { it.displayJourneyNumber }.asLiveData()
     val displayDivergentStop = appPreferences.map { it.displayDivergentStop }.asLiveData()
     val useSystemFont = appPreferences.map { it.useSystemFont }.asLiveData()
     val customTagsEnabled = appPreferences.map { it.customTagsEnabled }.asLiveData()
+    val hashtag = appPreferences.map { it.hashtag }.asLiveData()
+    val travelynxAutoCheckin = appPreferences.map { it.travelynxAutoCheckin }.asLiveData()
+    val trwlAutoLogin = appPreferences.map { it.trwlAutoLogin }.asLiveData()
 
     val tagDefaultValues: LiveData<TagDefaultValues> =
         appPreferencesRepository.tagDefaultValuesFlow.asLiveData()
@@ -81,11 +84,28 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun updateHashtag(newValue: String) {
+        viewModelScope.launch {
+            appPreferencesRepository.updateHashtag(newValue)
+        }
+    }
+
+    fun updateTravelynxAutoCheckin(newValue: Boolean) {
+        viewModelScope.launch {
+            appPreferencesRepository.updateTravelynxAutoCheckin(newValue)
+        }
+    }
+    fun updateTrwlAutoLogin(newValue: Boolean) {
+        viewModelScope.launch {
+            appPreferencesRepository.updateTrwlAutoLogin(newValue)
+        }
+    }
     fun updateTagDefaultValues(field: TagDefaultValues.Field, values: List<String>) {
-        viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch {
             appPreferencesRepository.updateTagDefaultValues(field, values)
         }
     }
+
 
     suspend fun getUserSettings() {
         val settings = safeDataApiCall(logError = false) {

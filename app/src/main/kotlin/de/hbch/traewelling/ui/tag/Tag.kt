@@ -50,7 +50,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.status.StatusVisibility
 import de.hbch.traewelling.api.models.status.Tag
@@ -233,17 +232,13 @@ fun TagForm(
     alreadyAddedTags: List<Tag>,
     modifier: Modifier = Modifier,
     onSaveSucceeded: () -> Unit = { },
-    defaultVisibility: StatusVisibility = StatusVisibility.PUBLIC
+    defaultVisibility: StatusVisibility = StatusVisibility.PUBLIC,
+    settingsViewModel: SettingsViewModel = viewModel(),
 ) {
     val isCreationMode = tagData == null
     val coroutineScope = rememberCoroutineScope()
     val addedTagTypes = alreadyAddedTags.map { it.type }
-    val context = LocalContext.current
-    val customTagsEnabled = remember {
-        SecureStorage(context).getObject(
-            SharedValues.SS_CUSTOM_TAGS_ENABLED, Boolean::class.java
-        ) ?: false
-    }
+    val customTagsEnabled by settingsViewModel.customTagsEnabled.observeAsState(false)
     val availableTagsToAdd = TagType.entries.filter { tagType ->
         (tagType != TagType.CUSTOM && !addedTagTypes.contains(tagType)) || (tagType == TagType.CUSTOM && customTagsEnabled)
     }

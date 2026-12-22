@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDeepLink
 import androidx.navigation.NavGraphBuilder
@@ -37,6 +39,7 @@ import de.hbch.traewelling.api.models.trip.Trip
 import de.hbch.traewelling.shared.CheckInViewModel
 import de.hbch.traewelling.shared.EventViewModel
 import de.hbch.traewelling.shared.LoggedInUserViewModel
+import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.shared.SharedValues
 import de.hbch.traewelling.ui.activeCheckins.EnRoute
 import de.hbch.traewelling.ui.checkIn.CheckIn
@@ -94,6 +97,7 @@ fun TraewelldroidNavHost(
     onClearTopBarCheckIn: (String) -> Unit = { }
 ) {
     val context = LocalContext.current
+    val settingsViewModel: SettingsViewModel = viewModel()
     val secureStorage = SecureStorage(context)
 
     val navToSearchConnections: (Int, ZonedDateTime?) -> Unit = { station, date ->
@@ -553,7 +557,7 @@ fun TraewelldroidNavHost(
                         loggedInUserViewModel.defaultStatusVisibility
                     )
 
-                    val hashtag = secureStorage.getObject(SharedValues.SS_HASHTAG, String::class.java)
+                    val hashtag by settingsViewModel.hashtag.observeAsState()
                     if (hashtag == null || hashtag == "")
                         ""
                     else

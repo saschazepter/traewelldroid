@@ -1,4 +1,4 @@
-package de.hbch.traewelling.data
+package de.hbch.traewelling.data.repositories
 
 import android.content.Context
 import androidx.datastore.core.DataStore
@@ -21,6 +21,9 @@ private val DISPLAY_DIVERGENT_STOP = booleanPreferencesKey("display_divergent_st
 private val USE_SYSTEM_FONT = booleanPreferencesKey("use_system_font")
 private val CUSTOM_TAGS_ENABLED = booleanPreferencesKey("custom_tags_enabled")
 private val TAG_DEFAULT_VALUES = stringPreferencesKey("tag_default_values")
+private val HASHTAG = stringPreferencesKey("hashtag")
+private val TRAVELYNX_AUTO_CHECKIN = booleanPreferencesKey("travelynx_auto_checkin")
+private val TRWL_AUTO_LOGIN = booleanPreferencesKey("trwl_auto_login")
 
 
 class AppPreferencesRepository(private val context: Context) {
@@ -30,7 +33,10 @@ class AppPreferencesRepository(private val context: Context) {
             displayJourneyNumber = preferences[DISPLAY_JOURNEY_NUMBER] ?: true,
             displayDivergentStop = preferences[DISPLAY_DIVERGENT_STOP] ?: true,
             useSystemFont = preferences[USE_SYSTEM_FONT] ?: false,
-            customTagsEnabled = preferences[CUSTOM_TAGS_ENABLED] ?: false
+            customTagsEnabled = preferences[CUSTOM_TAGS_ENABLED] ?: false,
+            hashtag = preferences[HASHTAG] ?: "",
+            travelynxAutoCheckin = preferences[TRAVELYNX_AUTO_CHECKIN] ?: false,
+            trwlAutoLogin = preferences[TRWL_AUTO_LOGIN] ?: true,
         )
     }
 
@@ -50,7 +56,11 @@ class AppPreferencesRepository(private val context: Context) {
     suspend fun updateUseSystemFont(newValue: Boolean) = update(USE_SYSTEM_FONT, newValue)
 
     suspend fun updateCustomTagsEnabled(newValue: Boolean) = update(CUSTOM_TAGS_ENABLED, newValue)
+    suspend fun updateHashtag(newValue: String) = update(HASHTAG, newValue)
+    suspend fun updateTravelynxAutoCheckin(newValue: Boolean) =
+        update(TRAVELYNX_AUTO_CHECKIN, newValue)
 
+    suspend fun updateTrwlAutoLogin(newValue: Boolean) = update(TRWL_AUTO_LOGIN, newValue)
     suspend fun updateTagDefaultValues(
         field: TagDefaultValues.Field, values: List<String>
     ) {
@@ -64,6 +74,10 @@ class AppPreferencesRepository(private val context: Context) {
     }
 
     private suspend fun update(key: Preferences.Key<Boolean>, newValue: Boolean) {
+        context.dataStore.edit { it[key] = newValue }
+    }
+
+    private suspend fun update(key: Preferences.Key<String>, newValue: String) {
         context.dataStore.edit { it[key] = newValue }
     }
 

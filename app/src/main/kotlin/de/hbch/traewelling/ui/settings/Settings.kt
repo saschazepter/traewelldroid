@@ -105,7 +105,8 @@ fun Settings(
             settingsViewModel = settingsViewModel
         )
         CheckInProviderSettings(
-            snackbarHostState = snackbarHostState, loggedInUserViewModel = loggedInUserViewModel
+            snackbarHostState = snackbarHostState, loggedInUserViewModel = loggedInUserViewModel,
+            settingsViewModel = settingsViewModel
         )
         HashtagSettings(
             snackbarHostState = snackbarHostState
@@ -234,7 +235,8 @@ private fun DisplayProviderSettings(
 private fun CheckInProviderSettings(
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
-    loggedInUserViewModel: LoggedInUserViewModel? = null
+    loggedInUserViewModel: LoggedInUserViewModel? = null,
+    settingsViewModel: SettingsViewModel = viewModel()
 ) {
     SettingsCard(
         modifier = modifier,
@@ -245,7 +247,8 @@ private fun CheckInProviderSettings(
         TraewellingProviderSettings(
             snackbarHostState = snackbarHostState,
             modifier = Modifier.fillMaxWidth(),
-            loggedInUserViewModel = loggedInUserViewModel
+            loggedInUserViewModel = loggedInUserViewModel,
+            settingsViewModel = settingsViewModel,
         )
         HorizontalDivider(
             modifier = Modifier.padding(top = 8.dp)
@@ -254,7 +257,8 @@ private fun CheckInProviderSettings(
             snackbarHostState = snackbarHostState,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 16.dp)
+                .padding(top = 16.dp),
+            settingsViewModel = settingsViewModel,
         )
     }
 }
@@ -264,7 +268,8 @@ private fun CheckInProviderSettings(
 private fun TraewellingProviderSettings(
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
-    loggedInUserViewModel: LoggedInUserViewModel? = null
+    loggedInUserViewModel: LoggedInUserViewModel? = null,
+    settingsViewModel: SettingsViewModel = viewModel()
 ) {
     if (loggedInUserViewModel != null) {
         val context = LocalContext.current
@@ -276,13 +281,7 @@ private fun TraewellingProviderSettings(
                 ) ?: ""
             )
         }
-        var defaultCheckIn by remember {
-            mutableStateOf(
-                secureStorage.getObject(
-                    SharedValues.SS_TRWL_AUTO_LOGIN, Boolean::class.java
-                ) ?: true
-            )
-        }
+        val defaultCheckIn by settingsViewModel.trwlAutoLogin.observeAsState(true)
         val username by loggedInUserViewModel.username.observeAsState("")
         val coroutineScope = rememberCoroutineScope()
 
@@ -311,8 +310,7 @@ private fun TraewellingProviderSettings(
             )
             SwitchWithIconAndText(
                 checked = defaultCheckIn, onCheckedChange = {
-                    defaultCheckIn = it
-                    secureStorage.storeObject(SharedValues.SS_TRWL_AUTO_LOGIN, it)
+                    settingsViewModel.updateTrwlAutoLogin(it)
                 }, drawableId = R.drawable.ic_check_in, stringId = R.string.auto_check_in
             )
             Row(
@@ -347,7 +345,8 @@ private fun TraewellingProviderSettings(
 @SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 private fun TravelynxProviderSettings(
-    snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier
+    snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier,
+    settingsViewModel: SettingsViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -360,13 +359,7 @@ private fun TravelynxProviderSettings(
             ) ?: ""
         )
     }
-    var defaultCheckIn by remember {
-        mutableStateOf(
-            secureStorage.getObject(
-                SharedValues.SS_TRAVELYNX_AUTO_CHECKIN, Boolean::class.java
-            ) ?: false
-        )
-    }
+    val defaultCheckIn by settingsViewModel.travelynxAutoCheckin.observeAsState(false)
     val saveTokenAction: () -> Unit = {
         keyboardController?.hide()
         secureStorage.storeObject(SharedValues.SS_TRAVELYNX_TOKEN, token)
@@ -425,8 +418,7 @@ private fun TravelynxProviderSettings(
         }
         SwitchWithIconAndText(
             checked = defaultCheckIn, onCheckedChange = {
-                defaultCheckIn = it
-                secureStorage.storeObject(SharedValues.SS_TRAVELYNX_AUTO_CHECKIN, it)
+                settingsViewModel.updateTravelynxAutoCheckin(it)
             }, drawableId = R.drawable.ic_check_in, stringId = R.string.auto_check_in
         )
         Text(
@@ -442,24 +434,21 @@ private fun TravelynxProviderSettings(
 @SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 private fun HashtagSettings(
-    snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier
+    snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier,
+    settingsViewModel: SettingsViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    var hashtagText by remember { mutableStateOf("") }
-    var secureStorage: SecureStorage?
-    var saveHashtagAction: () -> Unit = { }
+    val appPreferences by settingsViewModel.appPreferences.collectAsStateWithLifecycle()
+    var hashtagText by rememberSaveable(appPreferences.hashtag) {
+        mutableStateOf(appPreferences.hashtag)
+    }
     val coroutineScope = rememberCoroutineScope()
     val keyboardController = LocalSoftwareKeyboardController.current
-
-    if (!LocalView.current.isInEditMode) {
-        secureStorage = SecureStorage(context)
-        hashtagText = secureStorage.getObject(SharedValues.SS_HASHTAG, String::class.java) ?: ""
-        saveHashtagAction = {
-            keyboardController?.hide()
-            secureStorage.storeObject(SharedValues.SS_HASHTAG, hashtagText)
-            coroutineScope.launch {
-                snackbarHostState.showSnackbar(context.getString(R.string.changes_saved))
-            }
+    val saveHashtagAction: () -> Unit = {
+        keyboardController?.hide()
+        settingsViewModel.updateHashtag(hashtagText)
+        coroutineScope.launch {
+            snackbarHostState.showSnackbar(context.getString(R.string.changes_saved))
         }
     }
 

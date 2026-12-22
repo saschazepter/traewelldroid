@@ -120,7 +120,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.event.Event
 import de.hbch.traewelling.api.models.mastodon.CustomEmoji
@@ -133,7 +132,7 @@ import de.hbch.traewelling.shared.CheckInViewModel
 import de.hbch.traewelling.shared.EventViewModel
 import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.shared.MastodonEmojis
-import de.hbch.traewelling.shared.SharedValues
+import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.theme.LineIconStyle
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
@@ -199,7 +198,7 @@ fun CheckIn(
 ) {
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
-    val secureStorage = remember { SecureStorage(context) }
+    val settingsViewModel: SettingsViewModel = viewModel()
     val loggedInUser by loggedInUserViewModel.loggedInUser.observeAsState()
 
     val mastodonEmojis = remember { MastodonEmojis.getInstance(context) }
@@ -217,9 +216,7 @@ fun CheckIn(
     val bottomSearchViewModel: BottomSearchViewModel = viewModel()
 
     // Preserve silent auto-check-in preference without exposing travelynx UI controls
-    val travelynxAutoCheckIn = remember {
-        secureStorage.getObject(SharedValues.SS_TRAVELYNX_AUTO_CHECKIN, Boolean::class.java) ?: false
-    }
+    val travelynxAutoCheckIn by settingsViewModel.travelynxAutoCheckin.observeAsState(false)
 
     var visibilitySheetVisible by remember { mutableStateOf(false) }
     var eventSheetVisible by remember { mutableStateOf(false) }
