@@ -703,6 +703,14 @@ fun TraewelldroidApp(
                             )
                         }
                     },
+                    colors = if (currentScreen is StatusDetails) {
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    } else {
+                        TopAppBarDefaults.topAppBarColors()
+                    }
                 )
             },
             bottomBar = {
@@ -821,19 +829,22 @@ fun TraewelldroidApp(
             }
         ) { innerPadding ->
             val layoutDirection = LocalLayoutDirection.current
-            val navHostPadding = if (
-                currentScreen is SearchConnectionRoute ||
-                currentScreen is SelectDestinationRoute ||
-                currentScreen is CheckInRoute
-            ) {
-                PaddingValues(
+            val navHostPadding = when (currentScreen) {
+                is StatusDetails -> PaddingValues(
+                    start = innerPadding.calculateStartPadding(layoutDirection),
+                    top = 0.dp,
+                    end = innerPadding.calculateEndPadding(layoutDirection),
+                    bottom = 0.dp
+                )
+                is SearchConnectionRoute,
+                is SelectDestinationRoute,
+                is CheckInRoute -> PaddingValues(
                     start = innerPadding.calculateStartPadding(layoutDirection),
                     top = innerPadding.calculateTopPadding(),
                     end = innerPadding.calculateEndPadding(layoutDirection),
                     bottom = 0.dp
                 )
-            } else {
-                innerPadding
+                else -> innerPadding
             }
             TraewelldroidNavHost(
                 navController = navController,

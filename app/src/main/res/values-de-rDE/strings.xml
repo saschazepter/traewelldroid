@@ -537,4 +537,42 @@
     <string name="points_short">+%1$d Pkt.</string>
     <string name="show_more">Mehr anzeigen</string>
     <string name="show_less">Weniger anzeigen</string>
+    <string name="trip_itinerary">Fahrtverlauf</string>
+    <plurals name="itinerary_intermediate_count">
+        <item quantity="one">%1$d Zwischenhalt</item>
+        <item quantity="other">%1$d Zwischenhalte</item>
+    </plurals>
+    <string name="itinerary_direct">Direkt</string>
+    <string name="itinerary_full_route">Gesamtlauf: %1$s → %2$s</string>
+    <plurals name="itinerary_earlier_stops">
+        <item quantity="one">%1$d früherer Halt</item>
+        <item quantity="other">%1$d frühere Halte</item>
+    </plurals>
+    <plurals name="itinerary_later_stops">
+        <item quantity="one">%1$d späterer Halt</item>
+        <item quantity="other">%1$d spätere Halte</item>
+    </plurals>
+    <plurals name="itinerary_show_earlier_from">
+        <item quantity="one">%1$d früheren Halt anzeigen (ab %2$s)</item>
+        <item quantity="other">%1$d frühere Halte anzeigen (ab %2$s)</item>
+    </plurals>
+    <plurals name="itinerary_show_later_to">
+        <item quantity="one">%1$d späteren Halt anzeigen (bis %2$s)</item>
+        <item quantity="other">%1$d spätere Halte anzeigen (bis %2$s)</item>
+    </plurals>
+    <string name="itinerary_hide_later_stops">Spätere Halte ausblenden</string>
+    <string name="itinerary_stops_fraction">%1$d von %2$d Halten</string>
+    <string name="itinerary_alighting">Ausstieg</string>
+    <string name="bahn_expert_short">bahn.expert</string>
+    <string name="metadata_operator">Betreiber</string>
+    <string name="metadata_checked_in_with">Eingecheckt mit</string>
+    <string name="metadata_data_source">Feed</string>
+    <string name="metadata_route_id">Route-ID</string>
+    <string name="metadata_source_trip_id">Fahrt-ID</string>
+    <string name="created_by_user">Erstellt von @%1$s</string>
+    <string name="moderation_notice_title">Moderation</string>
+    <string name="moderation_visibility_locked">Sichtbarkeit gesperrt</string>
+    <string name="moderation_body_hidden">Text ausgeblendet</string>
+    <string name="transitous_short">Transitous</string>
+    <string name="open_with_transitous">Mit Transitous öffnen</string>
 </resources>

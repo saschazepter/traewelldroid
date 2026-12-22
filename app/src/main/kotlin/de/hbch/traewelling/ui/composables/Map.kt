@@ -1,15 +1,19 @@
 package de.hbch.traewelling.ui.composables
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
@@ -92,6 +96,7 @@ fun OpenRailwayMapView(
     onOrmEnabledChange: ((Boolean) -> Unit)? = null,
     showControls: Boolean = true,
     uiOptions: MapUiOptions = MapUiOptions.Standard,
+    overlayPadding: PaddingValues = PaddingValues(0.dp),
     onMapReady: (MapState) -> Unit = { },
     content: @Composable @MaplibreComposable () -> Unit = {}
 ) {
@@ -103,6 +108,7 @@ fun OpenRailwayMapView(
         onOrmEnabledChange = onOrmEnabledChange,
         showControls = showControls,
         uiOptions = uiOptions,
+        overlayPadding = overlayPadding,
         onMapReady = onMapReady,
         overlayContent = {},
         content = content
@@ -119,6 +125,7 @@ fun OpenRailwayMapView(
     onOrmEnabledChange: ((Boolean) -> Unit)? = null,
     showControls: Boolean = true,
     uiOptions: MapUiOptions = MapUiOptions.Standard,
+    overlayPadding: PaddingValues = PaddingValues(0.dp),
     onMapReady: (MapState) -> Unit = { },
     overlayContent: @Composable @UiComposable BoxScope.() -> Unit,
     content: @Composable @MaplibreComposable () -> Unit = {}
@@ -161,7 +168,11 @@ fun OpenRailwayMapView(
         uiOptions = uiOptions,
         overlay = {
             if (showControls) {
-                Box(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(overlayPadding)
+                ) {
                     MaplibreLogo(Modifier.align(Alignment.BottomStart).padding(2.dp))
 
                     var isAutoCollapsed by remember { mutableStateOf(false) }
@@ -200,21 +211,44 @@ fun OpenRailwayMapView(
                     ) {
                         DisappearingCompassButton()
                         val view = LocalView.current
-                        FilledIconToggleButton(
-                            checked = effectiveOrmEnabled,
-                            onCheckedChange = { enabled ->
-                                view.performToggleHaptic(enabled)
-                                if (ormEnabled == null) {
-                                    internalOrmEnabled = enabled
-                                }
-                                onOrmEnabledChange?.invoke(enabled)
+                        Surface(
+                            modifier = Modifier.size(40.dp),
+                            shape = CircleShape,
+                            color = if (effectiveOrmEnabled) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHighest
                             },
-                            shapes = IconButtonDefaults.toggleableShapes()
+                            contentColor = if (effectiveOrmEnabled) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            shadowElevation = 4.dp,
+                            border = if (effectiveOrmEnabled) {
+                                null
+                            } else {
+                                BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                                )
+                            },
+                            onClick = {
+                                val next = !effectiveOrmEnabled
+                                view.performToggleHaptic(next)
+                                if (ormEnabled == null) {
+                                    internalOrmEnabled = next
+                                }
+                                onOrmEnabledChange?.invoke(next)
+                            }
                         ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_train),
-                                contentDescription = "Toggle OpenRailwayMap"
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_train),
+                                    contentDescription = "Toggle OpenRailwayMap",
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
 

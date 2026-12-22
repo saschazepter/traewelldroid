@@ -63,7 +63,6 @@ import de.hbch.traewelling.ui.user.ProfileTopBarState
 import de.hbch.traewelling.ui.user.TrustedUsers
 import de.hbch.traewelling.util.HOME
 import de.hbch.traewelling.util.popBackStackAndNavigate
-import de.hbch.traewelling.util.shareStatus
 import de.hbch.traewelling.util.toShortcut
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -404,7 +403,8 @@ fun TraewelldroidNavHost(
             onResetFloatingActionButton()
         }
         screenComposable<StatusDetails>(
-            deepLinks = StatusDetails.deepLinks.toNavDeepLinks()
+            deepLinks = StatusDetails.deepLinks.toNavDeepLinks(),
+            horizontalPadding = 0.dp
         ) {
             val statusDetails: StatusDetails = it.toRoute()
             val statusId = statusDetails.statusId
@@ -422,30 +422,8 @@ fun TraewelldroidNavHost(
                 statusId = statusId,
                 joinConnection = navToJoinConnection,
                 loggedInUserViewModel = loggedInUserViewModel,
-                statusLoaded = { status ->
-                    val menuItems = mutableListOf<ComposeMenuItem>()
-                    if (loggedInUserViewModel.loggedInUser.value != null) {
-                        if (status.user.id == loggedInUserViewModel.loggedInUser.value?.id) {
-                            menuItems.add(
-                                ComposeMenuItem(
-                                    R.string.title_share,
-                                    R.drawable.ic_share
-                                ) {
-                                    context.shareStatus(status)
-                                }
-                            )
-                        } else {
-                            menuItems.add(
-                                ComposeMenuItem(
-                                    R.string.title_also_check_in,
-                                    R.drawable.ic_also_check_in
-                                ) {
-                                    navToJoinConnection(status)
-                                }
-                            )
-                        }
-                    }
-                    onMenuChange(menuItems)
+                statusLoaded = { _ ->
+                    onMenuChange(emptyList())
                     onResetFloatingActionButton()
                 },
                 statusEdit = navToEditCheckIn,
@@ -662,6 +640,7 @@ fun TraewelldroidNavHost(
 
 private inline fun <reified T : Any> NavGraphBuilder.screenComposable(
     deepLinks: List<NavDeepLink> = emptyList(),
+    horizontalPadding: androidx.compose.ui.unit.Dp = 16.dp,
     noinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit
 ) {
     composable<T>(deepLinks = deepLinks) { backStackEntry ->
@@ -669,7 +648,7 @@ private inline fun <reified T : Any> NavGraphBuilder.screenComposable(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = horizontalPadding)
         ) {
             content(backStackEntry)
         }

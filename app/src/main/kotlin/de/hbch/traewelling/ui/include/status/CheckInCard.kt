@@ -120,6 +120,7 @@ fun CheckInCard(
     displayLongDate: Boolean = false,
     displayTagsInCard: Boolean? = null,
     collapseLongMessage: Boolean = true,
+    showEventBadge: Boolean = true,
     stationSelected: (Int, ZonedDateTime?) -> Unit = { _, _ -> },
     userSelected: (String, Boolean, Boolean) -> Unit = { _, _, _ -> },
     statusSelected: (Int) -> Unit = { },
@@ -150,6 +151,7 @@ fun CheckInCard(
         displayLongDate = displayLongDate,
         displayTagsInCard = shouldDisplayTags,
         collapseLongMessage = collapseLongMessage,
+        showEventBadge = showEventBadge,
         joinConnection = joinConnection,
         stationSelected = stationSelected,
         userSelected = userSelected,
@@ -194,7 +196,8 @@ private fun CheckInCardSurface(
     handleDeleteClicked: () -> Unit,
     onToggleFavorite: suspend (liked: Boolean) -> Boolean,
     modifier: Modifier = Modifier,
-    collapseLongMessage: Boolean = true
+    collapseLongMessage: Boolean = true,
+    showEventBadge: Boolean = true
 ) {
     val isPreview = LocalInspectionMode.current
     val baseSurfaceColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -207,8 +210,15 @@ private fun CheckInCardSurface(
             isDark = isDark
         )
     }
-    val cardBorderColor = remember(cardSurfaceColor, onSurfaceColor, isDark) {
-        lerp(cardSurfaceColor, onSurfaceColor, if (isDark) 0.12f else 0.08f)
+    val cardBorder = remember(cardSurfaceColor, baseSurfaceColor, onSurfaceColor, isDark) {
+        if (cardSurfaceColor == baseSurfaceColor) {
+            BorderStroke(
+                width = 1.dp,
+                color = lerp(cardSurfaceColor, onSurfaceColor, if (isDark) 0.12f else 0.08f)
+            )
+        } else {
+            null
+        }
     }
     val primaryColor = MaterialTheme.colorScheme.primary
     val progressColor = resolveLineColor(
@@ -252,7 +262,7 @@ private fun CheckInCardSurface(
         shape = CardShape,
         color = cardSurfaceColor,
         contentColor = onSurfaceColor,
-        border = BorderStroke(1.dp, cardBorderColor),
+        border = cardBorder,
         onClick = statusClickedAction
     ) {
         Column(
@@ -333,8 +343,10 @@ private fun CheckInCardSurface(
                 onToggleFavorite = onToggleFavorite
             )
 
-            status.event?.name?.takeIf { it.isNotEmpty() }?.let { eventName ->
-                EventBadgeRow(eventName = eventName)
+            if (showEventBadge) {
+                status.event?.name?.takeIf { it.isNotEmpty() }?.let { eventName ->
+                    EventBadgeRow(eventName = eventName)
+                }
             }
         }
     }

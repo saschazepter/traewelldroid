@@ -31,6 +31,7 @@ import java.time.ZonedDateTime
 
 data class Status(
     val id: Int,
+    val uuid: String? = null,
     val body: String?,
     val createdAt: ZonedDateTime,
     val visibility: StatusVisibility,

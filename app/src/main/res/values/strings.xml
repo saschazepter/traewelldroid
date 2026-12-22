@@ -576,4 +576,42 @@
     <string name="points_short">+%1$d pts</string>
     <string name="show_more">Show more</string>
     <string name="show_less">Show less</string>
+    <string name="trip_itinerary">Itinerary</string>
+    <plurals name="itinerary_intermediate_count">
+        <item quantity="one">%1$d intermediate stop</item>
+        <item quantity="other">%1$d intermediate stops</item>
+    </plurals>
+    <string name="itinerary_direct">Direct</string>
+    <string name="itinerary_full_route">Full route: %1$s → %2$s</string>
+    <plurals name="itinerary_earlier_stops">
+        <item quantity="one">%1$d earlier stop</item>
+        <item quantity="other">%1$d earlier stops</item>
+    </plurals>
+    <plurals name="itinerary_later_stops">
+        <item quantity="one">%1$d later stop</item>
+        <item quantity="other">%1$d later stops</item>
+    </plurals>
+    <plurals name="itinerary_show_earlier_from">
+        <item quantity="one">Show %1$d earlier stop (from %2$s)</item>
+        <item quantity="other">Show %1$d earlier stops (from %2$s)</item>
+    </plurals>
+    <plurals name="itinerary_show_later_to">
+        <item quantity="one">Show %1$d later stop (to %2$s)</item>
+        <item quantity="other">Show %1$d later stops (to %2$s)</item>
+    </plurals>
+    <string name="itinerary_hide_later_stops">Hide later stops</string>
+    <string name="itinerary_stops_fraction">%1$d of %2$d stops</string>
+    <string name="itinerary_alighting">Alighting</string>
+    <string name="bahn_expert_short">bahn.expert</string>
+    <string name="metadata_operator">Operator</string>
+    <string name="metadata_checked_in_with">Checked in with</string>
+    <string name="metadata_data_source">Feed</string>
+    <string name="metadata_route_id">Route ID</string>
+    <string name="metadata_source_trip_id">Trip ID</string>
+    <string name="created_by_user">Created by @%1$s</string>
+    <string name="moderation_notice_title">Moderation</string>
+    <string name="moderation_visibility_locked">Visibility locked</string>
+    <string name="moderation_body_hidden">Status text hidden</string>
+    <string name="transitous_short">Transitous</string>
+    <string name="open_with_transitous">Open with Transitous</string>
 </resources>
