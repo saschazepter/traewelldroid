@@ -8,13 +8,14 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import com.jcloquell.androidsecurestorage.SecureStorage
+import androidx.lifecycle.lifecycleScope
+import de.hbch.traewelling.api.AuthManager
 import de.hbch.traewelling.api.models.notifications.NotificationChannelType
 import de.hbch.traewelling.shared.MastodonEmojis
-import de.hbch.traewelling.shared.SharedValues
 import de.hbch.traewelling.ui.login.LoginActivity
 import de.hbch.traewelling.ui.main.MainActivity
 import de.hbch.traewelling.util.refreshJwt
+import kotlinx.coroutines.launch
 
 class LauncherActivity : AppCompatActivity() {
     private var splashScreenVisible = true
@@ -24,25 +25,26 @@ class LauncherActivity : AppCompatActivity() {
                 return splashScreenVisible
             }
         })
+        super.onCreate(savedInstanceState)
 
         MastodonEmojis.getInstance(this)
 
         createNotificationChannels()
 
-        val secureStorage = SecureStorage(this)
-        val authState = secureStorage.getObject(SharedValues.SS_AUTH_STATE, String::class.java)
-        if (authState == null) {
-            start(LoginActivity::class.java)
-        } else {
-            val startMain: () -> Unit = {
-                start(MainActivity::class.java)
+        lifecycleScope.launch {
+            val authManager = AuthManager.getInstance(this@LauncherActivity)
+            if (!authManager.hasAuthState()) {
+                start(LoginActivity::class.java)
+            } else {
+                val startMain: () -> Unit = {
+                    start(MainActivity::class.java)
+                }
+                refreshJwt(
+                    onTokenReceived = { startMain() },
+                    onError = startMain
+                )
             }
-            refreshJwt(
-                onTokenReceived = { startMain() },
-                onError = startMain
-            )
         }
-        super.onCreate(savedInstanceState)
     }
 
     private fun start(cls: Class<out Activity>) {

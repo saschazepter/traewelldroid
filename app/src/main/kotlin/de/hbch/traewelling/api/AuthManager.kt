@@ -3,9 +3,14 @@ package de.hbch.traewelling.api
 import android.content.Context
 import androidx.annotation.AnyThread
 import com.auth0.android.jwt.JWT
-import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.BuildConfig
+import de.hbch.traewelling.data.repositories.SecretsRepository
 import de.hbch.traewelling.shared.SharedValues
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import net.openid.appauth.AuthState
 import net.openid.appauth.AuthorizationException
 import net.openid.appauth.AuthorizationService
@@ -21,8 +26,10 @@ import kotlin.concurrent.withLock
 val STATE_LOCK = ReentrantLock()
 
 class AuthManager private constructor(context: Context) {
-    private val secureStorage: SecureStorage = SecureStorage(context.applicationContext)
-    private val authService = AuthorizationService(context.applicationContext)
+    private val appContext = context.applicationContext
+    private val secretsRepository = SecretsRepository(appContext)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val authService = AuthorizationService(appContext)
 
     @Volatile
     private var authState: AuthState = AuthState()
@@ -30,59 +37,38 @@ class AuthManager private constructor(context: Context) {
     val token get() = authState.accessToken
 
     init {
-        readState()
-    }
-
-    fun readState() {
-        STATE_LOCK.withLock {
-            val stateString = secureStorage.getObject(SharedValues.SS_AUTH_STATE, String::class.java)
-            if (stateString != null) {
-                try {
-                    authState = AuthState.jsonDeserialize(stateString)
-                } catch (_: JSONException) {
-                    authState = AuthState()
-                }
-            } else {
-                // Migration from old JWT/Refresh token storage
-                val jwt = secureStorage.getObject(SharedValues.SS_JWT, String::class.java)
-                val refreshToken = secureStorage.getObject(SharedValues.SS_REFRESH_TOKEN, String::class.java)
-
-                if (jwt != null && refreshToken != null) {
-                    val newState = AuthState(SharedValues.AUTH_SERVICE_CONFIG)
-                    val tokenRequest = TokenRequest.Builder(
-                        SharedValues.AUTH_SERVICE_CONFIG,
-                        BuildConfig.OAUTH_CLIENT_ID
-                    )
-                        .setGrantType(GrantTypeValues.REFRESH_TOKEN)
-                        .setRefreshToken(refreshToken)
-                        .build()
-                    val tokenResponse = TokenResponse.Builder(tokenRequest)
-                        .setAccessToken(jwt)
-                        .setRefreshToken(refreshToken)
-                        .build()
-                    newState.update(tokenResponse, null)
-
-                    writeState(newState)
-                    secureStorage.removeObject(SharedValues.SS_JWT)
-                    secureStorage.removeObject(SharedValues.SS_REFRESH_TOKEN)
+        scope.launch {
+            secretsRepository.secretsFlow().collect { secrets ->
+                val loadedState = if (secrets.authState.isBlank()) {
+                    AuthState()
                 } else {
-                    authState = AuthState()
+                    try {
+                        AuthState.jsonDeserialize(secrets.authState)
+                    } catch (_: JSONException) {
+                        AuthState()
+                    }
+                }
+
+                STATE_LOCK.withLock {
+                    authState = loadedState
                 }
             }
         }
     }
 
     private fun writeState(state: AuthState?) {
+        val newState = state ?: AuthState()
+        val stateString = state?.jsonSerializeString().orEmpty()
         STATE_LOCK.withLock {
-            authState = state ?: AuthState()
-            val stateString = state?.jsonSerializeString()
-            if (stateString != null) {
-                secureStorage.storeObject(SharedValues.SS_AUTH_STATE, stateString)
-            } else {
-                secureStorage.removeObject(SharedValues.SS_AUTH_STATE)
-            }
+            authState = newState
+        }
+        scope.launch {
+            secretsRepository.updateAuthState(stateString)
         }
     }
+
+    suspend fun hasAuthState(): Boolean =
+        secretsRepository.secretsFlow().first().authState.isNotBlank()
 
     fun replace(state: AuthState?) = writeState(state)
 
@@ -147,17 +133,16 @@ class AuthManager private constructor(context: Context) {
 
             // Notify waiters
             if (ex != null) {
-                callbacksToNotify.forEach { (_, err) -> err(ex) }
+                callbacksToNotify.forEach { [_, err] -> err(ex) }
             } else {
                 val newToken = tokenResponse?.accessToken
-                callbacksToNotify.forEach { (cb, _) -> cb(newToken) }
+                callbacksToNotify.forEach { [cb, _] -> cb(newToken) }
             }
         }
     }
 
     private fun isTokenFresh(token: String?): Boolean {
-        if (token.isNullOrBlank()) return false
-        return try {
+        return !token.isNullOrBlank() && try {
             val jwt = JWT(token)
             val exp = jwt.expiresAt?.toInstant() ?: return false
             Duration.between(Instant.now(), exp) > Duration.ofMinutes(30)
@@ -168,7 +153,8 @@ class AuthManager private constructor(context: Context) {
 
 
     companion object {
-        @Volatile private var INSTANCE: AuthManager? = null
+        @Volatile
+        private var INSTANCE: AuthManager? = null
 
         fun getInstance(context: Context): AuthManager =
             INSTANCE ?: synchronized(this) {
