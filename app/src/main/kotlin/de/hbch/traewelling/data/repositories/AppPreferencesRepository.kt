@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 
-val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "app_preferences")
+val Context.appPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(name = "app_preferences")
 
 private val DISPLAY_TAGS_IN_CARD = booleanPreferencesKey("display_tags_in_card")
 private val DISPLAY_JOURNEY_NUMBER = booleanPreferencesKey("display_journey_number")
@@ -27,7 +27,7 @@ private val TRWL_AUTO_LOGIN = booleanPreferencesKey("trwl_auto_login")
 
 
 class AppPreferencesRepository(private val context: Context) {
-    val appPreferencesFlow: Flow<AppPreferences> = context.dataStore.data.map { preferences ->
+    val appPreferencesFlow: Flow<AppPreferences> = context.appPreferencesDataStore.data.map { preferences ->
         AppPreferences(
             displayTagsInCard = preferences[DISPLAY_TAGS_IN_CARD] ?: true,
             displayJourneyNumber = preferences[DISPLAY_JOURNEY_NUMBER] ?: true,
@@ -40,7 +40,7 @@ class AppPreferencesRepository(private val context: Context) {
         )
     }
 
-    val tagDefaultValuesFlow: Flow<TagDefaultValues> = context.dataStore.data.map { preferences ->
+    val tagDefaultValuesFlow: Flow<TagDefaultValues> = context.appPreferencesDataStore.data.map { preferences ->
         preferences[TAG_DEFAULT_VALUES]?.let { Json.decodeFromString<TagDefaultValues>(it) }
             ?: TagDefaultValues()
     }
@@ -64,7 +64,7 @@ class AppPreferencesRepository(private val context: Context) {
     suspend fun updateTagDefaultValues(
         field: TagDefaultValues.Field, values: List<String>
     ) {
-        context.dataStore.edit { preferences ->
+        context.appPreferencesDataStore.edit { preferences ->
             val current =
                 preferences[TAG_DEFAULT_VALUES]?.let { Json.decodeFromString<TagDefaultValues>(it) }
                     ?: TagDefaultValues()
@@ -74,11 +74,11 @@ class AppPreferencesRepository(private val context: Context) {
     }
 
     private suspend fun update(key: Preferences.Key<Boolean>, newValue: Boolean) {
-        context.dataStore.edit { it[key] = newValue }
+        context.appPreferencesDataStore.edit { it[key] = newValue }
     }
 
     private suspend fun update(key: Preferences.Key<String>, newValue: String) {
-        context.dataStore.edit { it[key] = newValue }
+        context.appPreferencesDataStore.edit { it[key] = newValue }
     }
 
 
