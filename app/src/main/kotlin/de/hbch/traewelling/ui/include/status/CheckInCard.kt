@@ -3,6 +3,7 @@ package de.hbch.traewelling.ui.include.status
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
@@ -85,6 +88,7 @@ import de.hbch.traewelling.ui.composables.LineIconView
 import de.hbch.traewelling.ui.composables.ProfilePicture
 import de.hbch.traewelling.ui.composables.SharePicDialog
 import de.hbch.traewelling.ui.composables.resolveLineColor
+import de.hbch.traewelling.ui.composables.resolveLineTintedSurface
 import de.hbch.traewelling.ui.report.Report
 import de.hbch.traewelling.ui.tag.StatusTags
 import de.hbch.traewelling.ui.user.getDurationString
@@ -187,11 +191,23 @@ private fun CheckInCardSurface(
     modifier: Modifier = Modifier
 ) {
     val isPreview = LocalInspectionMode.current
-    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val baseSurfaceColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val cardSurfaceColor = remember(status.journey.lineColor, baseSurfaceColor, isDark) {
+        resolveLineTintedSurface(
+            lineColorHex = status.journey.lineColor,
+            baseSurface = baseSurfaceColor,
+            isDark = isDark
+        )
+    }
+    val cardBorderColor = remember(cardSurfaceColor, onSurfaceColor, isDark) {
+        lerp(cardSurfaceColor, onSurfaceColor, if (isDark) 0.12f else 0.08f)
+    }
     val primaryColor = MaterialTheme.colorScheme.primary
     val progressColor = resolveLineColor(
         lineColorHex = status.journey.lineColor,
-        surfaceColor = surfaceColor,
+        surfaceColor = cardSurfaceColor,
         fallback = primaryColor,
         minContrast = 3.0
     )
@@ -228,7 +244,9 @@ private fun CheckInCardSurface(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = CardShape,
-        color = surfaceColor,
+        color = cardSurfaceColor,
+        contentColor = onSurfaceColor,
+        border = BorderStroke(1.dp, cardBorderColor),
         onClick = statusClickedAction
     ) {
         Column(
@@ -237,7 +255,7 @@ private fun CheckInCardSurface(
         ) {
             JourneyRouteSection(
                 lineColor = primaryColor,
-                surfaceColor = surfaceColor,
+                surfaceColor = cardSurfaceColor,
                 origin = {
                     JourneyStationRow(
                         station = status.journey.origin,
@@ -321,7 +339,7 @@ private fun CheckInProgressBar(
     wavy: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
     if (wavy && (progress > 0f) && (progress < 1f)) {
         LinearWavyProgressIndicator(
             progress = { progress },
