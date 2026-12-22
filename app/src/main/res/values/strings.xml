@@ -574,4 +574,6 @@
     <string name="co_travellers_count_header">Also on your connection (%1$d)</string>
     <string name="display_average_speed_rounded">%1$d km/h</string>
     <string name="points_short">+%1$d pts</string>
+    <string name="show_more">Show more</string>
+    <string name="show_less">Show less</string>
 </resources>

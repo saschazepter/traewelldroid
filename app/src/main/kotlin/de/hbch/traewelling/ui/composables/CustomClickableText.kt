@@ -13,12 +13,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 
 @Composable
 fun CustomClickableText(
     text: AnnotatedString,
     modifier: Modifier = Modifier,
     style: TextStyle = TextStyle.Default,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+    onTextLayout: (TextLayoutResult) -> Unit = { },
     onClick: (Int) -> Unit = { },
     inlineContent: Map<String, InlineTextContent> = mapOf()
 ) {
@@ -32,7 +36,12 @@ fun CustomClickableText(
             }
         },
         text = text,
-        onTextLayout = { layoutResult = it },
+        maxLines = maxLines,
+        overflow = overflow,
+        onTextLayout = {
+            layoutResult = it
+            onTextLayout(it)
+        },
         style = style,
         inlineContent = inlineContent
     )

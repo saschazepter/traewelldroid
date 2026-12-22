@@ -66,14 +66,48 @@ private val multicolorJourneyIcons = setOf(
     R.drawable.ic_bus,
 )
 
+private fun parseLineColor(lineColorHex: String?): Color? {
+    val normalized = lineColorHex?.trim()?.removePrefix("#")?.takeIf { it.isNotEmpty() } ?: return null
+    return colorFromHex("#$normalized")
+}
+
 fun resolveLineColor(
     lineColorHex: String?,
     surfaceColor: Color,
     fallback: Color,
     minContrast: Double = 4.5
 ): Color {
-    val parsed = lineColorHex?.takeIf { it.isNotBlank() }?.let { colorFromHex("#$it") } ?: fallback
+    val parsed = parseLineColor(lineColorHex) ?: fallback
     return ensureContrast(color = parsed, against = surfaceColor, minContrast = minContrast)
+}
+
+/**
+ * Derives a muted tonal surface inspired by [lineColorHex] while keeping clear contrast
+ * against both the raw line color and the app's base surface.
+ */
+fun resolveLineTintedSurface(
+    lineColorHex: String?,
+    baseSurface: Color,
+    isDark: Boolean
+): Color {
+    val parsed = parseLineColor(lineColorHex) ?: return baseSurface
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(parsed.toArgb(), hsl)
+    val saturation = hsl[1]
+    if (saturation < 0.08f) return baseSurface
+
+    val rawLuminance = ColorUtils.calculateLuminance(parsed.toArgb())
+    hsl[1] = if (isDark) {
+        (saturation * 0.30f).coerceIn(0.10f, 0.24f)
+    } else {
+        (saturation * 0.35f).coerceIn(0.12f, 0.28f)
+    }
+    hsl[2] = if (isDark) {
+        0.15f
+    } else {
+        if (rawLuminance > 0.7f) 0.91f else 0.935f
+    }
+    return Color(ColorUtils.HSLToColor(hsl))
 }
 
 private fun ensureContrast(

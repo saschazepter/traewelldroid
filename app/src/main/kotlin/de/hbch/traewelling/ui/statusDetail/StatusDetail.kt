@@ -79,7 +79,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.maplibre.compose.map.MapState
 import java.time.format.DateTimeFormatter
-import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun StatusDetail(
@@ -195,6 +194,7 @@ fun StatusDetail(
                         onDeleted = statusDeleted,
                         handleEditClicked = statusEdit,
                         displayLongDate = true,
+                        collapseLongMessage = false,
                         userSelected = userSelected
                     )
                     if (!displayTagsInCard && status != null) {

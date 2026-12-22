@@ -535,4 +535,6 @@
     <string name="co_travellers_count_header">Auch in deiner Verbindung (%1$d)</string>
     <string name="display_average_speed_rounded">%1$d km/h</string>
     <string name="points_short">+%1$d Pkt.</string>
+    <string name="show_more">Mehr anzeigen</string>
+    <string name="show_less">Weniger anzeigen</string>
 </resources>
