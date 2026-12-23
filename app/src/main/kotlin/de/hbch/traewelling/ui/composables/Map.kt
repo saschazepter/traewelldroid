@@ -26,11 +26,12 @@ import androidx.compose.ui.UiComposable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalView
-import com.jcloquell.androidsecurestorage.SecureStorage
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.hbch.traewelling.R
-import de.hbch.traewelling.shared.SharedValues
+import de.hbch.traewelling.data.models.AppPreferences
+import de.hbch.traewelling.data.repositories.AppPreferencesRepository
 import de.hbch.traewelling.theme.PolylineColor
 import de.hbch.traewelling.util.buildLocalizedMapStyleUrl
 import de.hbch.traewelling.util.performToggleHaptic
@@ -124,11 +125,11 @@ fun OpenRailwayMapView(
     content: @Composable @MaplibreComposable () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val secureStorage = remember { SecureStorage(context) }
-    val selectedOrmLayer = remember {
-        secureStorage.getObject(SharedValues.SS_ORM_LAYER, OpenRailwayMapLayer::class.java)
-            ?: OpenRailwayMapLayer.STANDARD
-    }
+    val appPreferencesRepository = remember(context) { AppPreferencesRepository(context) }
+    val appPreferences by appPreferencesRepository.appPreferencesFlow.collectAsStateWithLifecycle(
+        initialValue = AppPreferences()
+    )
+    val selectedOrmLayer = appPreferences.ormLayer
 
     var internalOrmEnabled by remember { mutableStateOf(defaultOrmEnabled) }
     val effectiveOrmEnabled = ormEnabled ?: internalOrmEnabled

@@ -24,7 +24,7 @@ fun getAead(): Aead {
 
 val Context.secretsDataStore: DataStore<Secrets> by dataStore(
     fileName = "secrets.json",
-    serializer = AeadSerializer<Secrets>(
+    serializer = AeadSerializer(
         aead = getAead(),
         wrappedSerializer = Secrets.SecretsSerializer,
     ),
@@ -36,9 +36,47 @@ class SecretsRepository(context: Context) {
 
     fun secretsFlow(): Flow<Secrets> = dataStore.data
 
-    suspend fun updateAuthState(authState: String) {
+    suspend fun updateAuthState(authState: String, jwt: String, refreshToken: String) {
         dataStore.updateData { secrets ->
-            secrets.copy(authState = authState)
+            secrets.copy(
+                authState = authState,
+                jwt = jwt,
+                refreshToken = refreshToken,
+            )
+        }
+    }
+
+    suspend fun updateUpEndpoint(endpoint: String) {
+        dataStore.updateData { secrets ->
+            secrets.copy(upEndpoint = endpoint)
+        }
+    }
+
+    suspend fun updateTravelynxToken(token: String) {
+        dataStore.updateData { secrets ->
+            secrets.copy(travelynxToken = token)
+        }
+    }
+
+    suspend fun updateWebhookRegistration(webhookUserId: String, webhookId: Int) {
+        dataStore.updateData { secrets ->
+            secrets.copy(
+                webhookUserId = webhookUserId,
+                trwlWebhookId = webhookId,
+            )
+        }
+    }
+
+    suspend fun resetApplication() {
+        dataStore.updateData { secrets ->
+            secrets.copy(
+                jwt = "",
+                refreshToken = "",
+                travelynxToken = "",
+                upEndpoint = "",
+                webhookUserId = "",
+                trwlWebhookId = 0,
+            )
         }
     }
 }

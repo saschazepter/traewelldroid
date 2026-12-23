@@ -31,29 +31,20 @@ import androidx.glance.layout.size
 import androidx.glance.material3.ColorProviders
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.R
-import de.hbch.traewelling.shared.SharedValues.SS_WIDGET_STATIONS_STATE
+import de.hbch.traewelling.data.repositories.AppStateRepository
 import de.hbch.traewelling.theme.DarkColorScheme
 import de.hbch.traewelling.theme.LightColorScheme
 import de.hbch.traewelling.ui.launcher.LauncherActivity
 import de.hbch.traewelling.util.TraewelldroidUriBuilder
 import de.hbch.traewelling.widget.models.WidgetStationsState
-import kotlinx.serialization.json.Json
+import kotlinx.coroutines.flow.first
 
 class TraewelldroidWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val stations = AppStateRepository(context).appStateFlow.first().widgetStationState
         provideContent {
-            val secureStorage = SecureStorage(context)
-            val stationsState = secureStorage.getObject(SS_WIDGET_STATIONS_STATE, String::class.java)
-            val stations = try {
-                stationsState?.let {
-                    Json.decodeFromString<WidgetStationsState>(stationsState)
-                }
-            } catch (_: Exception) {
-                null
-            }
             GlanceTheme(
                 colors = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     GlanceTheme.colors

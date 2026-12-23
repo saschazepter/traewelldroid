@@ -16,7 +16,6 @@ import net.openid.appauth.AuthorizationException
 import net.openid.appauth.AuthorizationService
 import net.openid.appauth.GrantTypeValues
 import net.openid.appauth.TokenRequest
-import net.openid.appauth.TokenResponse
 import org.json.JSONException
 import java.time.Duration
 import java.time.Instant
@@ -48,6 +47,14 @@ class AuthManager private constructor(context: Context) {
                         AuthState()
                     }
                 }
+                val accessToken = loadedState.accessToken
+                if (secrets.jwt.isBlank() && !accessToken.isNullOrBlank()) {
+                    secretsRepository.updateAuthState(
+                        secrets.authState,
+                        accessToken,
+                        loadedState.refreshToken.orEmpty()
+                    )
+                }
 
                 STATE_LOCK.withLock {
                     authState = loadedState
@@ -63,7 +70,11 @@ class AuthManager private constructor(context: Context) {
             authState = newState
         }
         scope.launch {
-            secretsRepository.updateAuthState(stateString)
+            secretsRepository.updateAuthState(
+                stateString,
+                newState.accessToken.orEmpty(),
+                newState.refreshToken.orEmpty()
+            )
         }
     }
 

@@ -15,6 +15,7 @@ import de.hbch.traewelling.api.safeDataApiCall
 import de.hbch.traewelling.data.models.AppPreferences
 import de.hbch.traewelling.data.models.TagDefaultValues
 import de.hbch.traewelling.data.repositories.AppPreferencesRepository
+import de.hbch.traewelling.ui.composables.OpenRailwayMapLayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -38,6 +39,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val useSystemFont = appPreferences.map { it.useSystemFont }.asLiveData()
     val customTagsEnabled = appPreferences.map { it.customTagsEnabled }.asLiveData()
     val hashtag = appPreferences.map { it.hashtag }.asLiveData()
+    val ormLayer = appPreferences.map { it.ormLayer }.asLiveData()
     val travelynxAutoCheckin = appPreferences.map { it.travelynxAutoCheckin }.asLiveData()
     val trwlAutoLogin = appPreferences.map { it.trwlAutoLogin }.asLiveData()
 
@@ -87,6 +89,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun updateHashtag(newValue: String) {
         viewModelScope.launch {
             appPreferencesRepository.updateHashtag(newValue)
+        }
+    }
+
+    fun updateOrmLayer(newValue: OpenRailwayMapLayer) {
+        viewModelScope.launch {
+            appPreferencesRepository.updateOrmLayer(newValue)
         }
     }
 

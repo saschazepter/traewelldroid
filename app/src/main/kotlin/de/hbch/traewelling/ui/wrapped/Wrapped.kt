@@ -68,14 +68,15 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.jcloquell.androidsecurestorage.SecureStorage
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.status.Status
 import de.hbch.traewelling.api.models.status.StatusBusiness
 import de.hbch.traewelling.api.models.trip.ProductType
 import de.hbch.traewelling.api.models.wrapped.WRAPPED_YEAR
 import de.hbch.traewelling.api.models.wrapped.WrappedData
-import de.hbch.traewelling.shared.SharedValues
+import de.hbch.traewelling.data.models.AppPreferences
+import de.hbch.traewelling.data.repositories.AppPreferencesRepository
 import de.hbch.traewelling.theme.AppTypography
 import de.hbch.traewelling.theme.BTModernStandard
 import de.hbch.traewelling.theme.LocalColorScheme
@@ -83,7 +84,6 @@ import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.getBTModern
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.ui.composables.DataLoading
-import de.hbch.traewelling.ui.composables.OpenRailwayMapLayer
 import de.hbch.traewelling.ui.composables.OpenRailwayMapView
 import de.hbch.traewelling.ui.composables.SharePic
 import de.hbch.traewelling.ui.composables.traewelldroidMapBaseStyleUri
@@ -411,11 +411,11 @@ fun WrappedRouteMap(
     val primaryColor = LocalColorScheme.current.primary
     val polylineOutlineColor = if (isDark) Color.White else Color.Black
 
-    val secureStorage = remember { SecureStorage(context) }
-    val selectedOrmLayer = remember {
-        secureStorage.getObject(SharedValues.SS_ORM_LAYER, OpenRailwayMapLayer::class.java)
-            ?: OpenRailwayMapLayer.STANDARD
-    }
+    val appPreferencesRepository = remember(context) { AppPreferencesRepository(context) }
+    val appPreferences by appPreferencesRepository.appPreferencesFlow.collectAsStateWithLifecycle(
+        AppPreferences()
+    )
+    val selectedOrmLayer = appPreferences.ormLayer
 
     val preparedData by produceState<PreparedRouteMapData?>(initialValue = null, entries) {
         value = prepareWrappedRouteMapFiles(context.cacheDir, entries)

@@ -16,15 +16,18 @@ import de.hbch.traewelling.api.models.trip.MotisTravelType
 import de.hbch.traewelling.api.models.trip.ProductType
 import de.hbch.traewelling.api.models.user.TrustedUser
 import de.hbch.traewelling.api.safeDataApiCall
+import de.hbch.traewelling.data.repositories.SecretsRepository
 import de.hbch.traewelling.providers.checkin.CheckInResponse
 import de.hbch.traewelling.providers.checkin.CheckInResult
 import de.hbch.traewelling.providers.checkin.traewelling.TrwlCheckInProvider
 import de.hbch.traewelling.providers.checkin.travelynx.TravelynxCheckInProvider
 import de.hbch.traewelling.providers.checkin.travelynx.models.TravelynxCheckInRequest
+import kotlinx.coroutines.flow.first
 import java.time.ZonedDateTime
 
 class CheckInViewModel(application: Application) : AndroidViewModel(application) {
     private var traewellingApi = (application as TraewelldroidApplication).traewellingApi
+    private val secretsRepository = SecretsRepository(application)
     val trwlProvider: TrwlCheckInProvider = TrwlCheckInProvider(AuthManager.getInstance(application))
     val travelynxProvider: TravelynxCheckInProvider = TravelynxCheckInProvider()
 
@@ -98,7 +101,7 @@ class CheckInViewModel(application: Application) : AndroidViewModel(application)
     }
 
     suspend fun forceCheckIn(
-        onCheckedIn: (Boolean) -> Unit = { }
+        onCheckedIn: suspend (Boolean) -> Unit = { }
     ) {
         forceCheckIn = true
         checkIn(onCheckedIn = onCheckedIn)
@@ -107,7 +110,7 @@ class CheckInViewModel(application: Application) : AndroidViewModel(application)
     suspend fun checkIn(
         checkInTrwl: Boolean = true,
         checkInTravelynx: Boolean = false,
-        onCheckedIn: (Boolean) -> Unit = { }
+        onCheckedIn: suspend (Boolean) -> Unit = { }
     ) {
 
         if (checkInTrwl) {
@@ -133,7 +136,7 @@ class CheckInViewModel(application: Application) : AndroidViewModel(application)
 
         if (checkInTravelynx) {
             val request = TravelynxCheckInRequest(
-                SharedValues.TRAVELYNX_TOKEN,
+                secretsRepository.secretsFlow().first().travelynxToken,
                 tripId,
                 originEvaIdentifier ?: -1L,
                 destinationEvaIdentifier ?: -1L,

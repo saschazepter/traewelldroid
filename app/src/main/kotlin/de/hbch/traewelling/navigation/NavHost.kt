@@ -31,16 +31,15 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.status.Status
 import de.hbch.traewelling.api.models.trip.ProductType
 import de.hbch.traewelling.api.models.trip.Trip
+import de.hbch.traewelling.data.repositories.AppStateRepository
 import de.hbch.traewelling.shared.CheckInViewModel
 import de.hbch.traewelling.shared.EventViewModel
 import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.shared.SettingsViewModel
-import de.hbch.traewelling.shared.SharedValues
 import de.hbch.traewelling.ui.activeCheckins.EnRoute
 import de.hbch.traewelling.ui.checkIn.CheckIn
 import de.hbch.traewelling.ui.checkIn.CheckInTopBarState
@@ -98,7 +97,7 @@ fun TraewelldroidNavHost(
 ) {
     val context = LocalContext.current
     val settingsViewModel: SettingsViewModel = viewModel()
-    val secureStorage = SecureStorage(context)
+    val appStateRepository = remember(context) { AppStateRepository(context) }
 
     val navToSearchConnections: (Int, ZonedDateTime?) -> Unit = { station, date ->
         val formattedDate =
@@ -594,17 +593,12 @@ fun TraewelldroidNavHost(
                             }
                         }
                     } else {
-                        val checkInCount = secureStorage.getObject(SharedValues.SS_CHECK_IN_COUNT, Long::class.java) ?: 0L
-
                         coroutineScope.launch {
                             checkInViewModel.checkIn(trwl, travelynx) { succeeded ->
                                 if (succeeded) {
+                                    appStateRepository.incrementCheckInCount()
                                     loggedInUserViewModel.getLastVisitedStations()
                                     coroutineScope.launch { loggedInUserViewModel.updateCurrentStatus() }
-                                    secureStorage.storeObject(
-                                        SharedValues.SS_CHECK_IN_COUNT,
-                                        checkInCount + 1
-                                    )
                                     navController.popBackStackAndNavigate(Dashboard, popUpToInclusive = true)
                                 }
                                 navController.navigate(CheckInResult) {

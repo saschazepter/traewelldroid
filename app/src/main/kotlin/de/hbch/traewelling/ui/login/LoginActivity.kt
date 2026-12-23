@@ -17,8 +17,9 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.lifecycleScope
+import de.hbch.traewelling.data.repositories.SecretsRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.BuildConfig
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.AuthManager
@@ -39,8 +40,7 @@ import androidx.core.net.toUri
 import net.openid.appauth.AuthState
 
 class LoginActivity : ComponentActivity() {
-
-    private lateinit var secureStorage: SecureStorage
+    private val secretsRepository by lazy { SecretsRepository(applicationContext) }
     private lateinit var authorizationLauncher: ActivityResultLauncher<Intent>
     private lateinit var authorizationService : AuthorizationService
     private lateinit var authIntent: Intent
@@ -51,7 +51,6 @@ class LoginActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        secureStorage = SecureStorage(this)
         initAuthInitial()
 
         setContent {
@@ -150,13 +149,14 @@ class LoginActivity : ComponentActivity() {
                 AuthManager.getInstance(this).replace(authState)
 
                 if (response?.accessToken != null) {
-                    secureStorage.storeObject(SharedValues.SS_NOTIFICATIONS_ENABLED, notificationsEnabled)
                     if (notificationsEnabled) {
                         val webhookResponse = getGson().fromJson(
                             response.additionalParameters["webhook"],
                             WebhookCreateResponse::class.java
                         )
-                        handleWebhookResponse(webhookResponse)
+                        lifecycleScope.launch {
+                            handleWebhookResponse(webhookResponse)
+                        }
                     } else {
                         redirectToMainActivity()
                     }
@@ -172,22 +172,20 @@ class LoginActivity : ComponentActivity() {
         finish()
     }
 
-    private fun handleWebhookResponse(webhook: WebhookCreateResponse) {
-        val endpoint = secureStorage.getObject(SharedValues.SS_UP_ENDPOINT, String::class.java)
+    private suspend fun handleWebhookResponse(webhook: WebhookCreateResponse) {
+        val endpoint = secretsRepository.secretsFlow().first().upEndpoint
+            .takeIf { it.isNotBlank() }
         if (endpoint != null) {
             val webhookUser = WebhookUserCreateRequest(
                 webhook.id,
                 webhook.secret,
                 endpoint
             )
-            lifecycleScope.launch {
-                val id = loginViewModel.createWebhookUser(webhookUser)
-                if (id != null) {
-                    secureStorage.storeObject(SharedValues.SS_WEBHOOK_USER_ID, id)
-                    secureStorage.storeObject(SharedValues.SS_TRWL_WEBHOOK_ID, webhookUser.webhookId)
-                }
-                redirectToMainActivity()
+            val id = loginViewModel.createWebhookUser(webhookUser)
+            if (id != null) {
+                secretsRepository.updateWebhookRegistration(id, webhookUser.webhookId)
             }
+            redirectToMainActivity()
         } else {
             val toast = Toast.makeText(this,
                 getString(R.string.push_registration_no_endpoint_error), Toast.LENGTH_SHORT)

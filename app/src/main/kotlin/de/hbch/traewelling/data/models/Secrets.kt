@@ -17,7 +17,7 @@ data class Secrets(
     val authState: String = "",
     val travelynxToken: String = "",
     val upEndpoint: String = "",
-    val webhookUserId: Int = 0,
+    val webhookUserId: String = "",
     val trwlWebhookId: Int = 0,
 ) {
     object SecretsSerializer : Serializer<Secrets> {
@@ -25,7 +25,7 @@ data class Secrets(
 
         override suspend fun readFrom(input: InputStream): Secrets =
             try {
-                Json.decodeFromString(Secrets.serializer(), input.readBytes().decodeToString())
+                Json.decodeFromString(serializer(), input.readBytes().decodeToString())
             } catch (serialization: SerializationException) {
                 throw CorruptionException("Unable to read Secrets", serialization)
             }

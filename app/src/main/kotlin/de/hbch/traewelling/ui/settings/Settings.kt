@@ -59,14 +59,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.jcloquell.androidsecurestorage.SecureStorage
 import de.c1710.filemojicompat_ui.views.picker.EmojiPackItemAdapter
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.status.TagType
+import de.hbch.traewelling.data.models.Secrets
 import de.hbch.traewelling.data.models.TagDefaultValues
+import de.hbch.traewelling.data.repositories.SecretsRepository
 import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.shared.SettingsViewModel
-import de.hbch.traewelling.shared.SharedValues
 import de.hbch.traewelling.theme.LocalColorScheme
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
@@ -273,14 +273,10 @@ private fun TraewellingProviderSettings(
 ) {
     if (loggedInUserViewModel != null) {
         val context = LocalContext.current
-        val secureStorage = SecureStorage(context)
-        var jwt by remember {
-            mutableStateOf(
-                secureStorage.getObject(
-                    SharedValues.SS_JWT, String::class.java
-                ) ?: ""
-            )
-        }
+        val secretsRepository = SecretsRepository(context)
+        val secrets by secretsRepository.secretsFlow()
+            .collectAsStateWithLifecycle(initialValue = Secrets())
+        val jwt = secrets.jwt
         val defaultCheckIn by settingsViewModel.trwlAutoLogin.observeAsState(true)
         val username by loggedInUserViewModel.username.observeAsState("")
         val coroutineScope = rememberCoroutineScope()
@@ -323,7 +319,6 @@ private fun TraewellingProviderSettings(
                 ButtonWithIconAndText(
                     stringId = R.string.renew_login, drawableId = R.drawable.ic_refresh, onClick = {
                         context.refreshJwt(onTokenReceived = {
-                            jwt = it
                             coroutineScope.launch {
                                 snackbarHostState.showSnackbar(context.getString(R.string.renew_login_success))
                             }
@@ -335,7 +330,9 @@ private fun TraewellingProviderSettings(
                     stringId = R.string.logout,
                     drawableId = R.drawable.ic_logout,
                     onClick = {
-                        loggedInUserViewModel.logoutWithRestart(context)
+                        coroutineScope.launch {
+                            loggedInUserViewModel.logoutWithRestart(context)
+                        }
                     })
             }
         }
@@ -351,20 +348,17 @@ private fun TravelynxProviderSettings(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val keyboardController = LocalSoftwareKeyboardController.current
-    val secureStorage = SecureStorage(context)
-    var token by remember {
-        mutableStateOf(
-            secureStorage.getObject(
-                SharedValues.SS_TRAVELYNX_TOKEN, String::class.java
-            ) ?: ""
-        )
+    val secretsRepository = SecretsRepository(context)
+    val secrets by secretsRepository.secretsFlow()
+        .collectAsStateWithLifecycle(initialValue = Secrets())
+    var token by remember(secrets.travelynxToken) {
+        mutableStateOf(secrets.travelynxToken)
     }
     val defaultCheckIn by settingsViewModel.travelynxAutoCheckin.observeAsState(false)
     val saveTokenAction: () -> Unit = {
         keyboardController?.hide()
-        secureStorage.storeObject(SharedValues.SS_TRAVELYNX_TOKEN, token)
-        SharedValues.TRAVELYNX_TOKEN = token
         coroutineScope.launch {
+            secretsRepository.updateTravelynxToken(token)
             snackbarHostState.showSnackbar(context.getString(R.string.changes_saved))
         }
     }
@@ -495,19 +489,10 @@ private fun HashtagSettings(
 
 @Composable
 private fun MapViewSettings(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    settingsViewModel: SettingsViewModel = viewModel(),
 ) {
-    var secureStorage: SecureStorage? = null
-    var selectedOrmLayer by remember { mutableStateOf(OpenRailwayMapLayer.STANDARD) }
-
-    if (!LocalView.current.isInEditMode) {
-        secureStorage = SecureStorage(LocalContext.current)
-        val storedOrmLayer =
-            secureStorage.getObject(SharedValues.SS_ORM_LAYER, OpenRailwayMapLayer::class.java)
-        storedOrmLayer?.let {
-            selectedOrmLayer = it
-        }
-    }
+    val selectedOrmLayer by settingsViewModel.ormLayer.observeAsState(OpenRailwayMapLayer.STANDARD)
 
     SettingsCard(
         modifier = modifier,
@@ -533,8 +518,7 @@ private fun MapViewSettings(
                         if (selectedOrmLayer != layer) {
                             view.performSegmentTickHaptic()
                         }
-                        selectedOrmLayer = layer
-                        secureStorage?.storeObject(SharedValues.SS_ORM_LAYER, selectedOrmLayer)
+                        settingsViewModel.updateOrmLayer(layer)
                     }
                     Row(
                         modifier = Modifier

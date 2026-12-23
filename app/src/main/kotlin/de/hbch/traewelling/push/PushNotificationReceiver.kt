@@ -9,12 +9,15 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.util.Log
 import androidx.compose.ui.graphics.toArgb
-import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.getGson
 import de.hbch.traewelling.api.models.notifications.Notification
-import de.hbch.traewelling.shared.SharedValues
+import de.hbch.traewelling.data.repositories.SecretsRepository
 import de.hbch.traewelling.theme.PolylineColor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.unifiedpush.android.connector.MessagingReceiver
 
 class PushNotificationReceiver : MessagingReceiver() {
@@ -31,8 +34,9 @@ class PushNotificationReceiver : MessagingReceiver() {
 
     override fun onNewEndpoint(context: Context, endpoint: String, instance: String) {
         Log.d("PushReceiver", "Endpoint $endpoint on $instance received!")
-        val secureStorage = SecureStorage(context)
-        secureStorage.storeObject(SharedValues.SS_UP_ENDPOINT, endpoint)
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            SecretsRepository(context).updateUpEndpoint(endpoint)
+        }
     }
 
     override fun onRegistrationFailed(context: Context, instance: String) {

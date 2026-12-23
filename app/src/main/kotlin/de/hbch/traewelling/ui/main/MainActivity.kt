@@ -81,12 +81,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import coil.compose.AsyncImage
-import com.jcloquell.androidsecurestorage.SecureStorage
 import de.c1710.filemojicompat_ui.views.picker.EmojiPackItemAdapter
 import de.hbch.traewelling.BuildConfig
 import de.hbch.traewelling.R
@@ -109,7 +109,6 @@ import de.hbch.traewelling.shared.FeatureFlags
 import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.shared.MastodonEmojis
 import de.hbch.traewelling.shared.SettingsViewModel
-import de.hbch.traewelling.shared.SharedValues
 import de.hbch.traewelling.theme.LocalColorScheme
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
@@ -148,8 +147,6 @@ class MainActivity : ComponentActivity()
     private val eventViewModel: EventViewModel by viewModels()
     private val checkInViewModel: CheckInViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
-
-    private lateinit var secureStorage: SecureStorage
     lateinit var emojiPackItemAdapter: EmojiPackItemAdapter
 
     override fun onStart() {
@@ -168,7 +165,9 @@ class MainActivity : ComponentActivity()
         refreshJwt(
             onTokenReceived = { },
             onError = {
-                loggedInUserViewModel.resetApplication(this)
+                lifecycleScope.launch {
+                    loggedInUserViewModel.resetApplication(this@MainActivity)
+                }
             }
         )
     }
@@ -183,9 +182,7 @@ class MainActivity : ComponentActivity()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         initUnleash()
-        secureStorage = SecureStorage(this)
         emojiPackItemAdapter = EmojiPackItemAdapter.get(this)
-        SharedValues.TRAVELYNX_TOKEN = secureStorage.getObject(SharedValues.SS_TRAVELYNX_TOKEN, String::class.java) ?: ""
 
         settingsViewModel.loadSettings()
 

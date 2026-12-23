@@ -87,17 +87,16 @@ import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.ApiError
 import de.hbch.traewelling.api.models.status.Status
 import de.hbch.traewelling.api.models.status.StatusBusiness
 import de.hbch.traewelling.api.models.status.StatusVisibility
+import de.hbch.traewelling.data.repositories.AppStateRepository
 import de.hbch.traewelling.logging.Logger
 import de.hbch.traewelling.providers.checkin.CheckInResult
 import de.hbch.traewelling.shared.CheckInViewModel
 import de.hbch.traewelling.shared.LoggedInUserViewModel
-import de.hbch.traewelling.shared.SharedValues
 import de.hbch.traewelling.theme.AppTypography
 import de.hbch.traewelling.theme.LineIconStyle
 import de.hbch.traewelling.theme.MainTheme
@@ -120,6 +119,7 @@ import de.hbch.traewelling.util.performResultHaptic
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import java.time.Duration
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -202,6 +202,7 @@ fun CheckInResultView(
 ) {
     val view = LocalView.current
     val context = LocalContext.current
+    val appStateRepository = remember(context) { AppStateRepository(context) }
     val traewellingResponse = checkInViewModel.trwlCheckInResponse
     val travelynxResponse = checkInViewModel.travelynxCheckInResponse
     val loggedInUser by loggedInUserViewModel.loggedInUser.observeAsState()
@@ -222,8 +223,7 @@ fun CheckInResultView(
     LaunchedEffect(traewellingResponse?.result, reviewRequested) {
         if (traewellingResponse?.result == CheckInResult.SUCCESSFUL && !reviewRequested) {
             reviewRequested = true
-            val checkInCount = SecureStorage(context)
-                .getObject(SharedValues.SS_CHECK_IN_COUNT, Long::class.java) ?: 0L
+            val checkInCount = appStateRepository.appStateFlow.first().checkInCount
             if (checkInCount.mod(10) == 2) {
                 reviewRequest.request(
                     context,

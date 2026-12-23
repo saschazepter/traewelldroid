@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import de.hbch.traewelling.data.models.AppPreferences
 import de.hbch.traewelling.data.models.TagDefaultValues
+import de.hbch.traewelling.ui.composables.OpenRailwayMapLayer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
@@ -22,6 +23,7 @@ private val USE_SYSTEM_FONT = booleanPreferencesKey("use_system_font")
 private val CUSTOM_TAGS_ENABLED = booleanPreferencesKey("custom_tags_enabled")
 private val TAG_DEFAULT_VALUES = stringPreferencesKey("tag_default_values")
 private val HASHTAG = stringPreferencesKey("hashtag")
+private val ORM_LAYER = stringPreferencesKey("orm_layer")
 private val TRAVELYNX_AUTO_CHECKIN = booleanPreferencesKey("travelynx_auto_checkin")
 private val TRWL_AUTO_LOGIN = booleanPreferencesKey("trwl_auto_login")
 
@@ -35,6 +37,9 @@ class AppPreferencesRepository(private val context: Context) {
             useSystemFont = preferences[USE_SYSTEM_FONT] ?: false,
             customTagsEnabled = preferences[CUSTOM_TAGS_ENABLED] ?: false,
             hashtag = preferences[HASHTAG] ?: "",
+            ormLayer = preferences[ORM_LAYER]?.let { name ->
+                OpenRailwayMapLayer.entries.firstOrNull { it.name == name }
+            } ?: OpenRailwayMapLayer.STANDARD,
             travelynxAutoCheckin = preferences[TRAVELYNX_AUTO_CHECKIN] ?: false,
             trwlAutoLogin = preferences[TRWL_AUTO_LOGIN] ?: true,
         )
@@ -57,6 +62,9 @@ class AppPreferencesRepository(private val context: Context) {
 
     suspend fun updateCustomTagsEnabled(newValue: Boolean) = update(CUSTOM_TAGS_ENABLED, newValue)
     suspend fun updateHashtag(newValue: String) = update(HASHTAG, newValue)
+    suspend fun updateOrmLayer(newValue: OpenRailwayMapLayer) =
+        update(ORM_LAYER, newValue.name)
+
     suspend fun updateTravelynxAutoCheckin(newValue: Boolean) =
         update(TRAVELYNX_AUTO_CHECKIN, newValue)
 

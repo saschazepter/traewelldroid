@@ -10,7 +10,6 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.map
 import androidx.lifecycle.viewModelScope
-import com.jcloquell.androidsecurestorage.SecureStorage
 import de.hbch.traewelling.TraewelldroidApplication
 import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.AuthManager
@@ -21,40 +20,41 @@ import de.hbch.traewelling.api.models.status.StatusVisibility
 import de.hbch.traewelling.api.models.user.User
 import de.hbch.traewelling.api.safeDataApiCall
 import de.hbch.traewelling.api.safeUnitApiCall
+import de.hbch.traewelling.data.repositories.SecretsRepository
 import de.hbch.traewelling.ui.login.LoginActivity
 import de.hbch.traewelling.util.removeDynamicShortcuts
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.unifiedpush.android.connector.UnifiedPush
 
 class LoggedInUserViewModel(application: Application) : AndroidViewModel(application) {
     private val traewellingApi = (application as TraewelldroidApplication).traewellingApi
 
-    private val _user = MutableLiveData<User?>()
-
-    val user: LiveData<User?> get() = _user
+    val user: LiveData<User?> get() = loggedInUser
 
     val username: LiveData<String>
-        get() = _user.map { user ->
+        get() = loggedInUser.map { user ->
             user?.username ?: ""
         }
     val home: LiveData<Station?>
-        get() = _user.map { user ->
+        get() = loggedInUser.map { user ->
             user?.home
         }
 
     val defaultStatusVisibility: StatusVisibility
-        get() = _user.value?.defaultStatusVisibility ?: StatusVisibility.PUBLIC
+        get() = loggedInUser.value?.defaultStatusVisibility ?: StatusVisibility.PUBLIC
 
     val currentStatus = MutableLiveData<Status?>(null)
 
     fun setHomelandStation(station: Station) {
-        _user.value?.home = station
+        loggedInUser.value?.home = station
     }
 
-    val loggedInUser: LiveData<User?> get() = _user
+    val loggedInUser: LiveData<User?>
+        field = MutableLiveData<User?>()
 
-    private val _lastVisitedStations = MutableLiveData<List<Station>?>(null)
-    val lastVisitedStations: LiveData<List<Station>?> get() = _lastVisitedStations
+    val lastVisitedStations: LiveData<List<Station>?>
+        field = MutableLiveData<List<Station>?>(null)
 
     fun getLoggedInUser() {
         viewModelScope.launch {
@@ -63,9 +63,16 @@ class LoggedInUserViewModel(application: Application) : AndroidViewModel(applica
                     traewellingApi.authService.getLoggedInUser()
                 }
             ) {
-                is ApiResult.Success -> _user.postValue(result.data)
-                is ApiResult.HttpError -> Log.e("UserViewModel", "HTTP ${result.code}: ${result.errorBody}")
-                is ApiResult.NetworkError -> Log.e("UserViewModel", result.throwable.stackTraceToString())
+                is ApiResult.Success -> loggedInUser.postValue(result.data)
+                is ApiResult.HttpError -> Log.e(
+                    "UserViewModel",
+                    "HTTP ${result.code}: ${result.errorBody}"
+                )
+
+                is ApiResult.NetworkError -> Log.e(
+                    "UserViewModel",
+                    result.throwable.stackTraceToString()
+                )
             }
         }
     }
@@ -74,31 +81,26 @@ class LoggedInUserViewModel(application: Application) : AndroidViewModel(applica
         return safeUnitApiCall(reportError = false) { traewellingApi.authService.logout() }.isSuccess
     }
 
-    fun logoutWithRestart(context: Context) {
-        val secureStorage = SecureStorage(context)
-        val webhookUserId = secureStorage.getObject(SharedValues.SS_WEBHOOK_USER_ID, String::class.java)
-        val webhookId = secureStorage.getObject(SharedValues.SS_TRWL_WEBHOOK_ID, Int::class.java)
+    suspend fun logoutWithRestart(context: Context) {
+        val secretsRepository = SecretsRepository(context)
+        val secrets = secretsRepository.secretsFlow().first()
+        val webhookUserId = secrets.webhookUserId
+        val webhookId = secrets.trwlWebhookId
 
-        viewModelScope.launch {
-            safeUnitApiCall(logError = false, reportError = false) {
-                WebhookRelayApi.service.deleteWebhookUser(webhookUserId ?: "")
-            }
-            safeUnitApiCall(logError = false, reportError = false) {
-                traewellingApi.authService.deleteWebhook(webhookId ?: -1)
-            }
-            logout()
-            resetApplication(context)
+        safeUnitApiCall(logError = false, reportError = false) {
+            WebhookRelayApi.service.deleteWebhookUser(webhookUserId)
         }
+        safeUnitApiCall(logError = false, reportError = false) {
+            traewellingApi.authService.deleteWebhook(webhookId)
+        }
+        logout()
+        resetApplication(context)
+
     }
 
-    fun resetApplication(context: Context) {
-        val secureStorage = SecureStorage(context)
-        secureStorage.removeObject(SharedValues.SS_UP_ENDPOINT)
-        secureStorage.removeObject(SharedValues.SS_WEBHOOK_USER_ID)
-        secureStorage.removeObject(SharedValues.SS_JWT)
-        secureStorage.removeObject(SharedValues.SS_NOTIFICATIONS_ENABLED)
-        secureStorage.removeObject(SharedValues.SS_REFRESH_TOKEN)
-        secureStorage.removeObject(SharedValues.SS_TRWL_WEBHOOK_ID)
+    suspend fun resetApplication(context: Context) {
+        val secretsRepository = SecretsRepository(context)
+        secretsRepository.resetApplication()
         AuthManager.getInstance(context).logout()
         UnifiedPush.unregisterApp(context)
         context.removeDynamicShortcuts()
@@ -110,7 +112,7 @@ class LoggedInUserViewModel(application: Application) : AndroidViewModel(applica
         viewModelScope.launch {
             safeDataApiCall(reportError = false) { traewellingApi.authService.getLastVisitedStations() }
                 .getOrNull()
-                ?.let { _lastVisitedStations.postValue(it) }
+                ?.let { lastVisitedStations.postValue(it) }
         }
     }
 
