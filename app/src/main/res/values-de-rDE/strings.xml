@@ -73,8 +73,8 @@
     <string name="product_type_ferry">Schiff</string>
     <string name="product_type_taxi">Taxi</string>
     <string name="product_type_regional_express">Interregio</string>
-    <string name="product_type_national_express">Fernverkehr (ICE/ECE)</string>
-    <string name="product_type_national">Fernverkehr (IC/EC)</string>
+    <string name="product_type_national_express">InterCity</string>
+    <string name="product_type_national">Regionalexpress</string>
     <string name="product_type_plane">Flugzeug</string>
     <string name="product_type_freight_train">Güterzug</string>
     <string name="product_type_coach">Fernbus</string>
@@ -213,7 +213,7 @@
     <string name="channel_description_mastodon_errors">Auftretende Fehler beim Teilen zu Mastodon</string>
     <string name="channel_joined_users">Mitreisende</string>
     <string name="channel_description_joined_users">Nutzer:innen, die sich auch in deinen eingecheckten Verbindungen befinden</string>
-    <string name="channel_follows">Folgen</string>
+    <string name="channel_follows">Gefolgt</string>
     <string name="channel_description_follows">Folgeanfragen, Nutzer:innen, die dir folgen, …</string>
     <string name="channel_event_suggestions">Eventvorschläge</string>
     <string name="channel_description_event_suggestions">Bearbeitete Eventvorschläge</string>
