@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -20,8 +19,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +43,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -107,14 +103,21 @@ import de.hbch.traewelling.api.models.trip.Stopover
 import de.hbch.traewelling.api.models.trip.Trip
 import de.hbch.traewelling.shared.CheckInViewModel
 import de.hbch.traewelling.theme.AppTypography
+import de.hbch.traewelling.theme.CancelledCardDark
+import de.hbch.traewelling.theme.CancelledCardLight
+import de.hbch.traewelling.theme.CancelledTextDark
+import de.hbch.traewelling.theme.CancelledTextLight
 import de.hbch.traewelling.theme.LineIconStyle
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
 import de.hbch.traewelling.theme.TraewelldroidDark
 import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.DataLoading
+import de.hbch.traewelling.ui.composables.ExpressiveItemEntrance
+import de.hbch.traewelling.ui.composables.JourneyTravelTypeIcon
 import de.hbch.traewelling.ui.composables.LineIcon
 import de.hbch.traewelling.ui.composables.LineIconView
+import de.hbch.traewelling.ui.composables.RealtimeStatusTimeBlock
 import de.hbch.traewelling.ui.searchConnection.Platform
 import de.hbch.traewelling.util.colorFromHex
 import de.hbch.traewelling.util.getLocalTimeString
@@ -830,7 +833,7 @@ fun SelectDestinationContent(
                     else -> 1f
                 }
 
-                ExpressiveStopoverEntrance(
+                ExpressiveItemEntrance(
                     itemKey = keyedStop.key,
                     index = listIndex,
                     shouldStagger = initialEntranceActive,
@@ -939,7 +942,7 @@ private fun DestinationHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            TravelTypeBadgeIcon(
+            JourneyTravelTypeIcon(
                 iconRes = getTravelTypeIcon(trip.travelType, trip.category),
                 contentDescription = stringResource(getTravelTypeString(trip.travelType, trip.category)),
                 monochromeTint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1229,7 +1232,7 @@ private fun StopoverRow(
             exit = fadeOut(fadeOutSpec) + shrinkHorizontally(fastSpatialSpec)
         ) {
             Box(modifier = Modifier.padding(vertical = 12.dp)) {
-                StopoverTimeBlock(
+                RealtimeStatusTimeBlock(
                     planned = plannedTime,
                     real = realTime,
                     isCancelled = isCancelled,
@@ -1329,98 +1332,6 @@ private fun PerlschnurTrack(
 }
 
 @Composable
-private fun StopoverTimeBlock(
-    planned: ZonedDateTime,
-    real: ZonedDateTime?,
-    isCancelled: Boolean,
-    overrideText: String? = null
-) {
-    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val delayMinutes = real?.let { Duration.between(planned, it).toMinutes() } ?: 0L
-
-    Column(
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        if (isCancelled) {
-            Text(
-                text = getLocalTimeString(date = planned),
-                style = MaterialTheme.typography.titleMedium,
-                textDecoration = TextDecoration.LineThrough,
-                color = if (isDark) CancelledTimeDark else CancelledTimeLight
-            )
-            StatusPill(
-                text = stringResource(id = R.string.cancelled),
-                containerColor = if (isDark) AlertRedDark else AlertRedLight,
-                contentColor = Color.White
-            )
-        } else {
-            Text(
-                text = overrideText ?: getLocalTimeString(real ?: planned),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = when {
-                    delayMinutes > 5 -> if (isDark) MajorDelayTimeDark else AlertRedLight
-                    delayMinutes > 0 -> if (isDark) MinorDelayTimeDark else MinorDelayTimeLight
-                    real != null -> if (isDark) OnTimeDark else OnTimeLight
-                    else -> MaterialTheme.colorScheme.onSurface
-                }
-            )
-            if (delayMinutes > 0) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = getLocalTimeString(date = planned),
-                        style = MaterialTheme.typography.labelSmall,
-                        textDecoration = TextDecoration.LineThrough,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    StatusPill(
-                        text = "+$delayMinutes",
-                        containerColor = if (delayMinutes > 5) {
-                            if (isDark) AlertRedDark else AlertRedLight
-                        } else {
-                            MinorDelayPillBg
-                        },
-                        contentColor = if (delayMinutes > 5) Color.White else MinorDelayPillFg
-                    )
-                }
-            } else if (real != null) {
-                StatusPill(
-                    text = stringResource(id = R.string.on_time),
-                    containerColor = if (isDark) OnTimePillBgDark else OnTimePillBgLight,
-                    contentColor = Color.White
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatusPill(
-    text: String,
-    containerColor: Color,
-    contentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .background(containerColor, RoundedCornerShape(8.dp))
-            .padding(horizontal = 7.dp, vertical = 3.dp)
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = contentColor,
-            maxLines = 1
-        )
-    }
-}
-
-@Composable
 private fun formatTripDuration(from: ZonedDateTime, to: ZonedDateTime): String {
     val minutes = Duration.between(from, to).toMinutes().coerceAtLeast(0)
     val hours = (minutes / 60).toInt()
@@ -1433,58 +1344,6 @@ private fun formatTripDuration(from: ZonedDateTime, to: ZonedDateTime): String {
         )
         hours > 0 -> stringResource(R.string.duration_hours, hours)
         else -> stringResource(R.string.duration_minutes, remainingMinutes)
-    }
-}
-
-@Composable
-private fun ExpressiveStopoverEntrance(
-    itemKey: String,
-    index: Int,
-    shouldStagger: Boolean,
-    animatedKeys: MutableSet<String>,
-    isPreview: Boolean,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    val motionScheme = MaterialTheme.motionScheme
-    val spatialSpec = motionScheme.defaultSpatialSpec<Float>()
-    val effectsSpec = motionScheme.defaultEffectsSpec<Float>()
-    val shouldAnimate = remember(itemKey) {
-        !isPreview && shouldStagger && itemKey !in animatedKeys
-    }
-    val slideScaleProgress = remember(itemKey) {
-        Animatable(if (shouldAnimate) 0f else 1f)
-    }
-    val alphaProgress = remember(itemKey) {
-        Animatable(if (shouldAnimate) 0f else 1f)
-    }
-    val translateOffsetPx = with(LocalDensity.current) { 28.dp.toPx() }
-
-    LaunchedEffect(itemKey) {
-        animatedKeys.add(itemKey)
-        if (shouldAnimate) {
-            delay((index.coerceAtMost(8) * 35L).milliseconds)
-            launch {
-                alphaProgress.animateTo(1f, effectsSpec)
-            }
-            launch {
-                slideScaleProgress.animateTo(1f, spatialSpec)
-            }
-        }
-    }
-
-    Box(
-        modifier = modifier.graphicsLayer {
-            val spatial = slideScaleProgress.value
-            val alphaValue = alphaProgress.value.coerceIn(0f, 1f)
-            alpha = alphaValue
-            translationY = (1f - spatial) * translateOffsetPx
-            val scale = 0.96f + 0.04f * spatial
-            scaleX = scale
-            scaleY = scale
-        }
-    ) {
-        content()
     }
 }
 
@@ -1508,54 +1367,6 @@ private fun rememberSegmentedStopShape(topRadius: Dp, bottomRadius: Dp): Shape {
         bottomEnd = animatedBottom
     )
 }
-
-private val multicolorTravelIcons = setOf(
-    R.drawable.ic_suburban,
-    R.drawable.ic_subway,
-    R.drawable.ic_tram,
-    R.drawable.ic_bus
-)
-
-@Composable
-private fun TravelTypeBadgeIcon(
-    iconRes: Int,
-    contentDescription: String?,
-    modifier: Modifier = Modifier,
-    monochromeTint: Color = LocalContentColor.current
-) {
-    if (iconRes in multicolorTravelIcons) {
-        Image(
-            painter = painterResource(id = iconRes),
-            contentDescription = contentDescription,
-            modifier = modifier
-        )
-    } else {
-        Icon(
-            painter = painterResource(id = iconRes),
-            contentDescription = contentDescription,
-            tint = monochromeTint,
-            modifier = modifier
-        )
-    }
-}
-
-private val OnTimeLight = Color(0xFF147A2E)
-private val OnTimeDark = Color(0xFF4ADE80)
-private val OnTimePillBgLight = Color(0xFF1B7F32)
-private val OnTimePillBgDark = Color(0xFF2E7D32)
-private val MinorDelayTimeLight = Color(0xFFC65100)
-private val MinorDelayTimeDark = Color(0xFFFFB74D)
-private val MinorDelayPillBg = Color(0xFFFFB300)
-private val MinorDelayPillFg = Color(0xFF1F1400)
-private val MajorDelayTimeDark = Color(0xFFFF6B6B)
-private val AlertRedLight = Color(0xFFB71C1C)
-private val AlertRedDark = Color(0xFFC62828)
-private val CancelledCardLight = Color(0xFFFFE4E6)
-private val CancelledCardDark = Color(0xFF3F1D20)
-private val CancelledTextLight = Color(0xFF5A2E31)
-private val CancelledTextDark = Color(0xFFEBC8CA)
-private val CancelledTimeLight = Color(0xFFB71C1C)
-private val CancelledTimeDark = Color(0xFFFFB4AB)
 
 private fun previewTrip(): Trip {
     val base = ZonedDateTime.of(2026, 12, 19, 13, 20, 0, 0, ZoneId.systemDefault())

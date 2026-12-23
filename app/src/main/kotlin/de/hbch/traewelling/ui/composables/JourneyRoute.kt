@@ -2,14 +2,13 @@ package de.hbch.traewelling.ui.composables
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -36,28 +35,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.trip.Stopover
+import de.hbch.traewelling.theme.AlertRedDark
+import de.hbch.traewelling.theme.AlertRedLight
+import de.hbch.traewelling.theme.CancelledTextDark
+import de.hbch.traewelling.theme.CancelledTextLight
+import de.hbch.traewelling.theme.CancelledTimeDark
+import de.hbch.traewelling.theme.CancelledTimeLight
+import de.hbch.traewelling.theme.delayPillColors
+import de.hbch.traewelling.theme.delayTimeColor
 import de.hbch.traewelling.util.colorFromHex
 import de.hbch.traewelling.util.getLocalTimeString
 import java.time.Duration
 import java.time.ZonedDateTime
 import kotlin.math.roundToInt
-
-private val OnTimeLight = Color(0xFF147A2E)
-private val OnTimeDark = Color(0xFF4ADE80)
-private val MinorDelayTimeLight = Color(0xFFC65100)
-private val MinorDelayTimeDark = Color(0xFFFFB74D)
-private val MinorDelayPillBg = Color(0xFFFFB300)
-private val MinorDelayPillFg = Color(0xFF1F1400)
-private val MajorDelayTimeDark = Color(0xFFFF6B6B)
-private val AlertRedLight = Color(0xFFB71C1C)
-private val AlertRedDark = Color(0xFFC62828)
-private val EarlyBlueLight = Color(0xFF1565C0)
-private val EarlyBlueDark = Color(0xFF64B5F6)
-private val EarlyBluePillDark = Color(0xFF1976D2)
-private val CancelledTextLight = Color(0xFF5A2E31)
-private val CancelledTextDark = Color(0xFFEBC8CA)
-private val CancelledTimeLight = Color(0xFFB71C1C)
-private val CancelledTimeDark = Color(0xFFFFB4AB)
 
 private val multicolorJourneyIcons = setOf(
     R.drawable.ic_suburban,
@@ -275,13 +265,16 @@ fun JourneyStationRow(
     val hasDeviation = delayMinutes != 0L
     val isEarly = delayMinutes < 0L
     val displayedTime = if (isCancelled) timePlanned else (timeReal ?: timePlanned)
-    val timeColor = when {
-        isCancelled -> if (isDark) CancelledTimeDark else CancelledTimeLight
-        delayMinutes > 5L -> if (isDark) MajorDelayTimeDark else AlertRedLight
-        delayMinutes > 0L -> if (isDark) MinorDelayTimeDark else MinorDelayTimeLight
-        isEarly -> if (isDark) EarlyBlueDark else EarlyBlueLight
-        timeReal != null -> if (isDark) OnTimeDark else OnTimeLight
-        else -> MaterialTheme.colorScheme.onSurface
+    val timeColor = if (isCancelled) {
+        if (isDark) CancelledTimeDark else CancelledTimeLight
+    } else {
+        delayTimeColor(
+            delayMinutes = delayMinutes,
+            hasRealTime = timeReal != null,
+            isDark = isDark,
+            fallbackColor = MaterialTheme.colorScheme.onSurface,
+            showEarly = true
+        )
     }
     val stationTextStyle = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, lineHeight = 24.sp)
 
@@ -334,25 +327,18 @@ fun JourneyStationRow(
                 textDecoration = if (isCancelled) TextDecoration.LineThrough else TextDecoration.None
             )
             if (isCancelled) {
-                Box(
-                    modifier = Modifier
-                        .background(
-                            color = if (isDark) AlertRedDark else AlertRedLight,
-                            shape = RoundedCornerShape(6.dp)
-                        )
-                        .padding(horizontal = 5.dp, vertical = 1.dp)
-                ) {
-                    Text(
-                        text = stringResource(id = R.string.cancelled),
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            lineHeight = 12.sp
-                        ),
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 1
-                    )
-                }
+                StatusPill(
+                    text = stringResource(id = R.string.cancelled),
+                    containerColor = if (isDark) AlertRedDark else AlertRedLight,
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(6.dp),
+                    contentPadding = PaddingValues(horizontal = 5.dp, vertical = 1.dp),
+                    textStyle = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 10.sp,
+                        lineHeight = 12.sp
+                    ),
+                    fontWeight = FontWeight.Bold
+                )
             } else if (hasDeviation) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -364,29 +350,19 @@ fun JourneyStationRow(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Box(
-                        modifier = Modifier
-                            .background(
-                                color = when {
-                                    isEarly -> if (isDark) EarlyBluePillDark else EarlyBlueLight
-                                    delayMinutes > 5L -> if (isDark) AlertRedDark else AlertRedLight
-                                    else -> MinorDelayPillBg
-                                },
-                                shape = RoundedCornerShape(6.dp)
-                            )
-                            .padding(horizontal = 5.dp, vertical = 1.dp)
-                    ) {
-                        Text(
-                            text = if (isEarly) delayMinutes.toString() else "+$delayMinutes",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                lineHeight = 12.sp
-                            ),
-                            fontWeight = FontWeight.Bold,
-                            color = if (isEarly || (delayMinutes > 5L)) Color.White else MinorDelayPillFg,
-                            maxLines = 1
-                        )
-                    }
+                    val pillColors = delayPillColors(delayMinutes = delayMinutes, isDark = isDark)
+                    StatusPill(
+                        text = if (isEarly) delayMinutes.toString() else "+$delayMinutes",
+                        containerColor = pillColors.containerColor,
+                        contentColor = pillColors.contentColor,
+                        shape = RoundedCornerShape(6.dp),
+                        contentPadding = PaddingValues(horizontal = 5.dp, vertical = 1.dp),
+                        textStyle = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            lineHeight = 12.sp
+                        ),
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }

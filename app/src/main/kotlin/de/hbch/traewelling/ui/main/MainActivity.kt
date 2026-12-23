@@ -61,6 +61,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -292,7 +293,7 @@ fun TraewelldroidApp(
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
-                if (consumed.y == 0f && available.y > 0f) {
+                if (available.y > 0f) {
                     appBarState.contentOffset = 0f
                     return Offset.Zero
                 }
@@ -312,8 +313,12 @@ fun TraewelldroidApp(
             override suspend fun onPreFling(available: Velocity): Velocity =
                 scrollBehavior.nestedScrollConnection.onPreFling(available)
 
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
-                scrollBehavior.nestedScrollConnection.onPostFling(consumed, available)
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                if (available.y > 0f) {
+                    appBarState.contentOffset = 0f
+                }
+                return scrollBehavior.nestedScrollConnection.onPostFling(consumed, available)
+            }
         }
     }
 
@@ -348,6 +353,8 @@ fun TraewelldroidApp(
     val density = LocalDensity.current
 
     LaunchedEffect(currentBackStack?.id) {
+        appBarState.contentOffset = 0f
+        appBarState.heightOffset = 0f
         if (currentScreen !is PersonalProfile) {
             topBarProfileState = null
         }
@@ -360,6 +367,23 @@ fun TraewelldroidApp(
         if (currentScreen !is CheckInRoute) {
             topBarCheckInState = null
         }
+    }
+
+    val activeCollapseProgressProvider: (() -> Float)? = when {
+        currentScreen is PersonalProfile -> topBarProfileState?.collapseProgressProvider
+        currentScreen is SearchConnectionRoute -> topBarStationState?.collapseProgressProvider
+        currentScreen is SelectDestinationRoute -> topBarDestinationState?.collapseProgressProvider
+        currentScreen is CheckInRoute -> topBarCheckInState?.collapseProgressProvider
+        else -> null
+    }
+    LaunchedEffect(activeCollapseProgressProvider) {
+        val provider = activeCollapseProgressProvider ?: return@LaunchedEffect
+        snapshotFlow { provider() <= 0f }
+            .collect { isAtTop ->
+                if (isAtTop) {
+                    appBarState.contentOffset = 0f
+                }
+            }
     }
 
     navController.addOnDestinationChangedListener { _, _, _ ->
@@ -550,7 +574,8 @@ fun TraewelldroidApp(
                                     LineIcon(
                                         lineName = destinationHeader.lineName,
                                         journeyNumber = null,
-                                        lineColorString = destinationHeader.lineColor
+                                        lineColorString = destinationHeader.lineColor,
+                                        maxWidth = 144.dp
                                     )
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_arrow_right),
@@ -604,7 +629,8 @@ fun TraewelldroidApp(
                                     LineIcon(
                                         lineName = checkInHeader.lineName,
                                         journeyNumber = null,
-                                        lineColorString = checkInHeader.lineColor
+                                        lineColorString = checkInHeader.lineColor,
+                                        maxWidth = 144.dp
                                     )
                                     Text(
                                         text = checkInHeader.title,
@@ -893,6 +919,9 @@ fun TraewelldroidApp(
                     if (topBarCheckInState?.ownerKey == ownerKey) {
                         topBarCheckInState = null
                     }
+                },
+                onTopBarResetColor = {
+                    appBarState.contentOffset = 0f
                 }
             )
 

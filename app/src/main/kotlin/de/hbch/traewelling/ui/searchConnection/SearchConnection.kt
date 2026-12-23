@@ -1,8 +1,6 @@
 package de.hbch.traewelling.ui.searchConnection
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -103,15 +101,30 @@ import de.hbch.traewelling.api.models.trip.ProductType
 import de.hbch.traewelling.shared.CheckInViewModel
 import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.shared.SettingsViewModel
+import de.hbch.traewelling.theme.AlertRedDark
+import de.hbch.traewelling.theme.AlertRedLight
 import de.hbch.traewelling.theme.AppTypography
+import de.hbch.traewelling.theme.CancelledCardDark
+import de.hbch.traewelling.theme.CancelledCardLight
+import de.hbch.traewelling.theme.CancelledPlatformBgDark
+import de.hbch.traewelling.theme.CancelledPlatformBgLight
+import de.hbch.traewelling.theme.CancelledPlatformFgDark
+import de.hbch.traewelling.theme.CancelledPlatformFgLight
+import de.hbch.traewelling.theme.CancelledTextDark
+import de.hbch.traewelling.theme.CancelledTextLight
 import de.hbch.traewelling.theme.MainTheme
+import de.hbch.traewelling.theme.PlatformBlueDark
+import de.hbch.traewelling.theme.PlatformBlueLight
 import de.hbch.traewelling.theme.TraewelldroidDark
 import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.DataLoading
+import de.hbch.traewelling.ui.composables.ExpressiveItemEntrance
+import de.hbch.traewelling.ui.composables.JourneyTravelTypeIcon
 import de.hbch.traewelling.ui.composables.LineIcon
 import de.hbch.traewelling.ui.composables.LineIconView
 import de.hbch.traewelling.ui.composables.PullToRefreshHapticBox
 import de.hbch.traewelling.ui.composables.PullToRefreshInlineIndicator
+import de.hbch.traewelling.ui.composables.RealtimeStatusTimeBlock
 import de.hbch.traewelling.ui.search.Search
 import de.hbch.traewelling.util.getLastDestination
 import de.hbch.traewelling.util.getLocalTimeString
@@ -122,7 +135,6 @@ import de.hbch.traewelling.util.performSegmentTickHaptic
 import de.hbch.traewelling.util.performToggleHaptic
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -629,7 +641,7 @@ fun SearchConnection(
                                         modifier = Modifier.size(16.dp)
                                     )
                                 } else {
-                                    TravelTypeBadgeIcon(
+                                    JourneyTravelTypeIcon(
                                         iconRes = filter.iconRes,
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp)
@@ -694,7 +706,7 @@ fun SearchConnection(
                         val shape = rememberSegmentedItemShape(index, keyedTrips.lastIndex)
                         val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
-                        ExpressiveDepartureEntrance(
+                        ExpressiveItemEntrance(
                             itemKey = itemKey,
                             index = index,
                             shouldStagger = initialEntranceActive,
@@ -866,58 +878,6 @@ private fun ToolbarDirectionButton(
 }
 
 @Composable
-private fun ExpressiveDepartureEntrance(
-    itemKey: String,
-    index: Int,
-    shouldStagger: Boolean,
-    animatedKeys: MutableSet<String>,
-    isPreview: Boolean,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    val motionScheme = MaterialTheme.motionScheme
-    val spatialSpec = motionScheme.defaultSpatialSpec<Float>()
-    val effectsSpec = motionScheme.defaultEffectsSpec<Float>()
-    val shouldAnimate = remember(itemKey) {
-        !isPreview && shouldStagger && itemKey !in animatedKeys
-    }
-    val slideScaleProgress = remember(itemKey) {
-        Animatable(if (shouldAnimate) 0f else 1f)
-    }
-    val alphaProgress = remember(itemKey) {
-        Animatable(if (shouldAnimate) 0f else 1f)
-    }
-    val translateOffsetPx = with(LocalDensity.current) { 28.dp.toPx() }
-
-    LaunchedEffect(itemKey) {
-        animatedKeys.add(itemKey)
-        if (shouldAnimate) {
-            delay((index.coerceAtMost(8) * 35).milliseconds)
-            launch {
-                alphaProgress.animateTo(1f, effectsSpec)
-            }
-            launch {
-                slideScaleProgress.animateTo(1f, spatialSpec)
-            }
-        }
-    }
-
-    Box(
-        modifier = modifier.graphicsLayer {
-            val spatial = slideScaleProgress.value
-            val alphaValue = alphaProgress.value.coerceIn(0f, 1f)
-            alpha = alphaValue
-            translationY = (1f - spatial) * translateOffsetPx
-            val scale = 0.96f + 0.04f * spatial
-            scaleX = scale
-            scaleY = scale
-        }
-    ) {
-        content()
-    }
-}
-
-@Composable
 private fun rememberSegmentedItemShape(index: Int, lastIndex: Int): Shape {
     val spatialSpec = MaterialTheme.motionScheme.fastSpatialSpec<androidx.compose.ui.unit.Dp>()
     val topRadius by animateDpAsState(
@@ -970,11 +930,6 @@ fun ConnectionListItem(
 ) {
     val isPreview = LocalInspectionMode.current
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val delayMinutes = if (departureReal != null) {
-        Duration.between(departurePlanned, departureReal).toMinutes()
-    } else {
-        0L
-    }
 
     Row(
         modifier = modifier,
@@ -990,7 +945,7 @@ fun ConnectionListItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                TravelTypeBadgeIcon(
+                JourneyTravelTypeIcon(
                     iconRes = getTravelTypeIcon(travelType, productType),
                     contentDescription = stringResource(getTravelTypeString(travelType, productType)),
                     monochromeTint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1041,116 +996,13 @@ fun ConnectionListItem(
         }
 
         // Right: time + status pill
-        Column(
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            if (isCancelled) {
-                Text(
-                    text = getLocalTimeString(date = departurePlanned),
-                    style = MaterialTheme.typography.titleMedium,
-                    textDecoration = TextDecoration.LineThrough,
-                    color = if (isDark) CancelledTimeDark else CancelledTimeLight
-                )
-                StatusPill(
-                    text = stringResource(id = R.string.cancelled),
-                    containerColor = if (isDark) AlertRedDark else AlertRedLight,
-                    contentColor = Color.White
-                )
-            } else {
-                Text(
-                    text = getLocalTimeString(departureReal ?: departurePlanned),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = when {
-                        delayMinutes > 5 -> if (isDark) MajorDelayTimeDark else AlertRedLight
-                        delayMinutes > 0 -> if (isDark) MinorDelayTimeDark else MinorDelayTimeLight
-                        departureReal != null -> if (isDark) OnTimeDark else OnTimeLight
-                        else -> MaterialTheme.colorScheme.onSurface
-                    }
-                )
-                if (delayMinutes > 0) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = getLocalTimeString(date = departurePlanned),
-                            style = MaterialTheme.typography.labelSmall,
-                            textDecoration = TextDecoration.LineThrough,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        StatusPill(
-                            text = "+$delayMinutes",
-                            containerColor = if (delayMinutes > 5) {
-                                if (isDark) AlertRedDark else AlertRedLight
-                            } else {
-                                MinorDelayPillBg
-                            },
-                            contentColor = if (delayMinutes > 5) {
-                                Color.White
-                            } else {
-                                MinorDelayPillFg
-                            }
-                        )
-                    }
-                } else if (departureReal != null) {
-                    StatusPill(
-                        text = stringResource(id = R.string.on_time),
-                        containerColor = if (isDark) OnTimePillBgDark else OnTimePillBgLight,
-                        contentColor = Color.White
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatusPill(
-    text: String,
-    containerColor: Color,
-    contentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .background(containerColor, RoundedCornerShape(8.dp))
-            .padding(horizontal = 7.dp, vertical = 3.dp)
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = contentColor,
-            maxLines = 1
+        RealtimeStatusTimeBlock(
+            planned = departurePlanned,
+            real = departureReal,
+            isCancelled = isCancelled
         )
     }
 }
-
-private val PlatformBlueLight = Color(0xFF003B7E)
-private val PlatformBlueDark = Color(0xFF0D47A1)
-private val OnTimeLight = Color(0xFF147A2E)
-private val OnTimeDark = Color(0xFF4ADE80)
-private val OnTimePillBgLight = Color(0xFF1B7F32)
-private val OnTimePillBgDark = Color(0xFF2E7D32)
-private val MinorDelayTimeLight = Color(0xFFC65100)
-private val MinorDelayTimeDark = Color(0xFFFFB74D)
-private val MinorDelayPillBg = Color(0xFFFFB300)
-private val MinorDelayPillFg = Color(0xFF1F1400)
-private val MajorDelayTimeDark = Color(0xFFFF6B6B)
-private val AlertRedLight = Color(0xFFB71C1C)
-private val AlertRedDark = Color(0xFFC62828)
-private val CancelledCardLight = Color(0xFFFFE4E6)
-private val CancelledCardDark = Color(0xFF3F1D20)
-private val CancelledTextLight = Color(0xFF5A2E31)
-private val CancelledTextDark = Color(0xFFEBC8CA)
-private val CancelledTimeLight = Color(0xFFB71C1C)
-private val CancelledTimeDark = Color(0xFFFFB4AB)
-private val CancelledPlatformBgLight = Color(0xFFE5CFD1)
-private val CancelledPlatformBgDark = Color(0xFF5E3135)
-private val CancelledPlatformFgLight = Color(0xFF4A1F23)
-private val CancelledPlatformFgDark = Color(0xFFFFCDD2)
 
 @Composable
 fun Platform(
@@ -1190,36 +1042,6 @@ fun Platform(
                 textDecoration = if (isCancelled) TextDecoration.LineThrough else TextDecoration.None
             )
         }
-    }
-}
-
-private val multicolorTravelIcons = setOf(
-    R.drawable.ic_suburban,
-    R.drawable.ic_subway,
-    R.drawable.ic_tram,
-    R.drawable.ic_bus
-)
-
-@Composable
-private fun TravelTypeBadgeIcon(
-    iconRes: Int,
-    contentDescription: String?,
-    modifier: Modifier = Modifier,
-    monochromeTint: Color = LocalContentColor.current
-) {
-    if (iconRes in multicolorTravelIcons) {
-        Image(
-            painter = painterResource(id = iconRes),
-            contentDescription = contentDescription,
-            modifier = modifier
-        )
-    } else {
-        Icon(
-            painter = painterResource(id = iconRes),
-            contentDescription = contentDescription,
-            tint = monochromeTint,
-            modifier = modifier
-        )
     }
 }
 

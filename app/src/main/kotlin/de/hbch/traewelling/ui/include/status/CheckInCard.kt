@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -419,16 +418,14 @@ private fun CheckInJourneyDetails(
                 LineIconView(
                     lineName = line,
                     lineColorString = lineColorString,
-                    textColorString = textColorString,
-                    pillPadding = PaddingValues(horizontal = 6.dp, vertical = 1.dp)
+                    textColorString = textColorString
                 )
             } else {
                 LineIcon(
                     lineName = line,
                     journeyNumber = journeyNumber,
                     lineColorString = lineColorString,
-                    textColorString = textColorString,
-                    pillPadding = PaddingValues(horizontal = 6.dp, vertical = 1.dp)
+                    textColorString = textColorString
                 )
             }
             Text(

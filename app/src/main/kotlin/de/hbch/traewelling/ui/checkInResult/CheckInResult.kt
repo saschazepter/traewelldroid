@@ -13,7 +13,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -75,7 +74,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -101,13 +99,27 @@ import de.hbch.traewelling.shared.SharedValues
 import de.hbch.traewelling.theme.AppTypography
 import de.hbch.traewelling.theme.LineIconStyle
 import de.hbch.traewelling.theme.MainTheme
+import de.hbch.traewelling.theme.OnSuccessContainerDark
+import de.hbch.traewelling.theme.OnSuccessContainerLight
+import de.hbch.traewelling.theme.OnTimeDark
+import de.hbch.traewelling.theme.OnTimeLight
+import de.hbch.traewelling.theme.OnWarningContainerDark
+import de.hbch.traewelling.theme.OnWarningContainerLight
+import de.hbch.traewelling.theme.SuccessContainerDark
+import de.hbch.traewelling.theme.SuccessContainerLight
 import de.hbch.traewelling.theme.TraewelldroidDark
+import de.hbch.traewelling.theme.WarningContainerDark
+import de.hbch.traewelling.theme.WarningContainerLight
+import de.hbch.traewelling.theme.delayTimeColor
 import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.ContentDialog
+import de.hbch.traewelling.ui.composables.ExpressiveSectionEntrance
+import de.hbch.traewelling.ui.composables.JourneyTravelTypeIcon
 import de.hbch.traewelling.ui.composables.LineIcon
 import de.hbch.traewelling.ui.composables.LineIconView
 import de.hbch.traewelling.ui.composables.ProfilePicture
 import de.hbch.traewelling.ui.composables.SharePicDialog
+import de.hbch.traewelling.ui.composables.segmentedShape
 import de.hbch.traewelling.util.getFormattedDistance
 import de.hbch.traewelling.ui.user.getDurationString
 import de.hbch.traewelling.util.ReviewRequest
@@ -128,30 +140,6 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
-
-private val SuccessContainerLight = Color(0xFFD7F2DC)
-private val SuccessContainerDark = Color(0xFF163D22)
-private val OnSuccessContainerLight = Color(0xFF0A4A1C)
-private val OnSuccessContainerDark = Color(0xFF9DF0AE)
-
-private val WarningContainerLight = Color(0xFFFFECCC)
-private val WarningContainerDark = Color(0xFF46300A)
-private val OnWarningContainerLight = Color(0xFF5C3500)
-private val OnWarningContainerDark = Color(0xFFFFDC9C)
-
-private val OnTimeLight = Color(0xFF147A2E)
-private val OnTimeDark = Color(0xFF4ADE80)
-private val MinorDelayTimeLight = Color(0xFFC65100)
-private val MinorDelayTimeDark = Color(0xFFFFB74D)
-private val MajorDelayTimeDark = Color(0xFFFF6B6B)
-private val AlertRedLight = Color(0xFFB71C1C)
-
-private val multicolorTravelIcons = setOf(
-    R.drawable.ic_suburban,
-    R.drawable.ic_subway,
-    R.drawable.ic_tram,
-    R.drawable.ic_bus,
-)
 
 private data class ResultCoTravellerItem(
     val statusId: Int,
@@ -747,7 +735,7 @@ private fun ResultRouteCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                TravelTypeBadgeIcon(
+                JourneyTravelTypeIcon(
                     iconRes = summary.travelTypeIcon,
                     contentDescription = stringResource(summary.travelTypeLabel),
                     monochromeTint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1069,7 +1057,7 @@ private fun IssueHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    TravelTypeBadgeIcon(
+                    JourneyTravelTypeIcon(
                         iconRes = travelTypeIcon,
                         contentDescription = stringResource(travelTypeLabel),
                         monochromeTint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1625,12 +1613,12 @@ private fun punctualityTimeColor(
     } else {
         0L
     }
-    return when {
-        delayMinutes > 5 -> if (isDark) MajorDelayTimeDark else AlertRedLight
-        delayMinutes > 0 -> if (isDark) MinorDelayTimeDark else MinorDelayTimeLight
-        real != null -> if (isDark) OnTimeDark else OnTimeLight
-        else -> fallbackColor
-    }
+    return delayTimeColor(
+        delayMinutes = delayMinutes,
+        hasRealTime = real != null,
+        isDark = isDark,
+        fallbackColor = fallbackColor
+    )
 }
 
 @Composable
@@ -1677,71 +1665,6 @@ private fun RouteStopTimeText(
         }
     }
 }
-
-@Composable
-private fun TravelTypeBadgeIcon(
-    @DrawableRes iconRes: Int,
-    contentDescription: String?,
-    monochromeTint: Color,
-    modifier: Modifier = Modifier
-) {
-    if (iconRes in multicolorTravelIcons) {
-        Image(
-            painter = painterResource(id = iconRes),
-            contentDescription = contentDescription,
-            modifier = modifier
-        )
-    } else {
-        Icon(
-            painter = painterResource(id = iconRes),
-            contentDescription = contentDescription,
-            tint = monochromeTint,
-            modifier = modifier
-        )
-    }
-}
-
-@Composable
-private fun ExpressiveSectionEntrance(
-    index: Int,
-    isPreview: Boolean,
-    content: @Composable () -> Unit
-) {
-    val motionScheme = MaterialTheme.motionScheme
-    val spatialSpec = motionScheme.defaultSpatialSpec<Float>()
-    val effectsSpec = motionScheme.defaultEffectsSpec<Float>()
-    val slideScaleProgress = remember { Animatable(if (isPreview) 1f else 0f) }
-    val alphaProgress = remember { Animatable(if (isPreview) 1f else 0f) }
-    val translateOffsetPx = with(LocalDensity.current) { 24.dp.toPx() }
-
-    LaunchedEffect(Unit) {
-        if (!isPreview) {
-            delay((index * 45).milliseconds)
-            launch { alphaProgress.animateTo(1f, effectsSpec) }
-            launch { slideScaleProgress.animateTo(1f, spatialSpec) }
-        }
-    }
-
-    Box(
-        modifier = Modifier.graphicsLayer {
-            val spatial = slideScaleProgress.value
-            alpha = alphaProgress.value.coerceIn(0f, 1f)
-            translationY = (1f - spatial) * translateOffsetPx
-            val scale = 0.97f + 0.03f * spatial
-            scaleX = scale
-            scaleY = scale
-        }
-    ) {
-        content()
-    }
-}
-
-private fun segmentedShape(index: Int, lastIndex: Int): RoundedCornerShape = RoundedCornerShape(
-    topStart = if (lastIndex <= 0 || index == 0) 24.dp else 6.dp,
-    topEnd = if (lastIndex <= 0 || index == 0) 24.dp else 6.dp,
-    bottomStart = if (lastIndex <= 0 || index == lastIndex) 24.dp else 6.dp,
-    bottomEnd = if (lastIndex <= 0 || index == lastIndex) 24.dp else 6.dp
-)
 
 // Kept public because StatusDetail.kt reuses this row composable.
 @Composable

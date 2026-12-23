@@ -119,19 +119,33 @@ import de.hbch.traewelling.api.models.trip.Trip
 import de.hbch.traewelling.api.models.user.User
 import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.shared.SettingsViewModel
+import de.hbch.traewelling.theme.AlertRedDark
+import de.hbch.traewelling.theme.AlertRedLight
+import de.hbch.traewelling.theme.CancelledTextDark
+import de.hbch.traewelling.theme.CancelledTextLight
 import de.hbch.traewelling.theme.HeartRed
 import de.hbch.traewelling.theme.MainTheme
+import de.hbch.traewelling.theme.MajorDelayTimeDark
+import de.hbch.traewelling.theme.OnWarningContainerDark
+import de.hbch.traewelling.theme.OnWarningContainerLight
 import de.hbch.traewelling.theme.StarYellow
+import de.hbch.traewelling.theme.WarningContainerDark
+import de.hbch.traewelling.theme.WarningContainerLight
+import de.hbch.traewelling.theme.delayPillColors
+import de.hbch.traewelling.theme.delayTimeColor
 import de.hbch.traewelling.ui.checkInResult.CoTraveller
 import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.ContentDialog
+import de.hbch.traewelling.ui.composables.ExpressiveSectionEntrance
 import de.hbch.traewelling.ui.composables.OpenRailwayMapView
 import de.hbch.traewelling.ui.composables.ProfilePicture
 import de.hbch.traewelling.ui.composables.PullToRefreshHapticBox
 import de.hbch.traewelling.ui.composables.RoutePolylineLayer
 import de.hbch.traewelling.ui.composables.SharePicDialog
+import de.hbch.traewelling.ui.composables.StatusPill
 import de.hbch.traewelling.ui.composables.extractPositionsFromGeoJson
 import de.hbch.traewelling.ui.composables.resolveLineColor
+import de.hbch.traewelling.ui.composables.segmentedShape
 import de.hbch.traewelling.ui.composables.toBoundingBox
 import de.hbch.traewelling.ui.composables.toInitialCameraPosition
 import de.hbch.traewelling.ui.include.status.CheckInCard
@@ -143,7 +157,6 @@ import de.hbch.traewelling.util.getLocalTimeString
 import de.hbch.traewelling.util.performToggleHaptic
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.maplibre.compose.camera.CameraAnimation
@@ -158,32 +171,6 @@ import java.time.format.FormatStyle
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
-private val WarningBgLight = Color(0xFFFFECCC)
-private val WarningBgDark = Color(0xFF46300A)
-private val WarningFgLight = Color(0xFF5C3500)
-private val WarningFgDark = Color(0xFFFFDC9C)
-
-private val OnTimeLight = Color(0xFF147A2E)
-private val OnTimeDark = Color(0xFF4ADE80)
-private val MinorDelayLight = Color(0xFFC65100)
-private val MinorDelayDark = Color(0xFFFFB74D)
-private val MinorDelayPillBg = Color(0xFFFFB300)
-private val MinorDelayPillFg = Color(0xFF1F1400)
-private val AlertRedLight = Color(0xFFB71C1C)
-private val AlertRedDark = Color(0xFFC62828)
-private val AlertRedTextDark = Color(0xFFFF6B6B)
-private val EarlyBlueLight = Color(0xFF1565C0)
-private val EarlyBlueDark = Color(0xFF64B5F6)
-private val CancelledTextLight = Color(0xFF5A2E31)
-private val CancelledTextDark = Color(0xFFEBC8CA)
-
-private fun segmentedShape(index: Int, lastIndex: Int): RoundedCornerShape = RoundedCornerShape(
-    topStart = if ((lastIndex <= 0) || (index == 0)) 20.dp else 6.dp,
-    topEnd = if ((lastIndex <= 0) || (index == 0)) 20.dp else 6.dp,
-    bottomStart = if ((lastIndex <= 0) || (index == lastIndex)) 20.dp else 6.dp,
-    bottomEnd = if ((lastIndex <= 0) || (index == lastIndex)) 20.dp else 6.dp,
-)
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun StatusDetail(
@@ -195,7 +182,8 @@ fun StatusDetail(
     statusEdit: (Status) -> Unit = { },
     loggedInUserViewModel: LoggedInUserViewModel? = null,
     userSelected: (String, Boolean, Boolean) -> Unit = { _, _, _ -> },
-    statusSelected: (Int) -> Unit = { }
+    statusSelected: (Int) -> Unit = { },
+    onScrolledToTop: () -> Unit = { }
 ) {
     val statusDetailViewModel: StatusDetailViewModel = viewModel()
     val checkInCardViewModel: CheckInCardViewModel = viewModel()
@@ -208,6 +196,14 @@ fun StatusDetail(
     val displayTagsInCard by settingsViewModel.displayTagsInCard.observeAsState(true)
     val loggedInUser = loggedInUserViewModel?.loggedInUser?.value
     val scrollState = rememberScrollState()
+    LaunchedEffect(scrollState) {
+        snapshotFlow { scrollState.value == 0 }
+            .collect { isAtTop ->
+                if (isAtTop) {
+                    onScrolledToTop()
+                }
+            }
+    }
     val pullRefreshState = rememberPullToRefreshState()
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val topBarInset = statusBarTop + 64.dp
@@ -472,7 +468,8 @@ fun StatusDetail(
                         }
                     }
                     displayMap == false -> {
-                        ExpressiveDetailSectionEntrance(index = 0, isPreview = isPreview) {
+                        ExpressiveSectionEntrance(
+                index = 0, isPreview = isPreview) {
                             Surface(
                                 shape = RoundedCornerShape(20.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainer,
@@ -517,7 +514,8 @@ fun StatusDetail(
                         // V2 Moderation notice (only present for the status owner)
                         val moderation = statusV2?.moderation
                         if (moderation != null && moderation.hasActiveNotice) {
-                            ExpressiveDetailSectionEntrance(index = sectionIndex++, isPreview = isPreview) {
+                            ExpressiveSectionEntrance(
+                index = sectionIndex++, isPreview = isPreview) {
                                 ModerationNoticeBanner(
                                     moderation = moderation,
                                     modifier = Modifier.fillMaxWidth()
@@ -530,7 +528,8 @@ fun StatusDetail(
                         if (currentV2 != null && currentV2.isCreatedByOtherUser) {
                             val creator = currentV2.createdBy
                             if (creator != null) {
-                                ExpressiveDetailSectionEntrance(index = sectionIndex++, isPreview = isPreview) {
+                                ExpressiveSectionEntrance(
+                index = sectionIndex++, isPreview = isPreview) {
                                     Surface(
                                         shape = CircleShape,
                                         color = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -558,7 +557,8 @@ fun StatusDetail(
                         }
 
                         // Existing CheckInCard reused cleanly (event shown in standalone card below)
-                        ExpressiveDetailSectionEntrance(index = sectionIndex++, isPreview = isPreview) {
+                        ExpressiveSectionEntrance(
+                index = sectionIndex++, isPreview = isPreview) {
                             CheckInCard(
                                 checkInCardViewModel = checkInCardViewModel,
                                 status = currentStatus,
@@ -574,7 +574,8 @@ fun StatusDetail(
                         }
 
                         if (!displayTagsInCard) {
-                            ExpressiveDetailSectionEntrance(index = sectionIndex++, isPreview = isPreview) {
+                            ExpressiveSectionEntrance(
+                index = sectionIndex++, isPreview = isPreview) {
                                 StatusTags(
                                     statusId = statusId,
                                     modifier = Modifier.fillMaxWidth(),
@@ -590,7 +591,8 @@ fun StatusDetail(
                         }
 
                         // Expandable Itinerary with intermediate stops (preloaded eagerly, enriched with v2)
-                        ExpressiveDetailSectionEntrance(index = sectionIndex++, isPreview = isPreview) {
+                        ExpressiveSectionEntrance(
+                index = sectionIndex++, isPreview = isPreview) {
                             val currentTrip = trip
                             val effectiveDistance = statusV2?.distance ?: currentStatus.journey.distance
                             val effectiveDuration = statusV2?.duration ?: currentStatus.journey.duration
@@ -616,7 +618,8 @@ fun StatusDetail(
                         val eventV2 = statusV2?.event?.takeIf { it.name.isNotBlank() }
                         val eventV1 = currentStatus.event?.takeIf { it.name.isNotBlank() }
                         if (eventV2 != null) {
-                            ExpressiveDetailSectionEntrance(index = sectionIndex++, isPreview = isPreview) {
+                            ExpressiveSectionEntrance(
+                index = sectionIndex++, isPreview = isPreview) {
                                 EventDetailV2Card(
                                     event = eventV2,
                                     onClick = {
@@ -628,7 +631,8 @@ fun StatusDetail(
                                 )
                             }
                         } else if (eventV1 != null) {
-                            ExpressiveDetailSectionEntrance(index = sectionIndex++, isPreview = isPreview) {
+                            ExpressiveSectionEntrance(
+                index = sectionIndex++, isPreview = isPreview) {
                                 EventDetailCard(
                                     event = eventV1,
                                     onClick = {
@@ -646,7 +650,8 @@ fun StatusDetail(
                         val showLikes = totalLikes > 0
                         val showCoTravellers = coTravellers.isNotEmpty()
                         if (showLikes || showCoTravellers) {
-                            ExpressiveDetailSectionEntrance(index = sectionIndex++, isPreview = isPreview) {
+                            ExpressiveSectionEntrance(
+                index = sectionIndex++, isPreview = isPreview) {
                                 val totalRows = (if (showLikes) 1 else 0) + (if (showCoTravellers) 1 else 0)
                                 var rowIndex = 0
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -656,7 +661,7 @@ fun StatusDetail(
                                             likeUsers = likeUsers,
                                             isTraewelldroidCheckIn = statusV2?.isTraewelldroidCheckIn
                                                 ?: currentStatus.isTraewelldroidCheckIn,
-                                            shape = segmentedShape(rowIndex++, totalRows - 1),
+                                            shape = segmentedShape(rowIndex++, totalRows - 1, outerRadius = 20.dp),
                                             userSelected = userSelected,
                                             modifier = Modifier.fillMaxWidth()
                                         )
@@ -664,7 +669,7 @@ fun StatusDetail(
                                     if (showCoTravellers) {
                                         CoTravellers(
                                             coTravellers = coTravellers,
-                                            shape = segmentedShape(rowIndex, totalRows - 1),
+                                            shape = segmentedShape(rowIndex, totalRows - 1, outerRadius = 20.dp),
                                             statusSelected = statusSelected,
                                             modifier = Modifier.fillMaxWidth()
                                         )
@@ -674,7 +679,8 @@ fun StatusDetail(
                         }
 
                         // Expandable Metadata Footer Card (enriched with v2 & Träwelldroid icon)
-                        ExpressiveDetailSectionEntrance(index = sectionIndex, isPreview = isPreview) {
+                        ExpressiveSectionEntrance(
+                index = sectionIndex, isPreview = isPreview) {
                             MetadataFooterCard(
                                 status = currentStatus,
                                 statusV2 = statusV2,
@@ -817,8 +823,8 @@ private fun ModerationNoticeBanner(
     modifier: Modifier = Modifier
 ) {
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val bgColor = if (isDark) WarningBgDark else WarningBgLight
-    val fgColor = if (isDark) WarningFgDark else WarningFgLight
+    val bgColor = if (isDark) WarningContainerDark else WarningContainerLight
+    val fgColor = if (isDark) OnWarningContainerDark else OnWarningContainerLight
     val flags = buildList {
         if (moderation.lockVisibility) add(stringResource(id = R.string.moderation_visibility_locked))
         if (moderation.hideBody) add(stringResource(id = R.string.moderation_body_hidden))
@@ -1318,13 +1324,15 @@ private fun ItineraryStopRow(
     val isPassed = !isOutsideSegment && !displayedTime.isAfter(now)
 
     val timeColor = when {
-        isCancelled -> if (isDark) AlertRedTextDark else AlertRedLight
+        isCancelled -> if (isDark) MajorDelayTimeDark else AlertRedLight
         isOutsideSegment -> MaterialTheme.colorScheme.onSurfaceVariant
-        delayMinutes > 5L -> if (isDark) AlertRedTextDark else AlertRedLight
-        delayMinutes > 0L -> if (isDark) MinorDelayDark else MinorDelayLight
-        isEarly -> if (isDark) EarlyBlueDark else EarlyBlueLight
-        realTime != null -> if (isDark) OnTimeDark else OnTimeLight
-        else -> MaterialTheme.colorScheme.onSurface
+        else -> delayTimeColor(
+            delayMinutes = delayMinutes,
+            hasRealTime = realTime != null,
+            isDark = isDark,
+            fallbackColor = MaterialTheme.colorScheme.onSurface,
+            showEarly = true
+        )
     }
     val nameColor = when {
         isCancelled -> if (isDark) CancelledTextDark else CancelledTextLight
@@ -1446,21 +1454,15 @@ private fun ItineraryStopRow(
                 textDecoration = if (isCancelled) TextDecoration.LineThrough else TextDecoration.None
             )
             if (isCancelled) {
-                Box(
-                    modifier = Modifier
-                        .background(
-                            color = if (isDark) AlertRedDark else AlertRedLight,
-                            shape = RoundedCornerShape(5.dp)
-                        )
-                        .padding(horizontal = 4.dp, vertical = 1.dp)
-                ) {
-                    Text(
-                        text = stringResource(id = R.string.cancelled),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
+                StatusPill(
+                    text = stringResource(id = R.string.cancelled),
+                    containerColor = if (isDark) AlertRedDark else AlertRedLight,
+                    contentColor = Color.White,
+                    shape = RoundedCornerShape(5.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 1.dp),
+                    textStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp),
+                    fontWeight = FontWeight.Bold
+                )
             } else if (delayMinutes != 0L && !isOutsideSegment) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1472,25 +1474,16 @@ private fun ItineraryStopRow(
                         textDecoration = TextDecoration.LineThrough,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Box(
-                        modifier = Modifier
-                            .background(
-                                color = when {
-                                    isEarly -> if (isDark) EarlyBlueDark else EarlyBlueLight
-                                    delayMinutes > 5L -> if (isDark) AlertRedDark else AlertRedLight
-                                    else -> MinorDelayPillBg
-                                },
-                                shape = RoundedCornerShape(5.dp)
-                            )
-                            .padding(horizontal = 4.dp, vertical = 1.dp)
-                    ) {
-                        Text(
-                            text = if (isEarly) delayMinutes.toString() else "+$delayMinutes",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = if (isEarly || delayMinutes > 5L) Color.White else MinorDelayPillFg
-                        )
-                    }
+                    val pillColors = delayPillColors(delayMinutes = delayMinutes, isDark = isDark)
+                    StatusPill(
+                        text = if (isEarly) delayMinutes.toString() else "+$delayMinutes",
+                        containerColor = pillColors.containerColor,
+                        contentColor = pillColors.contentColor,
+                        shape = RoundedCornerShape(5.dp),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 1.dp),
+                        textStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp),
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
@@ -2294,41 +2287,6 @@ private fun FloatingActionToolbar(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ExpressiveDetailSectionEntrance(
-    index: Int,
-    isPreview: Boolean,
-    content: @Composable () -> Unit
-) {
-    val motionScheme = MaterialTheme.motionScheme
-    val spatialSpec = motionScheme.defaultSpatialSpec<Float>()
-    val effectsSpec = motionScheme.defaultEffectsSpec<Float>()
-    val slideScaleProgress = remember { Animatable(if (isPreview) 1f else 0f) }
-    val alphaProgress = remember { Animatable(if (isPreview) 1f else 0f) }
-    val translateOffsetPx = with(LocalDensity.current) { 28.dp.toPx() }
-
-    LaunchedEffect(Unit) {
-        if (!isPreview) {
-            delay((index.coerceAtMost(8) * 35).milliseconds)
-            launch { alphaProgress.animateTo(1f, effectsSpec) }
-            launch { slideScaleProgress.animateTo(1f, spatialSpec) }
-        }
-    }
-
-    Box(
-        modifier = Modifier.graphicsLayer {
-            val spatial = slideScaleProgress.value
-            alpha = alphaProgress.value.coerceIn(0f, 1f)
-            translationY = (1f - spatial) * translateOffsetPx
-            val scale = 0.96f + 0.04f * spatial
-            scaleX = scale
-            scaleY = scale
-        }
-    ) {
-        content()
     }
 }
 
