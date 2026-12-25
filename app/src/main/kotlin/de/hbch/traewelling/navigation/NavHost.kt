@@ -55,6 +55,7 @@ import de.hbch.traewelling.ui.selectDestination.DestinationTopBarState
 import de.hbch.traewelling.ui.selectDestination.SelectDestination
 import de.hbch.traewelling.ui.settings.Settings
 import de.hbch.traewelling.ui.statistics.DailyStatistics
+import de.hbch.traewelling.ui.statistics.DailyStatisticsTopBarState
 import de.hbch.traewelling.ui.statistics.Statistics
 import de.hbch.traewelling.ui.statusDetail.StatusDetail
 import de.hbch.traewelling.ui.user.EditProfile
@@ -91,6 +92,8 @@ fun TraewelldroidNavHost(
     onClearTopBarDestination: (String) -> Unit = { },
     onTopBarCheckInChange: (CheckInTopBarState?) -> Unit = { },
     onClearTopBarCheckIn: (String) -> Unit = { },
+    onTopBarDailyStatisticsChange: (DailyStatisticsTopBarState?) -> Unit = { },
+    onClearTopBarDailyStatistics: (String) -> Unit = { },
     onTopBarResetColor: () -> Unit = { }
 ) {
     val context = LocalContext.current
@@ -376,7 +379,10 @@ fun TraewelldroidNavHost(
                 date = localDate,
                 loggedInUserViewModel = loggedInUserViewModel,
                 statusSelectedAction = navToStatusDetails,
-                statusEditAction = navToEditCheckIn
+                statusEditAction = navToEditCheckIn,
+                ownerKey = it.id,
+                onTopBarDailyStatisticsChange = onTopBarDailyStatisticsChange,
+                onClearTopBarDailyStatistics = onClearTopBarDailyStatistics
             )
             onResetFloatingActionButton()
         }

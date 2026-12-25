@@ -614,4 +614,31 @@
     <string name="moderation_body_hidden">Status text hidden</string>
     <string name="transitous_short">Transitous</string>
     <string name="open_with_transitous">Open with Transitous</string>
+    <string name="daily_stats_distance">Distance traveled</string>
+    <string name="daily_stats_journeys">Journeys</string>
+    <string name="daily_stats_travel_time">Travel time</string>
+    <string name="daily_stats_points">Points</string>
+    <string name="daily_stats_points_short">%1$d pts</string>
+    <string name="daily_stats_avg_speed_badge">Ø %1$d km/h</string>
+    <string name="daily_stats_empty_title">No check-ins on this day</string>
+    <string name="daily_stats_empty_description">Jump directly to another day with saved check-ins.</string>
+    <string name="daily_stats_transfer_at">%1$s · %2$s</string>
+    <string name="daily_stats_previous_day">Previous day with check-ins</string>
+    <string name="daily_stats_next_day">Next day with check-ins</string>
+    <string name="daily_stats_map_export">Export</string>
+    <string name="daily_stats_map_export_title">Export daily map</string>
+    <string name="daily_stats_export_orm">OpenRailwayMap overlay</string>
+    <string name="daily_stats_export_legend">Show line legend</string>
+    <string name="daily_stats_export_username">Show username</string>
+    <string name="daily_stats_export_dark">Dark theme</string>
+    <string name="daily_stats_export_rendering">Creating map snapshot…</string>
+    <string name="daily_stats_export_error">Could not create map snapshot.</string>
+    <string name="daily_stats_export_save">Save</string>
+    <string name="daily_stats_export_saved">Saved to Pictures/Träwelldroid</string>
+    <string name="daily_stats_export_save_failed">Could not save image.</string>
+    <string name="daily_stats_map_attribution" translatable="false">© OSM · OpenRailwayMap (CC-BY-SA)</string>
+    <plurals name="daily_stats_routes">
+        <item quantity="one">%d route</item>
+        <item quantity="other">%d routes</item>
+    </plurals>
 </resources>

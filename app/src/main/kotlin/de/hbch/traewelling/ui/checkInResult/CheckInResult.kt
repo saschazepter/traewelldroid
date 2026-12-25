@@ -123,6 +123,7 @@ import de.hbch.traewelling.ui.composables.segmentedShape
 import de.hbch.traewelling.util.getFormattedDistance
 import de.hbch.traewelling.ui.user.getDurationString
 import de.hbch.traewelling.util.ReviewRequest
+import de.hbch.traewelling.util.calculateAverageSpeedKmh
 import de.hbch.traewelling.util.colorFromHex
 import de.hbch.traewelling.util.getLocalTimeString
 import de.hbch.traewelling.util.getTravelTypeIcon
@@ -137,7 +138,6 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -582,11 +582,7 @@ private fun SuccessArrivalHeroCard(
 ) {
     val effectiveArrival = summary.arrivalReal ?: summary.arrivalPlanned
     val averageSpeedKmh = remember(summary.distanceMeters, summary.durationMinutes) {
-        if (summary.durationMinutes > 0 && summary.distanceMeters > 0) {
-            ((summary.distanceMeters / 1000.0) / (summary.durationMinutes / 60.0)).roundToInt()
-        } else {
-            null
-        }
+        calculateAverageSpeedKmh(summary.distanceMeters, summary.durationMinutes)
     }
 
     Surface(

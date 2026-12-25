@@ -96,6 +96,7 @@ import de.hbch.traewelling.events.UnauthorizedEvent
 import de.hbch.traewelling.navigation.BOTTOM_NAVIGATION
 import de.hbch.traewelling.navigation.CheckIn as CheckInRoute
 import de.hbch.traewelling.navigation.ComposeMenuItem
+import de.hbch.traewelling.navigation.DailyStatistics as DailyStatisticsRoute
 import de.hbch.traewelling.navigation.Dashboard
 import de.hbch.traewelling.navigation.Notifications
 import de.hbch.traewelling.navigation.PersonalProfile
@@ -122,6 +123,7 @@ import de.hbch.traewelling.ui.composables.ProfilePicture
 import de.hbch.traewelling.ui.checkIn.CheckInTopBarState
 import de.hbch.traewelling.ui.searchConnection.StationTopBarState
 import de.hbch.traewelling.ui.selectDestination.DestinationTopBarState
+import de.hbch.traewelling.ui.statistics.DailyStatisticsTopBarState
 import de.hbch.traewelling.ui.user.ProfileTopBarState
 import de.hbch.traewelling.ui.include.status.ActiveStatusBar
 import de.hbch.traewelling.ui.notifications.NotificationsViewModel
@@ -350,6 +352,7 @@ fun TraewelldroidApp(
     var topBarStationState by remember { mutableStateOf<StationTopBarState?>(null) }
     var topBarDestinationState by remember { mutableStateOf<DestinationTopBarState?>(null) }
     var topBarCheckInState by remember { mutableStateOf<CheckInTopBarState?>(null) }
+    var topBarDailyStatisticsState by remember { mutableStateOf<DailyStatisticsTopBarState?>(null) }
     val density = LocalDensity.current
 
     LaunchedEffect(currentBackStack?.id) {
@@ -367,6 +370,9 @@ fun TraewelldroidApp(
         if (currentScreen !is CheckInRoute) {
             topBarCheckInState = null
         }
+        if (currentScreen !is DailyStatisticsRoute) {
+            topBarDailyStatisticsState = null
+        }
     }
 
     val activeCollapseProgressProvider: (() -> Float)? = when {
@@ -374,6 +380,7 @@ fun TraewelldroidApp(
         currentScreen is SearchConnectionRoute -> topBarStationState?.collapseProgressProvider
         currentScreen is SelectDestinationRoute -> topBarDestinationState?.collapseProgressProvider
         currentScreen is CheckInRoute -> topBarCheckInState?.collapseProgressProvider
+        currentScreen is DailyStatisticsRoute -> topBarDailyStatisticsState?.collapseProgressProvider
         else -> null
     }
     LaunchedEffect(activeCollapseProgressProvider) {
@@ -404,6 +411,7 @@ fun TraewelldroidApp(
                         val stationHeader = topBarStationState
                         val destinationHeader = topBarDestinationState
                         val checkInHeader = topBarCheckInState
+                        val dailyStatisticsHeader = topBarDailyStatisticsState
                         if (currentDestination?.route == Dashboard::class.qualifiedName) {
                             Icon(
                                 modifier = Modifier.size(64.dp),
@@ -642,6 +650,62 @@ fun TraewelldroidApp(
                                     )
                                 }
                             }
+                        } else if (currentScreen is DailyStatisticsRoute && dailyStatisticsHeader != null) {
+                            val slideDistancePx = with(density) { 14.dp.toPx() }
+                            val isDockedClickable by remember(dailyStatisticsHeader) {
+                                derivedStateOf { dailyStatisticsHeader.collapseProgressProvider() > 0.5f }
+                            }
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = stringResource(id = currentScreen.label),
+                                    modifier = Modifier.graphicsLayer {
+                                        val progress = dailyStatisticsHeader.collapseProgressProvider()
+                                        alpha = (1f - progress * 1.4f).coerceIn(0f, 1f)
+                                        translationY = -slideDistancePx * progress
+                                    }
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .graphicsLayer {
+                                            val progress = dailyStatisticsHeader.collapseProgressProvider()
+                                            alpha = ((progress - 0.15f) / 0.85f).coerceIn(0f, 1f)
+                                            translationY = slideDistancePx * (1f - progress)
+                                            val scale = 0.92f + 0.08f * progress
+                                            scaleX = scale
+                                            scaleY = scale
+                                        }
+                                        .clickable(
+                                            enabled = isDockedClickable,
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = dailyStatisticsHeader.onTapToScrollTop
+                                        ),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = dailyStatisticsHeader.dateText,
+                                        style = LocalFont.current.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Text(
+                                            text = dailyStatisticsHeader.distanceText,
+                                            style = LocalFont.current.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            maxLines = 1,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                            }
                         } else {
                             Text(
                                 text = stringResource(id = currentScreen.label)
@@ -864,7 +928,8 @@ fun TraewelldroidApp(
                 )
                 is SearchConnectionRoute,
                 is SelectDestinationRoute,
-                is CheckInRoute -> PaddingValues(
+                is CheckInRoute,
+                is DailyStatisticsRoute -> PaddingValues(
                     start = innerPadding.calculateStartPadding(layoutDirection),
                     top = innerPadding.calculateTopPadding(),
                     end = innerPadding.calculateEndPadding(layoutDirection),
@@ -918,6 +983,12 @@ fun TraewelldroidApp(
                 onClearTopBarCheckIn = { ownerKey ->
                     if (topBarCheckInState?.ownerKey == ownerKey) {
                         topBarCheckInState = null
+                    }
+                },
+                onTopBarDailyStatisticsChange = { topBarDailyStatisticsState = it },
+                onClearTopBarDailyStatistics = { ownerKey ->
+                    if (topBarDailyStatisticsState?.ownerKey == ownerKey) {
+                        topBarDailyStatisticsState = null
                     }
                 },
                 onTopBarResetColor = {

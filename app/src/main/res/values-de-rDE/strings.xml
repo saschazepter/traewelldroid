@@ -575,4 +575,30 @@
     <string name="moderation_body_hidden">Text ausgeblendet</string>
     <string name="transitous_short">Transitous</string>
     <string name="open_with_transitous">Mit Transitous öffnen</string>
+    <string name="daily_stats_distance">Zurückgelegte Strecke</string>
+    <string name="daily_stats_journeys">Fahrten</string>
+    <string name="daily_stats_travel_time">Fahrzeit</string>
+    <string name="daily_stats_points">Punkte</string>
+    <string name="daily_stats_points_short">%1$d Pkt.</string>
+    <string name="daily_stats_avg_speed_badge">Ø %1$d km/h</string>
+    <string name="daily_stats_empty_title">Keine Fahrten an diesem Tag</string>
+    <string name="daily_stats_empty_description">Springe direkt zu einem Tag mit gespeicherten Check-ins.</string>
+    <string name="daily_stats_transfer_at">%1$s · %2$s</string>
+    <string name="daily_stats_previous_day">Vorheriger Tag mit Check-ins</string>
+    <string name="daily_stats_next_day">Nächster Tag mit Check-ins</string>
+    <string name="daily_stats_map_export">Export</string>
+    <string name="daily_stats_map_export_title">Tageskarte exportieren</string>
+    <string name="daily_stats_export_orm">OpenRailwayMap-Overlay</string>
+    <string name="daily_stats_export_legend">Linien-Legende anzeigen</string>
+    <string name="daily_stats_export_username">Benutzernamen anzeigen</string>
+    <string name="daily_stats_export_dark">Dunkles Design</string>
+    <string name="daily_stats_export_rendering">Kartenansicht wird erstellt…</string>
+    <string name="daily_stats_export_error">Kartenansicht konnte nicht erstellt werden.</string>
+    <string name="daily_stats_export_save">Speichern</string>
+    <string name="daily_stats_export_saved">In Bilder/Träwelldroid gespeichert</string>
+    <string name="daily_stats_export_save_failed">Bild konnte nicht gespeichert werden.</string>
+    <plurals name="daily_stats_routes">
+        <item quantity="one">%d Strecke</item>
+        <item quantity="other">%d Strecken</item>
+    </plurals>
 </resources>

@@ -152,8 +152,10 @@ import de.hbch.traewelling.ui.include.status.CheckInCard
 import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
 import de.hbch.traewelling.ui.searchConnection.Platform
 import de.hbch.traewelling.ui.tag.StatusTags
+import de.hbch.traewelling.util.calculateAverageSpeedKmh
 import de.hbch.traewelling.util.getLocalDateString
 import de.hbch.traewelling.util.getLocalTimeString
+import de.hbch.traewelling.util.parseLocalDateOrNull
 import de.hbch.traewelling.util.performToggleHaptic
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -165,10 +167,8 @@ import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.map.MapState
 import org.maplibre.compose.util.DpPadding
 import java.time.Duration
-import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -1523,8 +1523,8 @@ private fun EventDetailV2Card(
             event.hashtag?.takeIf { it.isNotBlank() }?.let { tag ->
                 add(if (tag.startsWith("#")) tag else "#$tag")
             }
-            val startStr = event.begin?.let { runCatching { LocalDate.parse(it).format(dateFormatter) }.getOrNull() ?: it }
-            val endStr = event.end?.let { runCatching { LocalDate.parse(it).format(dateFormatter) }.getOrNull() ?: it }
+            val startStr = event.begin?.let { parseLocalDateOrNull(it)?.format(dateFormatter) ?: it }
+            val endStr = event.end?.let { parseLocalDateOrNull(it)?.format(dateFormatter) ?: it }
             if (startStr != null) {
                 add(if (endStr == null || startStr == endStr) startStr else "$startStr – $endStr")
             }
@@ -2288,11 +2288,6 @@ private fun FloatingActionToolbar(
             }
         }
     }
-}
-
-private fun calculateAverageSpeedKmh(distanceMeters: Int, durationMinutes: Int): Int? {
-    if (distanceMeters <= 0 || durationMinutes <= 0) return null
-    return ((distanceMeters / 1000.0) / (durationMinutes / 60.0)).roundToInt()
 }
 
 private fun openExternalUrl(context: Context, url: String) {

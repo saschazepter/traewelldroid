@@ -118,6 +118,17 @@ fun isSameDay(date1: LocalDate, date2: LocalDate): Boolean {
     return date1.isEqual(date2)
 }
 
+fun parseLocalDateOrNull(raw: String?): LocalDate? {
+    val value = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return if (value.length == 10) {
+        runCatching { LocalDate.parse(value) }.getOrNull()
+    } else {
+        runCatching { ZonedDateTime.parse(value).toLocalDate() }
+            .recoverCatching { LocalDate.parse(value.take(10)) }
+            .getOrNull()
+    }
+}
+
 fun getLastDestination(trip: Departure): String {
     val lastDestination = clarifyRingbahnBerlin(trip)
 

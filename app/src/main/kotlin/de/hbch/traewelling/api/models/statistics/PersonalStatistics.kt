@@ -6,8 +6,8 @@ import de.hbch.traewelling.R
 import de.hbch.traewelling.api.Exclude
 import de.hbch.traewelling.api.models.status.StatusBusiness
 import de.hbch.traewelling.api.models.trip.ProductType
+import de.hbch.traewelling.util.parseLocalDateOrNull
 import java.time.LocalDate
-import java.time.ZonedDateTime
 
 data class PersonalStatistics(
     @SerializedName("categories") val categories: List<CategoryStatistics>,
@@ -53,10 +53,5 @@ data class TimeStatistics(
     @SerializedName("count") val checkInCount: Int,
     @SerializedName("duration") val duration: Int
 ) {
-    fun toLocalDate(): LocalDate? {
-        val raw = date?.takeIf { it.isNotBlank() } ?: return null
-        return runCatching { ZonedDateTime.parse(raw).toLocalDate() }
-            .recoverCatching { LocalDate.parse(raw.take(10)) }
-            .getOrNull()
-    }
+    fun toLocalDate(): LocalDate? = parseLocalDateOrNull(date)
 }
