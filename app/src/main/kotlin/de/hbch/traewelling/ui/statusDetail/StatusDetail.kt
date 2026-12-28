@@ -209,7 +209,7 @@ fun StatusDetail(
                             onTagsChanged = { updatedTags ->
                                 status?.tags = updatedTags
                             },
-                            settingsViewModel = settingsViewModel
+                            settingsViewModel = settingsViewModel,
                         )
                     }
                     if (displayMap == false) {

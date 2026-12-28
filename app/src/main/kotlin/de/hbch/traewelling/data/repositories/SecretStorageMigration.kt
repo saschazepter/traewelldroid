@@ -168,22 +168,15 @@ internal class SecretsSecureStorageMigration(
     override suspend fun shouldMigrate(
         currentData: Secrets,
     ): Boolean =
-        legacy.authState != null ||
-                legacy.jwt != null ||
-                legacy.refreshToken != null ||
-                legacy.travelynxToken != null ||
-                legacy.upEndpoint != null ||
-                legacy.webhookUserId != null ||
-                legacy.trwlWebhookId != null
+        legacy.authState != null || legacy.jwt != null || legacy.refreshToken != null || legacy.travelynxToken != null || legacy.upEndpoint != null || legacy.webhookUserId != null || legacy.trwlWebhookId != null
 
     override suspend fun migrate(
         currentData: Secrets,
     ): Secrets {
-        val migratedAuthState = legacy.authState?.takeIf(String::isNotBlank)
-            ?: createAuthState(
-                legacy.jwt ?: currentData.jwt,
-                legacy.refreshToken ?: currentData.refreshToken,
-            )
+        val migratedAuthState = legacy.authState?.takeIf(String::isNotBlank) ?: createAuthState(
+            legacy.jwt ?: currentData.jwt,
+            legacy.refreshToken ?: currentData.refreshToken,
+        )
         return currentData.copy(
             authState = currentData.authState.ifBlank { migratedAuthState.orEmpty() },
             jwt = currentData.jwt.ifBlank { legacy.jwt.orEmpty() },
@@ -191,8 +184,8 @@ internal class SecretsSecureStorageMigration(
             travelynxToken = currentData.travelynxToken.ifBlank { legacy.travelynxToken.orEmpty() },
             upEndpoint = currentData.upEndpoint.ifBlank { legacy.upEndpoint.orEmpty() },
             webhookUserId = currentData.webhookUserId.ifBlank { legacy.webhookUserId.orEmpty() },
-            trwlWebhookId = currentData.trwlWebhookId.takeIf { it != 0 }
-                ?: (legacy.trwlWebhookId ?: 0),
+            trwlWebhookId = currentData.trwlWebhookId.takeIf { it != 0 } ?: (legacy.trwlWebhookId
+                ?: 0),
         )
     }
 
@@ -215,27 +208,13 @@ internal class SecretsSecureStorageMigration(
         val request = TokenRequest.Builder(
             SharedValues.AUTH_SERVICE_CONFIG,
             BuildConfig.OAUTH_CLIENT_ID,
-        )
-            .setGrantType(GrantTypeValues.REFRESH_TOKEN)
-            .setRefreshToken(refreshToken)
-            .build()
-        val response = TokenResponse.Builder(request)
-            .setAccessToken(jwt)
-            .setRefreshToken(refreshToken)
-            .build()
+        ).setGrantType(GrantTypeValues.REFRESH_TOKEN).setRefreshToken(refreshToken).build()
+        val response =
+            TokenResponse.Builder(request).setAccessToken(jwt).setRefreshToken(refreshToken).build()
         authState.update(response, null)
         return authState.jsonSerializeString()
     }
 }
 
 private fun LegacySecureStorage.hasAppPreferences(): Boolean =
-    hashtag != null ||
-            travelynxAutoCheckin != null ||
-            trwlAutoLogin != null ||
-            ormLayer != null ||
-            notificationsEnabled != null ||
-            displayTagsInCard != null ||
-            displayJourneyNumber != null ||
-            displayDivergentStop != null ||
-            useSystemFont != null ||
-            customTagsEnabled != null
+    hashtag != null || travelynxAutoCheckin != null || trwlAutoLogin != null || ormLayer != null || notificationsEnabled != null || displayTagsInCard != null || displayJourneyNumber != null || displayDivergentStop != null || useSystemFont != null || customTagsEnabled != null

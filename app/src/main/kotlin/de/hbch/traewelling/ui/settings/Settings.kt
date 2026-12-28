@@ -1,6 +1,5 @@
 package de.hbch.traewelling.ui.settings
 
-import android.annotation.SuppressLint
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -109,7 +108,9 @@ fun Settings(
             settingsViewModel = settingsViewModel,
         )
         CheckInProviderSettings(
-            snackbarHostState = snackbarHostState, loggedInUserViewModel = loggedInUserViewModel,
+            snackbarHostState = snackbarHostState,
+            changesSavedMessage = changesSavedMessage,
+            loggedInUserViewModel = loggedInUserViewModel,
             settingsViewModel = settingsViewModel,
         )
         HashtagSettings(
@@ -234,6 +235,7 @@ private fun DisplayProviderSettings(
 @Composable
 private fun CheckInProviderSettings(
     snackbarHostState: SnackbarHostState,
+    changesSavedMessage: String,
     modifier: Modifier = Modifier,
     loggedInUserViewModel: LoggedInUserViewModel? = null,
     settingsViewModel: SettingsViewModel,
@@ -255,6 +257,7 @@ private fun CheckInProviderSettings(
         )
         TravelynxProviderSettings(
             snackbarHostState = snackbarHostState,
+            changesSavedMessage = changesSavedMessage,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp),
@@ -263,7 +266,6 @@ private fun CheckInProviderSettings(
     }
 }
 
-@SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 private fun TraewellingProviderSettings(
     snackbarHostState: SnackbarHostState,
@@ -316,11 +318,12 @@ private fun TraewellingProviderSettings(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                val renewLoginSuccessMessage = stringResource(R.string.renew_login_success)
                 ButtonWithIconAndText(
                     stringId = R.string.renew_login, drawableId = R.drawable.ic_refresh, onClick = {
                         context.refreshJwt(onTokenReceived = {
                             coroutineScope.launch {
-                                snackbarHostState.showSnackbar(context.getString(R.string.renew_login_success))
+                                snackbarHostState.showSnackbar(renewLoginSuccessMessage)
                             }
                         })
                     }, modifier = Modifier.weight(1f)
@@ -339,10 +342,11 @@ private fun TraewellingProviderSettings(
     }
 }
 
-@SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 private fun TravelynxProviderSettings(
-    snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState,
+    changesSavedMessage: String,
+    modifier: Modifier = Modifier,
     settingsViewModel: SettingsViewModel,
 ) {
     val context = LocalContext.current
@@ -359,7 +363,7 @@ private fun TravelynxProviderSettings(
         keyboardController?.hide()
         coroutineScope.launch {
             secretsRepository.updateTravelynxToken(token)
-            snackbarHostState.showSnackbar(context.getString(R.string.changes_saved))
+            snackbarHostState.showSnackbar(changesSavedMessage)
         }
     }
 
