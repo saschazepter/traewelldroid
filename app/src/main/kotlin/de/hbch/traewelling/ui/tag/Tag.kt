@@ -47,14 +47,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.status.StatusVisibility
 import de.hbch.traewelling.api.models.status.Tag
 import de.hbch.traewelling.api.models.status.TagType
 import de.hbch.traewelling.data.models.TagDefaultValues
-import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
@@ -77,7 +75,8 @@ fun StatusTags(
     isOwnStatus: Boolean = false,
     defaultVisibility: StatusVisibility = StatusVisibility.PUBLIC,
     onTagsChanged: (List<Tag>) -> Unit = {},
-    settingsViewModel: SettingsViewModel,
+    customTagsEnabled: Boolean,
+    tagDefaultValues: TagDefaultValues,
 ) {
     val tagViewModel: TagViewModel = viewModel()
     val coroutineScope = rememberCoroutineScope()
@@ -113,7 +112,8 @@ fun StatusTags(
                         }
                     },
                     defaultVisibility = defaultVisibility,
-                    settingsViewModel = settingsViewModel,
+                    customTagsEnabled = customTagsEnabled,
+                    tagDefaultValues = tagDefaultValues,
                 )
             }
         }
@@ -233,12 +233,12 @@ fun TagForm(
     modifier: Modifier = Modifier,
     onSaveSucceeded: () -> Unit = { },
     defaultVisibility: StatusVisibility = StatusVisibility.PUBLIC,
-    settingsViewModel: SettingsViewModel,
+    customTagsEnabled: Boolean,
+    tagDefaultValues: TagDefaultValues,
 ) {
     val isCreationMode = tagData == null
     val coroutineScope = rememberCoroutineScope()
     val addedTagTypes = alreadyAddedTags.map { it.type }
-    val customTagsEnabled by settingsViewModel.customTagsEnabled.observeAsState(false)
     val availableTagsToAdd = TagType.entries.filter { tagType ->
         (tagType != TagType.CUSTOM && !addedTagTypes.contains(tagType)) || (tagType == TagType.CUSTOM && customTagsEnabled)
     }
@@ -272,10 +272,7 @@ fun TagForm(
 
     val canSave =
         !saving && !deleting && type != null && value?.isNotBlank() == true && (type != TagType.CUSTOM || customKeyIsValid)
-    val savedTagDefaults by settingsViewModel.tagDefaultValues.observeAsState(
-        initial = TagDefaultValues()
-    )
-    val defaultTagValues = type?.defaultValuesField()?.let(savedTagDefaults::valuesFor).orEmpty()
+    val defaultTagValues = type?.defaultValuesField()?.let(tagDefaultValues::valuesFor).orEmpty()
 
     Column(
         modifier = modifier,
@@ -611,7 +608,8 @@ private fun TagFormPreview() {
                 tagViewModel = tagViewModel,
                 alreadyAddedTags = listOf(),
                 modifier = modifier,
-                settingsViewModel = viewModel(),
+                customTagsEnabled = false,
+                tagDefaultValues = TagDefaultValues(),
             )
             TagForm(
                 tagData = Tag(
@@ -623,7 +621,8 @@ private fun TagFormPreview() {
                 tagViewModel = tagViewModel,
                 alreadyAddedTags = listOf(),
                 modifier = modifier,
-                settingsViewModel = viewModel(),
+                customTagsEnabled = false,
+                tagDefaultValues = TagDefaultValues(),
             )
         }
     }

@@ -41,10 +41,10 @@ import androidx.navigation.NavHostController
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.AuthManager
 import de.hbch.traewelling.api.models.status.Status
+import de.hbch.traewelling.data.models.TagDefaultValues
 import de.hbch.traewelling.logging.Logger
 import de.hbch.traewelling.navigation.Destination
 import de.hbch.traewelling.shared.LoggedInUserViewModel
-import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.ui.include.status.CheckInCard
 import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
@@ -75,7 +75,9 @@ fun LazyListScope.checkInList(
     checkIns: SnapshotStateList<Status>,
     checkInCardViewModel: CheckInCardViewModel,
     loggedInUserViewModel: LoggedInUserViewModel,
-    settingsViewModel: SettingsViewModel,
+    displayTagsInCard: Boolean,
+    customTagsEnabled: Boolean,
+    tagDefaultValues: TagDefaultValues,
     joinConnection: (Status) -> Unit,
     stationSelectedAction: (Int, ZonedDateTime?) -> Unit = { _, _ -> },
     statusSelectedAction: (Int) -> Unit = { },
@@ -132,7 +134,9 @@ fun LazyListScope.checkInList(
             status = status,
             joinConnection = joinConnection,
             loggedInUserViewModel = loggedInUserViewModel,
-            settingsViewModel = settingsViewModel,
+            displayTagsInCard = displayTagsInCard,
+            customTagsEnabled = customTagsEnabled,
+            tagDefaultValues = tagDefaultValues,
             stationSelected = stationSelectedAction,
             statusSelected = statusSelectedAction,
             handleEditClicked = statusEditAction,

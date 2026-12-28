@@ -56,6 +56,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,6 +90,7 @@ import de.hbch.traewelling.api.ApiError
 import de.hbch.traewelling.api.ApiResult
 import de.hbch.traewelling.api.models.statistics.DailyStatistics
 import de.hbch.traewelling.api.models.status.Status
+import de.hbch.traewelling.data.models.TagDefaultValues
 import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.theme.MainTheme
@@ -163,6 +165,9 @@ fun DailyStatistics(
 ) {
     val viewModel: StatisticsViewModel = viewModel()
     val checkInCardViewModel: CheckInCardViewModel = viewModel()
+    val displayTagsInCard by settingsViewModel.displayTagsInCard.observeAsState(true)
+    val customTagsEnabled by settingsViewModel.customTagsEnabled.observeAsState(false)
+    val tagDefaultValues by settingsViewModel.tagDefaultValues.observeAsState(TagDefaultValues())
 
     var localDate by rememberSaveable { mutableStateOf(date) }
     var lastNavigationDirection by remember { mutableIntStateOf(0) }
@@ -340,6 +345,9 @@ fun DailyStatistics(
                             onSelectedTabChange = { selectedTab = it },
                             loggedInUserViewModel = loggedInUserViewModel,
                             checkInCardViewModel = checkInCardViewModel,
+                            displayTagsInCard = displayTagsInCard,
+                            customTagsEnabled = customTagsEnabled,
+                            tagDefaultValues = tagDefaultValues,
                             statusSelectedAction = statusSelectedAction,
                             statusEditAction = statusEditAction,
                             onDeleted = { retryTrigger++ },
@@ -489,6 +497,9 @@ private fun DailyStatisticsBody(
     onSelectedTabChange: (Int) -> Unit,
     loggedInUserViewModel: LoggedInUserViewModel,
     checkInCardViewModel: CheckInCardViewModel,
+    displayTagsInCard: Boolean,
+    customTagsEnabled: Boolean,
+    tagDefaultValues: TagDefaultValues,
     statusSelectedAction: (Int) -> Unit,
     statusEditAction: (Status) -> Unit,
     onDeleted: () -> Unit,
@@ -648,7 +659,9 @@ private fun DailyStatisticsBody(
                             status = checkIn,
                             joinConnection = { },
                             loggedInUserViewModel = loggedInUserViewModel,
-                            settingsViewModel = settingsViewModel,
+                            displayTagsInCard = displayTagsInCard,
+                            customTagsEnabled = customTagsEnabled,
+                            tagDefaultValues = tagDefaultValues,
                             statusSelected = statusSelectedAction,
                             handleEditClicked = statusEditAction,
                             onDeleted = { onDeleted() }
@@ -1401,8 +1414,8 @@ private fun computeTransferHints(statuses: List<Status>): Map<Int, TransferHint>
     }
 
     return candidates
-        .filter { (_, pair) -> (stationCounts[pair.first] ?: 0) <= MAX_TRANSFERS_PER_STATION }
-        .mapValues { (_, pair) -> pair.second }
+        .filter { [_, pair] -> (stationCounts[pair.first] ?: 0) <= MAX_TRANSFERS_PER_STATION }
+        .mapValues { [_, pair] -> pair.second }
 }
 
 private fun formatCompactDate(date: LocalDate, locale: Locale): String {

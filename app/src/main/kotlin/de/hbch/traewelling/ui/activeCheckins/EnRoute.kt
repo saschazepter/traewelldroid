@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.api.models.status.Status
+import de.hbch.traewelling.data.models.TagDefaultValues
 import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.ui.composables.ApiErrorCard
@@ -33,6 +34,9 @@ fun EnRoute(
     val settingsViewModel: SettingsViewModel = viewModel()
     val checkInCardViewModel: CheckInCardViewModel = viewModel()
 
+    val displayTagsInCard by settingsViewModel.displayTagsInCard.observeAsState(true)
+    val customTagsEnabled by settingsViewModel.customTagsEnabled.observeAsState(false)
+    val tagDefaultValues by settingsViewModel.tagDefaultValues.observeAsState(TagDefaultValues())
     val refreshing by viewModel.isRefreshing.observeAsState(false)
     val loadError by viewModel.loadError.observeAsState()
     val coroutineScope = rememberCoroutineScope()
@@ -68,7 +72,9 @@ fun EnRoute(
                 viewModel.checkIns,
                 checkInCardViewModel,
                 loggedInUserViewModel,
-                settingsViewModel,
+                displayTagsInCard,
+                customTagsEnabled,
+                tagDefaultValues,
                 joinConnection,
                 statusSelectedAction = statusSelectedAction,
                 statusEditAction = statusEditAction,

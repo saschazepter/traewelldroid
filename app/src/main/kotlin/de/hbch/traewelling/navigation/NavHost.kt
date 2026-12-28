@@ -381,6 +381,7 @@ fun TraewelldroidNavHost(
             DailyStatistics(
                 date = localDate,
                 loggedInUserViewModel = loggedInUserViewModel,
+                settingsViewModel = settingsViewModel,
                 statusSelectedAction = navToStatusDetails,
                 statusEditAction = navToEditCheckIn,
                 ownerKey = it.id,

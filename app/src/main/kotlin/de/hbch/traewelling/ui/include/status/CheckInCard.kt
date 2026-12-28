@@ -58,7 +58,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.event.Event
 import de.hbch.traewelling.api.models.station.Station
@@ -70,8 +69,8 @@ import de.hbch.traewelling.api.models.trip.MotisTravelType
 import de.hbch.traewelling.api.models.trip.ProductType
 import de.hbch.traewelling.api.models.trip.Stopover
 import de.hbch.traewelling.api.models.user.LightUser
+import de.hbch.traewelling.data.models.TagDefaultValues
 import de.hbch.traewelling.shared.LoggedInUserViewModel
-import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.theme.HeartRed
 import de.hbch.traewelling.theme.MainTheme
 import de.hbch.traewelling.theme.StarYellow
@@ -113,9 +112,10 @@ fun CheckInCard(
     status: Status?,
     joinConnection: (Status) -> Unit,
     loggedInUserViewModel: LoggedInUserViewModel? = null,
-    settingsViewModel: SettingsViewModel,
     displayLongDate: Boolean = false,
     displayTagsInCard: Boolean = true,
+    customTagsEnabled: Boolean,
+    tagDefaultValues: TagDefaultValues,
     collapseLongMessage: Boolean = true,
     showEventBadge: Boolean = true,
     stationSelected: (Int, ZonedDateTime?) -> Unit = { _, _ -> },
@@ -139,6 +139,8 @@ fun CheckInCard(
         defaultVisibility = loggedInUserViewModel?.defaultStatusVisibility ?: StatusVisibility.PUBLIC,
         displayLongDate = displayLongDate,
         displayTagsInCard = displayTagsInCard,
+        customTagsEnabled = customTagsEnabled,
+        tagDefaultValues = tagDefaultValues,
         collapseLongMessage = collapseLongMessage,
         showEventBadge = showEventBadge,
         joinConnection = joinConnection,
@@ -166,7 +168,6 @@ fun CheckInCard(
             }
             success
         },
-        settingsViewModel = settingsViewModel,
     )
 }
 
@@ -178,6 +179,8 @@ private fun CheckInCardSurface(
     defaultVisibility: StatusVisibility,
     displayLongDate: Boolean,
     displayTagsInCard: Boolean,
+    customTagsEnabled: Boolean,
+    tagDefaultValues: TagDefaultValues,
     joinConnection: (Status) -> Unit,
     stationSelected: (Int, ZonedDateTime?) -> Unit,
     userSelected: (String, Boolean, Boolean) -> Unit,
@@ -185,7 +188,6 @@ private fun CheckInCardSurface(
     handleEditClicked: () -> Unit,
     handleDeleteClicked: () -> Unit,
     onToggleFavorite: suspend (liked: Boolean) -> Boolean,
-    settingsViewModel: SettingsViewModel,
     modifier: Modifier = Modifier,
     collapseLongMessage: Boolean = true,
     showEventBadge: Boolean = true
@@ -318,7 +320,8 @@ private fun CheckInCardSurface(
                     isOwnStatus = isOwnStatus,
                     defaultVisibility = defaultVisibility,
                     onTagsChanged = { status.tags = it },
-                    settingsViewModel = settingsViewModel,
+                    customTagsEnabled = customTagsEnabled,
+                    tagDefaultValues = tagDefaultValues,
                 )
             }
 
@@ -879,6 +882,8 @@ private fun CheckInCardActiveLightPreview() {
             defaultVisibility = StatusVisibility.PUBLIC,
             displayLongDate = false,
             displayTagsInCard = false,
+            customTagsEnabled = false,
+            tagDefaultValues = TagDefaultValues(),
             joinConnection = {},
             stationSelected = { _, _ -> },
             userSelected = { _, _, _ -> },
@@ -886,7 +891,6 @@ private fun CheckInCardActiveLightPreview() {
             handleEditClicked = {},
             handleDeleteClicked = {},
             onToggleFavorite = { true },
-            settingsViewModel = viewModel(),
         )
     }
 }
@@ -903,6 +907,8 @@ private fun CheckInCardActiveDarkPreview() {
             defaultVisibility = StatusVisibility.PUBLIC,
             displayLongDate = false,
             displayTagsInCard = false,
+            customTagsEnabled = false,
+            tagDefaultValues = TagDefaultValues(),
             joinConnection = {},
             stationSelected = { _, _ -> },
             userSelected = { _, _, _ -> },
@@ -910,7 +916,6 @@ private fun CheckInCardActiveDarkPreview() {
             handleEditClicked = {},
             handleDeleteClicked = {},
             onToggleFavorite = { true },
-            settingsViewModel = viewModel(),
         )
     }
 }
@@ -932,6 +937,8 @@ private fun CheckInCardCancelledPreview() {
             defaultVisibility = StatusVisibility.PUBLIC,
             displayLongDate = false,
             displayTagsInCard = false,
+            customTagsEnabled = false,
+            tagDefaultValues = TagDefaultValues(),
             joinConnection = {},
             stationSelected = { _, _ -> },
             userSelected = { _, _, _ -> },
@@ -939,7 +946,6 @@ private fun CheckInCardCancelledPreview() {
             handleEditClicked = {},
             handleDeleteClicked = {},
             onToggleFavorite = { true },
-            settingsViewModel = viewModel(),
         )
     }
 }
@@ -968,6 +974,8 @@ private fun CheckInCardYellowContrastPreview() {
             defaultVisibility = StatusVisibility.PUBLIC,
             displayLongDate = false,
             displayTagsInCard = false,
+            customTagsEnabled = false,
+            tagDefaultValues = TagDefaultValues(),
             joinConnection = {},
             stationSelected = { _, _ -> },
             userSelected = { _, _, _ -> },
@@ -975,7 +983,6 @@ private fun CheckInCardYellowContrastPreview() {
             handleEditClicked = {},
             handleDeleteClicked = {},
             onToggleFavorite = { true },
-            settingsViewModel = viewModel(),
         )
     }
 }
@@ -1003,6 +1010,8 @@ private fun CheckInCardCompletedMinimalPreview() {
             defaultVisibility = StatusVisibility.PUBLIC,
             displayLongDate = false,
             displayTagsInCard = false,
+            customTagsEnabled = false,
+            tagDefaultValues = TagDefaultValues(),
             joinConnection = {},
             stationSelected = { _, _ -> },
             userSelected = { _, _, _ -> },
@@ -1010,7 +1019,6 @@ private fun CheckInCardCompletedMinimalPreview() {
             handleEditClicked = {},
             handleDeleteClicked = {},
             onToggleFavorite = { true },
-            settingsViewModel = viewModel(),
         )
     }
 }

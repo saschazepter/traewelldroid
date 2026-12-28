@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.api.models.status.Status
+import de.hbch.traewelling.data.models.TagDefaultValues
 import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.ui.composables.ApiErrorCard
@@ -66,6 +67,9 @@ fun Profile(
     val checkInCardViewModel: CheckInCardViewModel = viewModel()
     val settingsViewModel: SettingsViewModel = viewModel()
 
+    val displayTagsInCard by settingsViewModel.displayTagsInCard.observeAsState(true)
+    val customTagsEnabled by settingsViewModel.customTagsEnabled.observeAsState(false)
+    val tagDefaultValues by settingsViewModel.tagDefaultValues.observeAsState(TagDefaultValues())
     val userState by userStatusViewModel.user.observeAsState()
     val loggedInUserState by loggedInUserViewModel.loggedInUser.observeAsState()
 
@@ -179,7 +183,9 @@ fun Profile(
                 userStatusViewModel.checkIns,
                 checkInCardViewModel,
                 loggedInUserViewModel,
-                settingsViewModel,
+                displayTagsInCard,
+                customTagsEnabled,
+                tagDefaultValues,
                 joinConnection,
                 stationSelectedAction,
                 statusSelectedAction,

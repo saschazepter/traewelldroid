@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.status.Status
+import de.hbch.traewelling.data.models.TagDefaultValues
 import de.hbch.traewelling.shared.FeatureFlags
 import de.hbch.traewelling.shared.LoggedInUserViewModel
 import de.hbch.traewelling.shared.SettingsViewModel
@@ -58,6 +59,9 @@ fun Dashboard(
     val dashboardViewModel: DashboardViewModel = viewModel()
     val checkInCardViewModel: CheckInCardViewModel = viewModel()
     val settingsViewModel: SettingsViewModel = viewModel()
+    val displayTagsInCard by settingsViewModel.displayTagsInCard.observeAsState(true)
+    val customTagsEnabled by settingsViewModel.customTagsEnabled.observeAsState(false)
+    val tagDefaultValues by settingsViewModel.tagDefaultValues.observeAsState(TagDefaultValues())
     val refreshing by dashboardViewModel.isRefreshing.observeAsState(false)
     val loadError by dashboardViewModel.loadError.observeAsState()
     val checkIns = remember { dashboardViewModel.checkIns }
@@ -205,7 +209,9 @@ fun Dashboard(
                 checkIns,
                 checkInCardViewModel,
                 loggedInUserViewModel,
-                settingsViewModel,
+                displayTagsInCard,
+                customTagsEnabled,
+                tagDefaultValues,
                 joinConnection,
                 searchConnectionsAction,
                 statusSelectedAction,

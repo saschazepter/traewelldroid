@@ -111,6 +111,7 @@ import de.hbch.traewelling.api.models.event.Event
 import de.hbch.traewelling.api.models.polyline.FeatureCollection
 import de.hbch.traewelling.api.models.status.EventV2
 import de.hbch.traewelling.api.models.status.Status
+import de.hbch.traewelling.data.models.TagDefaultValues
 import de.hbch.traewelling.api.models.status.StatusModerationV2
 import de.hbch.traewelling.api.models.status.StatusV2
 import de.hbch.traewelling.api.models.status.StatusVisibility
@@ -194,6 +195,8 @@ fun StatusDetail(
         viewModelStoreOwner = context as ViewModelStoreOwner
     )
     val displayTagsInCard by settingsViewModel.displayTagsInCard.observeAsState(true)
+    val customTagsEnabled by settingsViewModel.customTagsEnabled.observeAsState(false)
+    val tagDefaultValues by settingsViewModel.tagDefaultValues.observeAsState(TagDefaultValues())
     val loggedInUser = loggedInUserViewModel?.loggedInUser?.value
     val scrollState = rememberScrollState()
     LaunchedEffect(scrollState) {
@@ -564,6 +567,9 @@ fun StatusDetail(
                                 status = currentStatus,
                                 joinConnection = joinConnection,
                                 loggedInUserViewModel = loggedInUserViewModel,
+                                displayTagsInCard = displayTagsInCard,
+                                customTagsEnabled = customTagsEnabled,
+                                tagDefaultValues = tagDefaultValues,
                                 onDeleted = statusDeleted,
                                 handleEditClicked = statusEdit,
                                 displayLongDate = true,
@@ -585,7 +591,9 @@ fun StatusDetail(
                                     tags = currentStatus.tags,
                                     onTagsChanged = { updatedTags ->
                                         currentStatus.tags = updatedTags
-                                    }
+                                    },
+                                    customTagsEnabled = customTagsEnabled,
+                                    tagDefaultValues = tagDefaultValues,
                                 )
                             }
                         }
