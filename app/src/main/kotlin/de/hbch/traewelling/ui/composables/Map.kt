@@ -1,15 +1,19 @@
 package de.hbch.traewelling.ui.composables
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.painterResource
@@ -92,7 +96,9 @@ fun OpenRailwayMapView(
     ormEnabled: Boolean? = null,
     onOrmEnabledChange: ((Boolean) -> Unit)? = null,
     showControls: Boolean = true,
+    showOrmToggle: Boolean = true,
     uiOptions: MapUiOptions = MapUiOptions.Standard,
+    overlayPadding: PaddingValues = PaddingValues(0.dp),
     onMapReady: (MapState) -> Unit = { },
     content: @Composable @MaplibreComposable () -> Unit = {}
 ) {
@@ -103,7 +109,9 @@ fun OpenRailwayMapView(
         ormEnabled = ormEnabled,
         onOrmEnabledChange = onOrmEnabledChange,
         showControls = showControls,
+        showOrmToggle = showOrmToggle,
         uiOptions = uiOptions,
+        overlayPadding = overlayPadding,
         onMapReady = onMapReady,
         overlayContent = {},
         content = content
@@ -119,7 +127,9 @@ fun OpenRailwayMapView(
     ormEnabled: Boolean? = null,
     onOrmEnabledChange: ((Boolean) -> Unit)? = null,
     showControls: Boolean = true,
+    showOrmToggle: Boolean = true,
     uiOptions: MapUiOptions = MapUiOptions.Standard,
+    overlayPadding: PaddingValues = PaddingValues(0.dp),
     onMapReady: (MapState) -> Unit = { },
     overlayContent: @Composable @UiComposable BoxScope.() -> Unit,
     content: @Composable @MaplibreComposable () -> Unit = {}
@@ -162,7 +172,11 @@ fun OpenRailwayMapView(
         uiOptions = uiOptions,
         overlay = {
             if (showControls) {
-                Box(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(overlayPadding)
+                ) {
                     MaplibreLogo(Modifier.align(Alignment.BottomStart).padding(2.dp))
 
                     var isAutoCollapsed by remember { mutableStateOf(false) }
@@ -200,22 +214,47 @@ fun OpenRailwayMapView(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         DisappearingCompassButton()
-                        val view = LocalView.current
-                        FilledIconToggleButton(
-                            checked = effectiveOrmEnabled,
-                            onCheckedChange = { enabled ->
-                                view.performToggleHaptic(enabled)
-                                if (ormEnabled == null) {
-                                    internalOrmEnabled = enabled
+                        if (showOrmToggle) {
+                            val view = LocalView.current
+                            Surface(
+                                modifier = Modifier.size(40.dp),
+                                shape = CircleShape,
+                                color = if (effectiveOrmEnabled) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                },
+                                contentColor = if (effectiveOrmEnabled) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                shadowElevation = 4.dp,
+                                border = if (effectiveOrmEnabled) {
+                                    null
+                                } else {
+                                    BorderStroke(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                                    )
+                                },
+                                onClick = {
+                                    val next = !effectiveOrmEnabled
+                                    view.performToggleHaptic(next)
+                                    if (ormEnabled == null) {
+                                        internalOrmEnabled = next
+                                    }
+                                    onOrmEnabledChange?.invoke(next)
                                 }
-                                onOrmEnabledChange?.invoke(enabled)
-                            },
-                            shapes = IconButtonDefaults.toggleableShapes()
-                        ) {
-                            Icon(
-                                painter = painterResource(id = R.drawable.ic_train),
-                                contentDescription = "Toggle OpenRailwayMap"
-                            )
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        painter = painterResource(id = R.drawable.ic_train),
+                                        contentDescription = "Toggle OpenRailwayMap",
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -324,21 +363,21 @@ fun extractPositionsFromGeoJson(element: com.google.gson.JsonElement?): List<Pos
 
     if (element.isJsonObject) {
         val obj = element.asJsonObject
-        if (obj.has("features") && obj.get("features").isJsonArray) {
+        if (obj.has("features") && obj["features"].isJsonArray) {
             obj.getAsJsonArray("features").forEach { f ->
                 if (f.isJsonObject) {
                     val geom = f.asJsonObject.getAsJsonObject("geometry")
-                    if (geom != null && geom.has("coordinates") && geom.get("coordinates").isJsonArray) {
+                    if (geom != null && geom.has("coordinates") && geom["coordinates"].isJsonArray) {
                         parseCoords(geom.getAsJsonArray("coordinates"))
                     }
                 }
             }
-        } else if (obj.has("geometry") && obj.get("geometry").isJsonObject) {
+        } else if (obj.has("geometry") && obj["geometry"].isJsonObject) {
             val geom = obj.getAsJsonObject("geometry")
-            if (geom != null && geom.has("coordinates") && geom.get("coordinates").isJsonArray) {
+            if (geom != null && geom.has("coordinates") && geom["coordinates"].isJsonArray) {
                 parseCoords(geom.getAsJsonArray("coordinates"))
             }
-        } else if (obj.has("coordinates") && obj.get("coordinates").isJsonArray) {
+        } else if (obj.has("coordinates") && obj["coordinates"].isJsonArray) {
             parseCoords(obj.getAsJsonArray("coordinates"))
         }
     } else if (element.isJsonArray) {
@@ -376,10 +415,10 @@ fun RoutePolylineLayer(
                 props = com.google.gson.JsonObject()
                 feature.add("properties", props)
             }
-            if (!props.has("lineColor") || props.get("lineColor").isJsonNull) {
+            if (!props.has("lineColor") || props["lineColor"].isJsonNull) {
                 props.addProperty("lineColor", fallbackHex)
             } else {
-                val existing = props.get("lineColor").asString
+                val existing = props["lineColor"].asString
                 if (!existing.startsWith("#")) {
                     props.addProperty("lineColor", "#$existing")
                 }
@@ -387,7 +426,7 @@ fun RoutePolylineLayer(
         }
 
         if (jsonElement is com.google.gson.JsonObject) {
-            val type = jsonElement.get("type")?.asString
+            val type = jsonElement["type"]?.asString
             if (type == "FeatureCollection" && jsonElement.has("features")) {
                 jsonElement.getAsJsonArray("features")?.forEach { f ->
                     if (f is com.google.gson.JsonObject) {

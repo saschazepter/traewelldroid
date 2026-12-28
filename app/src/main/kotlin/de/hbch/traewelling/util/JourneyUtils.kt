@@ -6,6 +6,12 @@ import android.icu.util.MeasureUnit
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalLocale
 import java.time.ZonedDateTime
+import kotlin.math.roundToInt
+
+fun calculateAverageSpeedKmh(distanceMeters: Int, durationMinutes: Int): Int? {
+    if (distanceMeters <= 0 || durationMinutes <= 0) return null
+    return ((distanceMeters / 1000.0) / (durationMinutes / 60.0)).roundToInt()
+}
 
 fun calculateProgress(
     from: ZonedDateTime,

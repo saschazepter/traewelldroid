@@ -23,6 +23,7 @@ import de.hbch.traewelling.api.models.statistics.DailyStatistics
 import de.hbch.traewelling.api.models.statistics.PersonalStatistics
 import de.hbch.traewelling.api.models.status.Status
 import de.hbch.traewelling.api.models.status.StatusPage
+import de.hbch.traewelling.api.models.status.StatusV2
 import de.hbch.traewelling.api.models.status.Tag
 import de.hbch.traewelling.api.models.status.TrwlCheckInUpdateRequest
 import de.hbch.traewelling.api.models.trip.CreateManualTripRequest
@@ -46,6 +47,7 @@ import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
 const val TRWL_BASE_URL = "https://traewelling.de/api/v1/"
+const val TRWL_BASE_URL_V2 = "https://traewelling.de/api/v2/"
 
 fun getGson(): Gson = GsonBuilder()
     .setExclusionStrategies(ExcludeAnnotationExclusionStrategy())
@@ -386,6 +388,14 @@ interface ReportService {
     ): Response<Unit>
 }
 
+interface StatusV2Service {
+    @GET("statuses/{uuid}")
+    suspend fun getStatusByUuid(
+        @Path("uuid") uuid: String,
+        @Query("withIdentifiers") withIdentifiers: Boolean = true
+    ): Response<Data<StatusV2>>
+}
+
 class TraewellingApi(context: Context) {
     private val httpClient = OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS)
         .addInterceptor(LogInterceptor())
@@ -402,6 +412,14 @@ class TraewellingApi(context: Context) {
             .client(httpClient)
             .build()
 
+    private val trwlRetrofitV2 =
+        Retrofit.Builder()
+            .addConverterFactory(ZonedDateTimeRetrofitConverterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create(GSON))
+            .baseUrl(TRWL_BASE_URL_V2)
+            .client(httpClient)
+            .build()
+
 
     val userService: UserService by lazy {
         trwlRetrofit.create(UserService::class.java)
@@ -414,6 +432,9 @@ class TraewellingApi(context: Context) {
     }
     val checkInService: CheckInService by lazy {
         trwlRetrofit.create(CheckInService::class.java)
+    }
+    val statusV2Service: StatusV2Service by lazy {
+        trwlRetrofitV2.create(StatusV2Service::class.java)
     }
     val travelService: TravelService by lazy {
         trwlRetrofit.create(TravelService::class.java)

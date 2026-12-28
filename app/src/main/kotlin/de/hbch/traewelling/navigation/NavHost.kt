@@ -57,6 +57,7 @@ import de.hbch.traewelling.ui.selectDestination.DestinationTopBarState
 import de.hbch.traewelling.ui.selectDestination.SelectDestination
 import de.hbch.traewelling.ui.settings.Settings
 import de.hbch.traewelling.ui.statistics.DailyStatistics
+import de.hbch.traewelling.ui.statistics.DailyStatisticsTopBarState
 import de.hbch.traewelling.ui.statistics.Statistics
 import de.hbch.traewelling.ui.statusDetail.StatusDetail
 import de.hbch.traewelling.ui.user.EditProfile
@@ -65,7 +66,6 @@ import de.hbch.traewelling.ui.user.ProfileTopBarState
 import de.hbch.traewelling.ui.user.TrustedUsers
 import de.hbch.traewelling.util.HOME
 import de.hbch.traewelling.util.popBackStackAndNavigate
-import de.hbch.traewelling.util.shareStatus
 import de.hbch.traewelling.util.toShortcut
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -93,7 +93,10 @@ fun TraewelldroidNavHost(
     onTopBarDestinationChange: (DestinationTopBarState?) -> Unit = { },
     onClearTopBarDestination: (String) -> Unit = { },
     onTopBarCheckInChange: (CheckInTopBarState?) -> Unit = { },
-    onClearTopBarCheckIn: (String) -> Unit = { }
+    onClearTopBarCheckIn: (String) -> Unit = { },
+    onTopBarDailyStatisticsChange: (DailyStatisticsTopBarState?) -> Unit = { },
+    onClearTopBarDailyStatistics: (String) -> Unit = { },
+    onTopBarResetColor: () -> Unit = { }
 ) {
     val context = LocalContext.current
     val settingsViewModel: SettingsViewModel = viewModel()
@@ -379,7 +382,10 @@ fun TraewelldroidNavHost(
                 date = localDate,
                 loggedInUserViewModel = loggedInUserViewModel,
                 statusSelectedAction = navToStatusDetails,
-                statusEditAction = navToEditCheckIn
+                statusEditAction = navToEditCheckIn,
+                ownerKey = it.id,
+                onTopBarDailyStatisticsChange = onTopBarDailyStatisticsChange,
+                onClearTopBarDailyStatistics = onClearTopBarDailyStatistics
             )
             onResetFloatingActionButton()
         }
@@ -407,7 +413,8 @@ fun TraewelldroidNavHost(
             onResetFloatingActionButton()
         }
         screenComposable<StatusDetails>(
-            deepLinks = StatusDetails.deepLinks.toNavDeepLinks()
+            deepLinks = StatusDetails.deepLinks.toNavDeepLinks(),
+            horizontalPadding = 0.dp
         ) {
             val statusDetails: StatusDetails = it.toRoute()
             val statusId = statusDetails.statusId
@@ -425,30 +432,8 @@ fun TraewelldroidNavHost(
                 statusId = statusId,
                 joinConnection = navToJoinConnection,
                 loggedInUserViewModel = loggedInUserViewModel,
-                statusLoaded = { status ->
-                    val menuItems = mutableListOf<ComposeMenuItem>()
-                    if (loggedInUserViewModel.loggedInUser.value != null) {
-                        if (status.user.id == loggedInUserViewModel.loggedInUser.value?.id) {
-                            menuItems.add(
-                                ComposeMenuItem(
-                                    R.string.title_share,
-                                    R.drawable.ic_share
-                                ) {
-                                    context.shareStatus(status)
-                                }
-                            )
-                        } else {
-                            menuItems.add(
-                                ComposeMenuItem(
-                                    R.string.title_also_check_in,
-                                    R.drawable.ic_also_check_in
-                                ) {
-                                    navToJoinConnection(status)
-                                }
-                            )
-                        }
-                    }
-                    onMenuChange(menuItems)
+                statusLoaded = { _ ->
+                    onMenuChange(emptyList())
                     onResetFloatingActionButton()
                 },
                 statusEdit = navToEditCheckIn,
@@ -456,7 +441,8 @@ fun TraewelldroidNavHost(
                     navController.popBackStack()
                 },
                 userSelected = navToUserProfile,
-                statusSelected = navToStatusDetails
+                statusSelected = navToStatusDetails,
+                onScrolledToTop = onTopBarResetColor
             )
         }
         screenComposable<SearchConnection>(
@@ -660,6 +646,7 @@ fun TraewelldroidNavHost(
 
 private inline fun <reified T : Any> NavGraphBuilder.screenComposable(
     deepLinks: List<NavDeepLink> = emptyList(),
+    horizontalPadding: androidx.compose.ui.unit.Dp = 16.dp,
     noinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit
 ) {
     composable<T>(deepLinks = deepLinks) { backStackEntry ->
@@ -667,7 +654,7 @@ private inline fun <reified T : Any> NavGraphBuilder.screenComposable(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = horizontalPadding)
         ) {
             content(backStackEntry)
         }

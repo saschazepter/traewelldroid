@@ -73,8 +73,8 @@
     <string name="product_type_ferry">Schiff</string>
     <string name="product_type_taxi">Taxi</string>
     <string name="product_type_regional_express">Interregio</string>
-    <string name="product_type_national_express">Fernverkehr (ICE/ECE)</string>
-    <string name="product_type_national">Fernverkehr (IC/EC)</string>
+    <string name="product_type_national_express">InterCity</string>
+    <string name="product_type_national">Regionalexpress</string>
     <string name="product_type_plane">Flugzeug</string>
     <string name="product_type_freight_train">Güterzug</string>
     <string name="product_type_coach">Fernbus</string>
@@ -213,7 +213,7 @@
     <string name="channel_description_mastodon_errors">Auftretende Fehler beim Teilen zu Mastodon</string>
     <string name="channel_joined_users">Mitreisende</string>
     <string name="channel_description_joined_users">Nutzer:innen, die sich auch in deinen eingecheckten Verbindungen befinden</string>
-    <string name="channel_follows">Folgen</string>
+    <string name="channel_follows">Gefolgt</string>
     <string name="channel_description_follows">Folgeanfragen, Nutzer:innen, die dir folgen, …</string>
     <string name="channel_event_suggestions">Eventvorschläge</string>
     <string name="channel_description_event_suggestions">Bearbeitete Eventvorschläge</string>
@@ -535,4 +535,70 @@
     <string name="co_travellers_count_header">Auch in deiner Verbindung (%1$d)</string>
     <string name="display_average_speed_rounded">%1$d km/h</string>
     <string name="points_short">+%1$d Pkt.</string>
+    <string name="show_more">Mehr anzeigen</string>
+    <string name="show_less">Weniger anzeigen</string>
+    <string name="trip_itinerary">Fahrtverlauf</string>
+    <plurals name="itinerary_intermediate_count">
+        <item quantity="one">%1$d Zwischenhalt</item>
+        <item quantity="other">%1$d Zwischenhalte</item>
+    </plurals>
+    <string name="itinerary_direct">Direkt</string>
+    <string name="itinerary_full_route">Gesamtlauf: %1$s → %2$s</string>
+    <plurals name="itinerary_earlier_stops">
+        <item quantity="one">%1$d früherer Halt</item>
+        <item quantity="other">%1$d frühere Halte</item>
+    </plurals>
+    <plurals name="itinerary_later_stops">
+        <item quantity="one">%1$d späterer Halt</item>
+        <item quantity="other">%1$d spätere Halte</item>
+    </plurals>
+    <plurals name="itinerary_show_earlier_from">
+        <item quantity="one">%1$d früheren Halt anzeigen (ab %2$s)</item>
+        <item quantity="other">%1$d frühere Halte anzeigen (ab %2$s)</item>
+    </plurals>
+    <plurals name="itinerary_show_later_to">
+        <item quantity="one">%1$d späteren Halt anzeigen (bis %2$s)</item>
+        <item quantity="other">%1$d spätere Halte anzeigen (bis %2$s)</item>
+    </plurals>
+    <string name="itinerary_hide_later_stops">Spätere Halte ausblenden</string>
+    <string name="itinerary_stops_fraction">%1$d von %2$d Halten</string>
+    <string name="itinerary_alighting">Ausstieg</string>
+    <string name="bahn_expert_short">bahn.expert</string>
+    <string name="metadata_operator">Betreiber</string>
+    <string name="metadata_checked_in_with">Eingecheckt mit</string>
+    <string name="metadata_data_source">Feed</string>
+    <string name="metadata_route_id">Route-ID</string>
+    <string name="metadata_source_trip_id">Fahrt-ID</string>
+    <string name="created_by_user">Erstellt von @%1$s</string>
+    <string name="moderation_notice_title">Moderation</string>
+    <string name="moderation_visibility_locked">Sichtbarkeit gesperrt</string>
+    <string name="moderation_body_hidden">Text ausgeblendet</string>
+    <string name="transitous_short">Transitous</string>
+    <string name="open_with_transitous">Mit Transitous öffnen</string>
+    <string name="daily_stats_distance">Zurückgelegte Strecke</string>
+    <string name="daily_stats_journeys">Fahrten</string>
+    <string name="daily_stats_travel_time">Fahrzeit</string>
+    <string name="daily_stats_points">Punkte</string>
+    <string name="daily_stats_points_short">%1$d Pkt.</string>
+    <string name="daily_stats_avg_speed_badge">Ø %1$d km/h</string>
+    <string name="daily_stats_empty_title">Keine Fahrten an diesem Tag</string>
+    <string name="daily_stats_empty_description">Springe direkt zu einem Tag mit gespeicherten Check-ins.</string>
+    <string name="daily_stats_transfer_at">%1$s · %2$s</string>
+    <string name="daily_stats_previous_day">Vorheriger Tag mit Check-ins</string>
+    <string name="daily_stats_next_day">Nächster Tag mit Check-ins</string>
+    <string name="daily_stats_map_export">Export</string>
+    <string name="daily_stats_map_export_title">Tageskarte exportieren</string>
+    <string name="daily_stats_export_orm">OpenRailwayMap-Overlay</string>
+    <string name="daily_stats_export_legend">Linien-Legende anzeigen</string>
+    <string name="daily_stats_export_username">Benutzernamen anzeigen</string>
+    <string name="daily_stats_export_dark">Dunkles Design</string>
+    <string name="daily_stats_export_rendering">Kartenansicht wird erstellt…</string>
+    <string name="daily_stats_export_error">Kartenansicht konnte nicht erstellt werden.</string>
+    <string name="daily_stats_export_save">Speichern</string>
+    <string name="daily_stats_export_saved">In Bilder/Träwelldroid gespeichert</string>
+    <string name="daily_stats_export_save_failed">Bild konnte nicht gespeichert werden.</string>
+    <plurals name="daily_stats_routes">
+        <item quantity="one">%d Strecke</item>
+        <item quantity="other">%d Strecken</item>
+    </plurals>
 </resources>

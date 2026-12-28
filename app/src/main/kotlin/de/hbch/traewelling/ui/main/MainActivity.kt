@@ -61,6 +61,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,6 +96,7 @@ import de.hbch.traewelling.events.UnauthorizedEvent
 import de.hbch.traewelling.navigation.BOTTOM_NAVIGATION
 import de.hbch.traewelling.navigation.CheckIn as CheckInRoute
 import de.hbch.traewelling.navigation.ComposeMenuItem
+import de.hbch.traewelling.navigation.DailyStatistics as DailyStatisticsRoute
 import de.hbch.traewelling.navigation.Dashboard
 import de.hbch.traewelling.navigation.Notifications
 import de.hbch.traewelling.navigation.PersonalProfile
@@ -120,6 +122,7 @@ import de.hbch.traewelling.ui.composables.ProfilePicture
 import de.hbch.traewelling.ui.checkIn.CheckInTopBarState
 import de.hbch.traewelling.ui.searchConnection.StationTopBarState
 import de.hbch.traewelling.ui.selectDestination.DestinationTopBarState
+import de.hbch.traewelling.ui.statistics.DailyStatisticsTopBarState
 import de.hbch.traewelling.ui.user.ProfileTopBarState
 import de.hbch.traewelling.ui.include.status.ActiveStatusBar
 import de.hbch.traewelling.ui.notifications.NotificationsViewModel
@@ -289,7 +292,7 @@ fun TraewelldroidApp(
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
-                if (consumed.y == 0f && available.y > 0f) {
+                if (available.y > 0f) {
                     appBarState.contentOffset = 0f
                     return Offset.Zero
                 }
@@ -309,8 +312,12 @@ fun TraewelldroidApp(
             override suspend fun onPreFling(available: Velocity): Velocity =
                 scrollBehavior.nestedScrollConnection.onPreFling(available)
 
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
-                scrollBehavior.nestedScrollConnection.onPostFling(consumed, available)
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                if (available.y > 0f) {
+                    appBarState.contentOffset = 0f
+                }
+                return scrollBehavior.nestedScrollConnection.onPostFling(consumed, available)
+            }
         }
     }
 
@@ -342,9 +349,12 @@ fun TraewelldroidApp(
     var topBarStationState by remember { mutableStateOf<StationTopBarState?>(null) }
     var topBarDestinationState by remember { mutableStateOf<DestinationTopBarState?>(null) }
     var topBarCheckInState by remember { mutableStateOf<CheckInTopBarState?>(null) }
+    var topBarDailyStatisticsState by remember { mutableStateOf<DailyStatisticsTopBarState?>(null) }
     val density = LocalDensity.current
 
     LaunchedEffect(currentBackStack?.id) {
+        appBarState.contentOffset = 0f
+        appBarState.heightOffset = 0f
         if (currentScreen !is PersonalProfile) {
             topBarProfileState = null
         }
@@ -357,6 +367,27 @@ fun TraewelldroidApp(
         if (currentScreen !is CheckInRoute) {
             topBarCheckInState = null
         }
+        if (currentScreen !is DailyStatisticsRoute) {
+            topBarDailyStatisticsState = null
+        }
+    }
+
+    val activeCollapseProgressProvider: (() -> Float)? = when {
+        currentScreen is PersonalProfile -> topBarProfileState?.collapseProgressProvider
+        currentScreen is SearchConnectionRoute -> topBarStationState?.collapseProgressProvider
+        currentScreen is SelectDestinationRoute -> topBarDestinationState?.collapseProgressProvider
+        currentScreen is CheckInRoute -> topBarCheckInState?.collapseProgressProvider
+        currentScreen is DailyStatisticsRoute -> topBarDailyStatisticsState?.collapseProgressProvider
+        else -> null
+    }
+    LaunchedEffect(activeCollapseProgressProvider) {
+        val provider = activeCollapseProgressProvider ?: return@LaunchedEffect
+        snapshotFlow { provider() <= 0f }
+            .collect { isAtTop ->
+                if (isAtTop) {
+                    appBarState.contentOffset = 0f
+                }
+            }
     }
 
     navController.addOnDestinationChangedListener { _, _, _ ->
@@ -377,6 +408,7 @@ fun TraewelldroidApp(
                         val stationHeader = topBarStationState
                         val destinationHeader = topBarDestinationState
                         val checkInHeader = topBarCheckInState
+                        val dailyStatisticsHeader = topBarDailyStatisticsState
                         if (currentDestination?.route == Dashboard::class.qualifiedName) {
                             Icon(
                                 modifier = Modifier.size(64.dp),
@@ -547,7 +579,8 @@ fun TraewelldroidApp(
                                     LineIcon(
                                         lineName = destinationHeader.lineName,
                                         journeyNumber = null,
-                                        lineColorString = destinationHeader.lineColor
+                                        lineColorString = destinationHeader.lineColor,
+                                        maxWidth = 144.dp
                                     )
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_arrow_right),
@@ -601,7 +634,8 @@ fun TraewelldroidApp(
                                     LineIcon(
                                         lineName = checkInHeader.lineName,
                                         journeyNumber = null,
-                                        lineColorString = checkInHeader.lineColor
+                                        lineColorString = checkInHeader.lineColor,
+                                        maxWidth = 144.dp
                                     )
                                     Text(
                                         text = checkInHeader.title,
@@ -611,6 +645,62 @@ fun TraewelldroidApp(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f, fill = false)
                                     )
+                                }
+                            }
+                        } else if (currentScreen is DailyStatisticsRoute && dailyStatisticsHeader != null) {
+                            val slideDistancePx = with(density) { 14.dp.toPx() }
+                            val isDockedClickable by remember(dailyStatisticsHeader) {
+                                derivedStateOf { dailyStatisticsHeader.collapseProgressProvider() > 0.5f }
+                            }
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = stringResource(id = currentScreen.label),
+                                    modifier = Modifier.graphicsLayer {
+                                        val progress = dailyStatisticsHeader.collapseProgressProvider()
+                                        alpha = (1f - progress * 1.4f).coerceIn(0f, 1f)
+                                        translationY = -slideDistancePx * progress
+                                    }
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .graphicsLayer {
+                                            val progress = dailyStatisticsHeader.collapseProgressProvider()
+                                            alpha = ((progress - 0.15f) / 0.85f).coerceIn(0f, 1f)
+                                            translationY = slideDistancePx * (1f - progress)
+                                            val scale = 0.92f + 0.08f * progress
+                                            scaleX = scale
+                                            scaleY = scale
+                                        }
+                                        .clickable(
+                                            enabled = isDockedClickable,
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = null,
+                                            onClick = dailyStatisticsHeader.onTapToScrollTop
+                                        ),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = dailyStatisticsHeader.dateText,
+                                        style = LocalFont.current.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = MaterialTheme.colorScheme.primaryContainer
+                                    ) {
+                                        Text(
+                                            text = dailyStatisticsHeader.distanceText,
+                                            style = LocalFont.current.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            maxLines = 1,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
                                 }
                             }
                         } else {
@@ -700,6 +790,14 @@ fun TraewelldroidApp(
                             )
                         }
                     },
+                    colors = if (currentScreen is StatusDetails) {
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
+                        )
+                    } else {
+                        TopAppBarDefaults.topAppBarColors()
+                    }
                 )
             },
             bottomBar = {
@@ -818,19 +916,23 @@ fun TraewelldroidApp(
             }
         ) { innerPadding ->
             val layoutDirection = LocalLayoutDirection.current
-            val navHostPadding = if (
-                currentScreen is SearchConnectionRoute ||
-                currentScreen is SelectDestinationRoute ||
-                currentScreen is CheckInRoute
-            ) {
-                PaddingValues(
+            val navHostPadding = when (currentScreen) {
+                is StatusDetails -> PaddingValues(
+                    start = innerPadding.calculateStartPadding(layoutDirection),
+                    top = 0.dp,
+                    end = innerPadding.calculateEndPadding(layoutDirection),
+                    bottom = 0.dp
+                )
+                is SearchConnectionRoute,
+                is SelectDestinationRoute,
+                is CheckInRoute,
+                is DailyStatisticsRoute -> PaddingValues(
                     start = innerPadding.calculateStartPadding(layoutDirection),
                     top = innerPadding.calculateTopPadding(),
                     end = innerPadding.calculateEndPadding(layoutDirection),
                     bottom = 0.dp
                 )
-            } else {
-                innerPadding
+                else -> innerPadding
             }
             TraewelldroidNavHost(
                 navController = navController,
@@ -879,6 +981,15 @@ fun TraewelldroidApp(
                     if (topBarCheckInState?.ownerKey == ownerKey) {
                         topBarCheckInState = null
                     }
+                },
+                onTopBarDailyStatisticsChange = { topBarDailyStatisticsState = it },
+                onClearTopBarDailyStatistics = { ownerKey ->
+                    if (topBarDailyStatisticsState?.ownerKey == ownerKey) {
+                        topBarDailyStatisticsState = null
+                    }
+                },
+                onTopBarResetColor = {
+                    appBarState.contentOffset = 0f
                 }
             )
 

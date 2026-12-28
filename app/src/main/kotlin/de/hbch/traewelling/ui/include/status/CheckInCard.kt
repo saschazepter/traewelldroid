@@ -2,13 +2,14 @@ package de.hbch.traewelling.ui.include.status
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,18 +34,20 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -83,6 +86,7 @@ import de.hbch.traewelling.ui.composables.LineIconView
 import de.hbch.traewelling.ui.composables.ProfilePicture
 import de.hbch.traewelling.ui.composables.SharePicDialog
 import de.hbch.traewelling.ui.composables.resolveLineColor
+import de.hbch.traewelling.ui.composables.resolveLineTintedSurface
 import de.hbch.traewelling.ui.report.Report
 import de.hbch.traewelling.ui.tag.StatusTags
 import de.hbch.traewelling.ui.user.getDurationString
@@ -100,6 +104,7 @@ import java.time.ZonedDateTime
 import kotlin.time.Duration.Companion.seconds
 
 private val CardShape = RoundedCornerShape(20.dp)
+private const val CollapsedMessageMaxLines = 3
 
 @Composable
 fun CheckInCard(
@@ -110,6 +115,9 @@ fun CheckInCard(
     loggedInUserViewModel: LoggedInUserViewModel? = null,
     settingsViewModel: SettingsViewModel,
     displayLongDate: Boolean = false,
+    displayTagsInCard: Boolean = true,
+    collapseLongMessage: Boolean = true,
+    showEventBadge: Boolean = true,
     stationSelected: (Int, ZonedDateTime?) -> Unit = { _, _ -> },
     userSelected: (String, Boolean, Boolean) -> Unit = { _, _, _ -> },
     statusSelected: (Int) -> Unit = { },
@@ -122,8 +130,6 @@ fun CheckInCard(
     val view = LocalView.current
     val loggedInUser = loggedInUserViewModel?.loggedInUser?.value
     val isOwnStatus = (loggedInUser?.id ?: -1) == status.user.id
-    val shouldDisplayTags by settingsViewModel.displayTagsInCard.observeAsState(initial = true)
-
 
     CheckInCardSurface(
         modifier = modifier,
@@ -132,7 +138,9 @@ fun CheckInCard(
         loggedInUserMastodonUrl = loggedInUser?.mastodonUrl,
         defaultVisibility = loggedInUserViewModel?.defaultStatusVisibility ?: StatusVisibility.PUBLIC,
         displayLongDate = displayLongDate,
-        displayTagsInCard = shouldDisplayTags,
+        displayTagsInCard = displayTagsInCard,
+        collapseLongMessage = collapseLongMessage,
+        showEventBadge = showEventBadge,
         joinConnection = joinConnection,
         stationSelected = stationSelected,
         userSelected = userSelected,
@@ -178,14 +186,35 @@ private fun CheckInCardSurface(
     handleDeleteClicked: () -> Unit,
     onToggleFavorite: suspend (liked: Boolean) -> Boolean,
     settingsViewModel: SettingsViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    collapseLongMessage: Boolean = true,
+    showEventBadge: Boolean = true
 ) {
     val isPreview = LocalInspectionMode.current
-    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val baseSurfaceColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val cardSurfaceColor = remember(status.journey.lineColor, baseSurfaceColor, isDark) {
+        resolveLineTintedSurface(
+            lineColorHex = status.journey.lineColor,
+            baseSurface = baseSurfaceColor,
+            isDark = isDark
+        )
+    }
+    val cardBorder = remember(cardSurfaceColor, baseSurfaceColor, onSurfaceColor, isDark) {
+        if (cardSurfaceColor == baseSurfaceColor) {
+            BorderStroke(
+                width = 1.dp,
+                color = lerp(cardSurfaceColor, onSurfaceColor, if (isDark) 0.12f else 0.08f)
+            )
+        } else {
+            null
+        }
+    }
     val primaryColor = MaterialTheme.colorScheme.primary
     val progressColor = resolveLineColor(
         lineColorHex = status.journey.lineColor,
-        surfaceColor = surfaceColor,
+        surfaceColor = cardSurfaceColor,
         fallback = primaryColor,
         minContrast = 3.0
     )
@@ -222,7 +251,9 @@ private fun CheckInCardSurface(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = CardShape,
-        color = surfaceColor,
+        color = cardSurfaceColor,
+        contentColor = onSurfaceColor,
+        border = cardBorder,
         onClick = statusClickedAction
     ) {
         Column(
@@ -231,7 +262,7 @@ private fun CheckInCardSurface(
         ) {
             JourneyRouteSection(
                 lineColor = primaryColor,
-                surfaceColor = surfaceColor,
+                surfaceColor = cardSurfaceColor,
                 origin = {
                     JourneyStationRow(
                         station = status.journey.origin,
@@ -243,6 +274,7 @@ private fun CheckInCardSurface(
                 },
                 middleContent = {
                     CheckInJourneyDetails(
+                        messageKey = status.id,
                         productType = status.journey.safeProductType,
                         motisTravelType = status.journey.travelType,
                         line = status.journey.line,
@@ -251,6 +283,7 @@ private fun CheckInCardSurface(
                         durationMinutes = status.journey.duration,
                         statusBusiness = status.business,
                         message = message,
+                        collapseLongMessage = collapseLongMessage,
                         lineColorString = status.journey.lineColor,
                         textColorString = status.journey.textColor,
                         quoteTint = primaryColor,
@@ -302,8 +335,10 @@ private fun CheckInCardSurface(
                 onToggleFavorite = onToggleFavorite
             )
 
-            status.event?.name?.takeIf { it.isNotEmpty() }?.let { eventName ->
-                EventBadgeRow(eventName = eventName)
+            if (showEventBadge) {
+                status.event?.name?.takeIf { it.isNotEmpty() }?.let { eventName ->
+                    EventBadgeRow(eventName = eventName)
+                }
             }
         }
     }
@@ -316,7 +351,7 @@ private fun CheckInProgressBar(
     wavy: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
     if (wavy && (progress > 0f) && (progress < 1f)) {
         LinearWavyProgressIndicator(
             progress = { progress },
@@ -338,6 +373,7 @@ private fun CheckInProgressBar(
 
 @Composable
 private fun CheckInJourneyDetails(
+    messageKey: Int,
     productType: ProductType,
     motisTravelType: MotisTravelType?,
     line: String,
@@ -348,6 +384,7 @@ private fun CheckInJourneyDetails(
     message: Pair<AnnotatedString, Map<String, androidx.compose.foundation.text.InlineTextContent>>,
     quoteTint: Color,
     modifier: Modifier = Modifier,
+    collapseLongMessage: Boolean = true,
     lineColorString: String? = null,
     textColorString: String? = null,
     userSelected: (String, Boolean, Boolean) -> Unit = { _, _, _ -> },
@@ -374,16 +411,14 @@ private fun CheckInJourneyDetails(
                 LineIconView(
                     lineName = line,
                     lineColorString = lineColorString,
-                    textColorString = textColorString,
-                    pillPadding = PaddingValues(horizontal = 6.dp, vertical = 1.dp)
+                    textColorString = textColorString
                 )
             } else {
                 LineIcon(
                     lineName = line,
                     journeyNumber = journeyNumber,
                     lineColorString = lineColorString,
-                    textColorString = textColorString,
-                    pillPadding = PaddingValues(horizontal = 6.dp, vertical = 1.dp)
+                    textColorString = textColorString
                 )
             }
             Text(
@@ -400,6 +435,14 @@ private fun CheckInJourneyDetails(
         }
 
         if (message.first.isNotEmpty()) {
+            var isExpanded by rememberSaveable(messageKey, collapseLongMessage) {
+                mutableStateOf(!collapseLongMessage)
+            }
+            var hasOverflow by remember(messageKey, message.first, collapseLongMessage) {
+                mutableStateOf(false)
+            }
+            val showToggle = collapseLongMessage && (hasOverflow || isExpanded)
+
             Row(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -412,22 +455,55 @@ private fun CheckInJourneyDetails(
                         .padding(top = 2.dp)
                         .size(16.dp)
                 )
-                CustomClickableText(
-                    modifier = Modifier.weight(1f),
-                    text = message.first,
-                    onClick = { offset ->
-                        val mention = message.first
-                            .getStringAnnotations(tag = "userMention", start = offset, end = offset)
-                            .firstOrNull()
-                        if (mention != null) {
-                            userSelected(mention.item, false, false)
-                        } else {
-                            textClicked()
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .animateContentSize(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    CustomClickableText(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = message.first,
+                        maxLines = if (collapseLongMessage && !isExpanded) CollapsedMessageMaxLines else Int.MAX_VALUE,
+                        overflow = if (collapseLongMessage && !isExpanded) TextOverflow.Ellipsis else TextOverflow.Clip,
+                        onTextLayout = { result ->
+                            if (collapseLongMessage && !isExpanded) {
+                                hasOverflow = result.hasVisualOverflow
+                            }
+                        },
+                        onClick = { offset ->
+                            val mention = message.first
+                                .getStringAnnotations(tag = "userMention", start = offset, end = offset)
+                                .firstOrNull()
+                            if (mention != null) {
+                                userSelected(mention.item, false, false)
+                            } else {
+                                textClicked()
+                            }
+                        },
+                        style = MaterialTheme.typography.bodyMedium.copy(color = LocalContentColor.current),
+                        inlineContent = message.second
+                    )
+                    if (showToggle) {
+                        Surface(
+                            shape = CircleShape,
+                            color = quoteTint.copy(alpha = 0.14f),
+                            contentColor = quoteTint,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .clickable { isExpanded = !isExpanded }
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    id = if (isExpanded) R.string.show_less else R.string.show_more
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                            )
                         }
-                    },
-                    style = MaterialTheme.typography.bodyMedium.copy(color = LocalContentColor.current),
-                    inlineContent = message.second
-                )
+                    }
+                }
             }
         }
     }
