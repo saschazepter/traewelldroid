@@ -56,6 +56,8 @@
     <string name="business_commute">Arbeitsweg</string>
     <string name="set_homeland">Heimatstation festlegen</string>
     <string name="set_homeland_success">Du hast nun %1$s als Heimatstation festgelegt.</string>
+    <string name="add_homescreen_shortcut_title">Zu Startbildschirm hinzufügen?</string>
+    <string name="add_homescreen_shortcut_text">Willst du %1$s als Verknüpfung auf dem Startbildschirm hinzufügen?</string>
     <string name="home">Zuhause</string>
     <string name="delete_status">Bist du dir sicher, dass du diesen Check-In löschen möchtest?</string>
     <string name="delete">Löschen</string>

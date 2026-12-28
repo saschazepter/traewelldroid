@@ -15,18 +15,19 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DatePicker
@@ -128,6 +129,7 @@ import de.hbch.traewelling.ui.composables.RealtimeStatusTimeBlock
 import de.hbch.traewelling.ui.search.Search
 import de.hbch.traewelling.util.getLastDestination
 import de.hbch.traewelling.util.getLocalTimeString
+import de.hbch.traewelling.util.getStationNameWithRL100
 import de.hbch.traewelling.util.getTravelTypeIcon
 import de.hbch.traewelling.util.getTravelTypeString
 import de.hbch.traewelling.util.openLink
@@ -186,6 +188,46 @@ fun SearchConnection(
     var searchDate by rememberSaveable { mutableStateOf(currentSearchDate) }
     var loading by remember { mutableStateOf(false) }
     var selectedFilter by rememberSaveable { mutableStateOf<FilterType?>(null) }
+    var pendingHomelandShortcut by remember { mutableStateOf<Station?>(null) }
+
+    val shortcutManager = context.getSystemService(android.content.pm.ShortcutManager::class.java)
+    val canRequestPinShortcut = shortcutManager?.isRequestPinShortcutSupported == true
+
+    pendingHomelandShortcut?.let { station ->
+        if (canRequestPinShortcut) {
+            AlertDialog(
+                onDismissRequest = { pendingHomelandShortcut = null },
+                title = {
+                    Text(text = stringResource(R.string.add_homescreen_shortcut_title))
+                },
+                text = {
+                    Text(
+                        text = stringResource(
+                            R.string.add_homescreen_shortcut_text,
+                            getStationNameWithRL100(station)
+                        )
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingHomelandShortcut = null
+                            onHomelandSelected(station)
+                        }
+                    ) {
+                        Text(text = stringResource(R.string.yes))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { pendingHomelandShortcut = null }
+                    ) {
+                        Text(text = stringResource(R.string.no))
+                    }
+                }
+            )
+        }
+    }
 
     LaunchedEffect(stationId, searchDate, selectedFilter, retryTrigger) {
         if (!isRefreshing) {
@@ -267,7 +309,7 @@ fun SearchConnection(
                 val s = viewModel.setUserHomelandStation(stationId)
                 if (s != null) {
                     loggedInUserViewModel.setHomelandStation(s)
-                    onHomelandSelected(s)
+                    pendingHomelandShortcut = s
                 }
             }
         },

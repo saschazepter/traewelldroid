@@ -477,7 +477,7 @@ fun TraewelldroidNavHost(
                 onHomelandSelected = { station ->
                     val shortcutManager: ShortcutManager?
                         = context.getSystemService(ShortcutManager::class.java)
-                    if (shortcutManager != null) {
+                    if (shortcutManager != null && shortcutManager.isRequestPinShortcutSupported) {
                         val shortcut = station.toShortcut(context, HOME, true)
                         val intent = shortcutManager.createShortcutResultIntent(shortcut)
                         val successCallback = PendingIntent.getBroadcast(
