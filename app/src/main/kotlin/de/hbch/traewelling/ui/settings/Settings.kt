@@ -102,17 +102,18 @@ fun Settings(
         )
         DisplayProviderSettings(
             snackbarHostState = snackbarHostState,
-            settingsViewModel = settingsViewModel
+            settingsViewModel = settingsViewModel,
         )
         CheckInProviderSettings(
             snackbarHostState = snackbarHostState, loggedInUserViewModel = loggedInUserViewModel,
-            settingsViewModel = settingsViewModel
+            settingsViewModel = settingsViewModel,
         )
         HashtagSettings(
-            snackbarHostState = snackbarHostState
+            snackbarHostState = snackbarHostState,
+            settingsViewModel = settingsViewModel,
         )
-        TagSettings(snackbarHostState = snackbarHostState)
-        MapViewSettings()
+        TagSettings(snackbarHostState = snackbarHostState, settingsViewModel = settingsViewModel)
+        MapViewSettings(settingsViewModel = settingsViewModel)
         EmojiSettings(
             emojiPackItemAdapter = emojiPackItemAdapter
         )
@@ -156,7 +157,7 @@ private fun ProfileSettings(
 @Composable
 private fun DisplayProviderSettings(
     snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier,
-    settingsViewModel: SettingsViewModel = viewModel()
+    settingsViewModel: SettingsViewModel,
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -236,7 +237,7 @@ private fun CheckInProviderSettings(
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     loggedInUserViewModel: LoggedInUserViewModel? = null,
-    settingsViewModel: SettingsViewModel = viewModel()
+    settingsViewModel: SettingsViewModel,
 ) {
     SettingsCard(
         modifier = modifier,
@@ -269,7 +270,7 @@ private fun TraewellingProviderSettings(
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     loggedInUserViewModel: LoggedInUserViewModel? = null,
-    settingsViewModel: SettingsViewModel = viewModel()
+    settingsViewModel: SettingsViewModel,
 ) {
     if (loggedInUserViewModel != null) {
         val context = LocalContext.current
@@ -343,7 +344,7 @@ private fun TraewellingProviderSettings(
 @Composable
 private fun TravelynxProviderSettings(
     snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier,
-    settingsViewModel: SettingsViewModel = viewModel()
+    settingsViewModel: SettingsViewModel,
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -429,7 +430,7 @@ private fun TravelynxProviderSettings(
 @Composable
 private fun HashtagSettings(
     snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier,
-    settingsViewModel: SettingsViewModel = viewModel()
+    settingsViewModel: SettingsViewModel,
 ) {
     val context = LocalContext.current
     val appPreferences by settingsViewModel.appPreferences.collectAsStateWithLifecycle()
@@ -490,7 +491,7 @@ private fun HashtagSettings(
 @Composable
 private fun MapViewSettings(
     modifier: Modifier = Modifier,
-    settingsViewModel: SettingsViewModel = viewModel(),
+    settingsViewModel: SettingsViewModel,
 ) {
     val selectedOrmLayer by settingsViewModel.ormLayer.observeAsState(OpenRailwayMapLayer.STANDARD)
 
@@ -580,7 +581,7 @@ private fun EmojiSettings(
 private fun TagSettings(
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
-    settingsViewModel: SettingsViewModel = viewModel(),
+    settingsViewModel: SettingsViewModel,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val appPreferences by settingsViewModel.appPreferences.collectAsStateWithLifecycle()
@@ -613,7 +614,7 @@ private fun TagSettings(
                 style = MaterialTheme.typography.titleMedium
             )
             TagType.entries.filter { it.defaultValuesField() != null }.forEach {
-                TagValueSetting(it)
+                TagValueSetting(it, settingsViewModel = settingsViewModel)
             }
         }
     }
@@ -622,7 +623,7 @@ private fun TagSettings(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TagValueSetting(
-    tag: TagType, modifier: Modifier = Modifier, settingsViewModel: SettingsViewModel = viewModel()
+    tag: TagType, modifier: Modifier = Modifier, settingsViewModel: SettingsViewModel,
 ) {
     var listVisible by remember { mutableStateOf(false) }
     val newDefaultValue = rememberTextFieldState("")

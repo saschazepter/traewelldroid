@@ -19,16 +19,16 @@ val Context.appPreferencesDataStore: DataStore<Preferences> by preferencesDataSt
     produceMigrations = { context -> listOf(AppPreferencesSecureStorageMigration(context)) },
 )
 
-private val DISPLAY_TAGS_IN_CARD = booleanPreferencesKey("display_tags_in_card")
-private val DISPLAY_JOURNEY_NUMBER = booleanPreferencesKey("display_journey_number")
-private val DISPLAY_DIVERGENT_STOP = booleanPreferencesKey("display_divergent_stop")
-private val USE_SYSTEM_FONT = booleanPreferencesKey("use_system_font")
-private val CUSTOM_TAGS_ENABLED = booleanPreferencesKey("custom_tags_enabled")
-private val TAG_DEFAULT_VALUES = stringPreferencesKey("tag_default_values")
-private val HASHTAG = stringPreferencesKey("hashtag")
-private val ORM_LAYER = stringPreferencesKey("orm_layer")
-private val TRAVELYNX_AUTO_CHECKIN = booleanPreferencesKey("travelynx_auto_checkin")
-private val TRWL_AUTO_LOGIN = booleanPreferencesKey("trwl_auto_login")
+internal val DISPLAY_TAGS_IN_CARD = booleanPreferencesKey("display_tags_in_card")
+internal val DISPLAY_JOURNEY_NUMBER = booleanPreferencesKey("display_journey_number")
+internal val DISPLAY_DIVERGENT_STOP = booleanPreferencesKey("display_divergent_stop")
+internal val USE_SYSTEM_FONT = booleanPreferencesKey("use_system_font")
+internal val CUSTOM_TAGS_ENABLED = booleanPreferencesKey("custom_tags_enabled")
+internal val TAG_DEFAULT_VALUES = stringPreferencesKey("tag_default_values")
+internal val HASHTAG = stringPreferencesKey("hashtag")
+internal val ORM_LAYER = stringPreferencesKey("orm_layer")
+internal val TRAVELYNX_AUTO_CHECKIN = booleanPreferencesKey("travelynx_auto_checkin")
+internal val TRWL_AUTO_LOGIN = booleanPreferencesKey("trwl_auto_login")
 
 class AppPreferencesRepository(private val context: Context) {
     val appPreferencesFlow: Flow<AppPreferences> = context.appPreferencesDataStore.data.map { preferences ->

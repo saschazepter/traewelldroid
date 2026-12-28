@@ -184,7 +184,7 @@ class MainActivity : ComponentActivity()
         initUnleash()
         emojiPackItemAdapter = EmojiPackItemAdapter.get(this)
 
-        settingsViewModel.loadSettings()
+        settingsViewModel.getUserSettings()
 
         enableEdgeToEdge(
             navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT)

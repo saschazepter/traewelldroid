@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.splashscreen.SplashScreen
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import de.hbch.traewelling.api.AuthManager
@@ -20,11 +19,7 @@ import kotlinx.coroutines.launch
 class LauncherActivity : AppCompatActivity() {
     private var splashScreenVisible = true
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen().setKeepOnScreenCondition(object: SplashScreen.KeepOnScreenCondition {
-            override fun shouldKeepOnScreen(): Boolean {
-                return splashScreenVisible
-            }
-        })
+        installSplashScreen().setKeepOnScreenCondition { splashScreenVisible }
         super.onCreate(savedInstanceState)
 
         MastodonEmojis.getInstance(this)

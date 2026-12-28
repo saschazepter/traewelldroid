@@ -45,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -56,7 +55,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.event.Event
@@ -111,23 +109,19 @@ fun CheckInCard(
     joinConnection: (Status) -> Unit,
     loggedInUserViewModel: LoggedInUserViewModel? = null,
     displayLongDate: Boolean = false,
-    displayTagsInCard: Boolean? = null,
     stationSelected: (Int, ZonedDateTime?) -> Unit = { _, _ -> },
     userSelected: (String, Boolean, Boolean) -> Unit = { _, _, _ -> },
     statusSelected: (Int) -> Unit = { },
     handleEditClicked: (Status) -> Unit = { },
-    onDeleted: (Status) -> Unit = { }
+    onDeleted: (Status) -> Unit = { },
+    settingsViewModel: SettingsViewModel,
 ) {
     if (status == null) return
 
     val coroutineScope = rememberCoroutineScope()
     val view = LocalView.current
-    val context = LocalContext.current
     val loggedInUser = loggedInUserViewModel?.loggedInUser?.value
     val isOwnStatus = (loggedInUser?.id ?: -1) == status.user.id
-    val settingsViewModel: SettingsViewModel = viewModel(
-        viewModelStoreOwner = context as ViewModelStoreOwner
-    )
     val shouldDisplayTags by settingsViewModel.displayTagsInCard.observeAsState(initial = true)
 
 
@@ -163,7 +157,8 @@ fun CheckInCard(
                 view.performToggleHaptic(liked)
             }
             success
-        }
+        },
+        settingsViewModel = settingsViewModel,
     )
 }
 
@@ -182,6 +177,7 @@ private fun CheckInCardSurface(
     handleEditClicked: () -> Unit,
     handleDeleteClicked: () -> Unit,
     onToggleFavorite: suspend (liked: Boolean) -> Boolean,
+    settingsViewModel: SettingsViewModel,
     modifier: Modifier = Modifier
 ) {
     val isPreview = LocalInspectionMode.current
@@ -288,7 +284,8 @@ private fun CheckInCardSurface(
                     modifier = Modifier.fillMaxWidth(),
                     isOwnStatus = isOwnStatus,
                     defaultVisibility = defaultVisibility,
-                    onTagsChanged = { status.tags = it }
+                    onTagsChanged = { status.tags = it },
+                    settingsViewModel = settingsViewModel,
                 )
             }
 
@@ -812,7 +809,8 @@ private fun CheckInCardActiveLightPreview() {
             statusSelected = {},
             handleEditClicked = {},
             handleDeleteClicked = {},
-            onToggleFavorite = { true }
+            onToggleFavorite = { true },
+            settingsViewModel = viewModel(),
         )
     }
 }
@@ -835,7 +833,8 @@ private fun CheckInCardActiveDarkPreview() {
             statusSelected = {},
             handleEditClicked = {},
             handleDeleteClicked = {},
-            onToggleFavorite = { true }
+            onToggleFavorite = { true },
+            settingsViewModel = viewModel(),
         )
     }
 }
@@ -863,7 +862,8 @@ private fun CheckInCardCancelledPreview() {
             statusSelected = {},
             handleEditClicked = {},
             handleDeleteClicked = {},
-            onToggleFavorite = { true }
+            onToggleFavorite = { true },
+            settingsViewModel = viewModel(),
         )
     }
 }
@@ -898,7 +898,8 @@ private fun CheckInCardYellowContrastPreview() {
             statusSelected = {},
             handleEditClicked = {},
             handleDeleteClicked = {},
-            onToggleFavorite = { true }
+            onToggleFavorite = { true },
+            settingsViewModel = viewModel(),
         )
     }
 }
@@ -932,7 +933,8 @@ private fun CheckInCardCompletedMinimalPreview() {
             statusSelected = {},
             handleEditClicked = {},
             handleDeleteClicked = {},
-            onToggleFavorite = { true }
+            onToggleFavorite = { true },
+            settingsViewModel = viewModel(),
         )
     }
 }

@@ -46,7 +46,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -81,7 +80,6 @@ fun EditProfile(
     manageTrustedUsers: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val view = LocalView.current
     val coroutineScope = rememberCoroutineScope()
     val changesSavedMessage = stringResource(id = R.string.changes_saved)
@@ -110,7 +108,7 @@ fun EditProfile(
     var formErrorString by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
-        settingsViewModel.loadSettings()
+        settingsViewModel.getUserSettings()
     }
 
     LaunchedEffect(userSettings) {

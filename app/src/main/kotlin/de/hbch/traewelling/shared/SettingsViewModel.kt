@@ -50,9 +50,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         field = MutableLiveData<UserSettings?>(null)
 
 
-    fun loadSettings() {
+    fun getUserSettings() {
         viewModelScope.launch(Dispatchers.IO) {
-            getUserSettings()
+            val settings = safeDataApiCall(logError = false) {
+                traewellingApi.userService.getUserSettings()
+            }.getOrNull()
+            userSettings.postValue(settings)
         }
     }
 
@@ -115,13 +118,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
 
-    suspend fun getUserSettings() {
-        val settings = safeDataApiCall(logError = false) {
-            traewellingApi.userService.getUserSettings()
-        }.getOrNull()
-        userSettings.postValue(settings)
-    }
-
     suspend fun saveUserSettings(settings: SaveUserSettings): ApiResult<UserSettings> {
         val result = safeDataApiCall(reportError = false) {
             traewellingApi.userService.saveUserSettings(settings)
@@ -133,7 +129,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     result.errorOrNull()?.let(ApiErrorReporter::report)
                 }
             }
-
             is ApiResult.NetworkError -> result.errorOrNull()?.let(ApiErrorReporter::report)
         }
         return result

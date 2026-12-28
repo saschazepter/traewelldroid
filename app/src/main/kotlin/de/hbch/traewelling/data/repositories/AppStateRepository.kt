@@ -18,8 +18,8 @@ val Context.appStateDataStore: DataStore<Preferences> by preferencesDataStore(
     produceMigrations = { context -> listOf(AppStateSecureStorageMigration(context)) },
 )
 
-private val CHECK_IN_COUNT = intPreferencesKey("check_in_count")
-private val WIDGET_STATION_STATE = stringPreferencesKey("widget_station_state")
+internal val CHECK_IN_COUNT = intPreferencesKey("check_in_count")
+internal val WIDGET_STATION_STATE = stringPreferencesKey("widget_station_state")
 
 class AppStateRepository(private val context: Context) {
     val appStateFlow: Flow<AppState> = context.appStateDataStore.data.map { preferences ->

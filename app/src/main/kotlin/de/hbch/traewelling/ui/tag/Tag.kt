@@ -39,7 +39,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -58,7 +57,6 @@ import de.hbch.traewelling.data.models.TagDefaultValues
 import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.MainTheme
-import de.hbch.traewelling.shared.SharedValues
 import de.hbch.traewelling.ui.composables.ButtonWithIconAndText
 import de.hbch.traewelling.util.performResultHaptic
 import de.hbch.traewelling.ui.composables.ContentDialog
@@ -78,7 +76,8 @@ fun StatusTags(
     modifier: Modifier = Modifier,
     isOwnStatus: Boolean = false,
     defaultVisibility: StatusVisibility = StatusVisibility.PUBLIC,
-    onTagsChanged: (List<Tag>) -> Unit = {}
+    onTagsChanged: (List<Tag>) -> Unit = {},
+    settingsViewModel: SettingsViewModel,
 ) {
     val tagViewModel: TagViewModel = viewModel()
     val coroutineScope = rememberCoroutineScope()
@@ -113,7 +112,8 @@ fun StatusTags(
                             }
                         }
                     },
-                    defaultVisibility = defaultVisibility
+                    defaultVisibility = defaultVisibility,
+                    settingsViewModel = settingsViewModel,
                 )
             }
         }
@@ -233,7 +233,7 @@ fun TagForm(
     modifier: Modifier = Modifier,
     onSaveSucceeded: () -> Unit = { },
     defaultVisibility: StatusVisibility = StatusVisibility.PUBLIC,
-    settingsViewModel: SettingsViewModel = viewModel(),
+    settingsViewModel: SettingsViewModel,
 ) {
     val isCreationMode = tagData == null
     val coroutineScope = rememberCoroutineScope()
@@ -272,8 +272,6 @@ fun TagForm(
 
     val canSave =
         !saving && !deleting && type != null && value?.isNotBlank() == true && (type != TagType.CUSTOM || customKeyIsValid)
-
-    val settingsViewModel: SettingsViewModel = viewModel()
     val savedTagDefaults by settingsViewModel.tagDefaultValues.observeAsState(
         initial = TagDefaultValues()
     )
@@ -612,7 +610,8 @@ private fun TagFormPreview() {
                 statusId = 42,
                 tagViewModel = tagViewModel,
                 alreadyAddedTags = listOf(),
-                modifier = modifier
+                modifier = modifier,
+                settingsViewModel = viewModel(),
             )
             TagForm(
                 tagData = Tag(
@@ -623,7 +622,8 @@ private fun TagFormPreview() {
                 statusId = 42,
                 tagViewModel = tagViewModel,
                 alreadyAddedTags = listOf(),
-                modifier = modifier
+                modifier = modifier,
+                settingsViewModel = viewModel(),
             )
         }
     }
