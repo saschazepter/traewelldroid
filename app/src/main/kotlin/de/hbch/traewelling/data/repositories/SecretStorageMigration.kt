@@ -15,73 +15,97 @@ import net.openid.appauth.GrantTypeValues
 import net.openid.appauth.TokenRequest
 import net.openid.appauth.TokenResponse
 
-private class LegacySecureStorage(context: Context) {
+internal interface LegacySecureStorage {
+    val authState: String?
+    val jwt: String?
+    val refreshToken: String?
+    val hashtag: String?
+    val travelynxToken: String?
+    val travelynxAutoCheckin: Boolean?
+    val trwlAutoLogin: Boolean?
+    val ormLayer: OpenRailwayMapLayer?
+    val upEndpoint: String?
+    val webhookUserId: String?
+    val trwlWebhookId: Int?
+    val checkInCount: Long?
+    val displayTagsInCard: Boolean?
+    val displayJourneyNumber: Boolean?
+    val displayDivergentStop: Boolean?
+    val useSystemFont: Boolean?
+    val notificationsEnabled: Boolean?
+    val customTagsEnabled: Boolean?
+    val widgetStationsState: WidgetStationsState?
+
+    fun remove(vararg keys: String)
+}
+
+private class SecureStorageLegacy(context: Context) : LegacySecureStorage {
     private val storage = SecureStorage(context)
 
-    val authState: String? by lazy {
+    override val authState: String? by lazy {
         storage.getObject(SharedValues.SS_AUTH_STATE, String::class.java)
     }
-    val jwt: String? by lazy { storage.getObject(SharedValues.SS_JWT, String::class.java) }
-    val refreshToken: String? by lazy {
+    override val jwt: String? by lazy { storage.getObject(SharedValues.SS_JWT, String::class.java) }
+    override val refreshToken: String? by lazy {
         storage.getObject(SharedValues.SS_REFRESH_TOKEN, String::class.java)
     }
-    val hashtag: String? by lazy { storage.getObject(SharedValues.SS_HASHTAG, String::class.java) }
-    val travelynxToken: String? by lazy {
+    override val hashtag: String? by lazy { storage.getObject(SharedValues.SS_HASHTAG, String::class.java) }
+    override val travelynxToken: String? by lazy {
         storage.getObject(SharedValues.SS_TRAVELYNX_TOKEN, String::class.java)
     }
-    val travelynxAutoCheckin: Boolean? by lazy {
+    override val travelynxAutoCheckin: Boolean? by lazy {
         storage.getObject(SharedValues.SS_TRAVELYNX_AUTO_CHECKIN, Boolean::class.java)
     }
-    val trwlAutoLogin: Boolean? by lazy {
+    override val trwlAutoLogin: Boolean? by lazy {
         storage.getObject(SharedValues.SS_TRWL_AUTO_LOGIN, Boolean::class.java)
     }
-    val ormLayer: OpenRailwayMapLayer? by lazy {
+    override val ormLayer: OpenRailwayMapLayer? by lazy {
         storage.getObject(SharedValues.SS_ORM_LAYER, OpenRailwayMapLayer::class.java)
     }
-    val upEndpoint: String? by lazy {
+    override val upEndpoint: String? by lazy {
         storage.getObject(SharedValues.SS_UP_ENDPOINT, String::class.java)
     }
-    val webhookUserId: String? by lazy {
+    override val webhookUserId: String? by lazy {
         storage.getObject(SharedValues.SS_WEBHOOK_USER_ID, String::class.java)
     }
-    val trwlWebhookId: Int? by lazy {
+    override val trwlWebhookId: Int? by lazy {
         storage.getObject(SharedValues.SS_TRWL_WEBHOOK_ID, Int::class.java)
     }
-    val checkInCount: Long? by lazy {
+    override val checkInCount: Long? by lazy {
         storage.getObject(SharedValues.SS_CHECK_IN_COUNT, Long::class.java)
     }
-    val displayTagsInCard: Boolean? by lazy {
+    override val displayTagsInCard: Boolean? by lazy {
         storage.getObject(SharedValues.SS_DISPLAY_TAGS_IN_CARD, Boolean::class.java)
     }
-    val displayJourneyNumber: Boolean? by lazy {
+    override val displayJourneyNumber: Boolean? by lazy {
         storage.getObject(SharedValues.SS_DISPLAY_JOURNEY_NUMBER, Boolean::class.java)
     }
-    val displayDivergentStop: Boolean? by lazy {
+    override val displayDivergentStop: Boolean? by lazy {
         storage.getObject(SharedValues.SS_DISPLAY_DIVERGENT_STOP, Boolean::class.java)
     }
-    val useSystemFont: Boolean? by lazy {
+    override val useSystemFont: Boolean? by lazy {
         storage.getObject(SharedValues.SS_USE_SYSTEM_FONT, Boolean::class.java)
     }
-    val notificationsEnabled: Boolean? by lazy {
+    override val notificationsEnabled: Boolean? by lazy {
         storage.getObject(SharedValues.SS_NOTIFICATIONS_ENABLED, Boolean::class.java)
     }
-    val customTagsEnabled: Boolean? by lazy {
+    override val customTagsEnabled: Boolean? by lazy {
         storage.getObject(SharedValues.SS_CUSTOM_TAGS_ENABLED, Boolean::class.java)
     }
-    val widgetStationsState: WidgetStationsState? by lazy {
+    override val widgetStationsState: WidgetStationsState? by lazy {
         storage.getObject(SharedValues.SS_WIDGET_STATIONS_STATE, String::class.java)
             ?.let { Json.decodeFromString<WidgetStationsState>(it) }
     }
 
-    fun remove(vararg keys: String) {
+    override fun remove(vararg keys: String) {
         keys.forEach(storage::removeObject)
     }
 }
 
 internal class AppPreferencesSecureStorageMigration(
-    context: Context,
+    private val legacy: LegacySecureStorage,
 ) : DataMigration<Preferences> {
-    private val legacy = LegacySecureStorage(context)
+    constructor(context: Context) : this(SecureStorageLegacy(context))
 
     override suspend fun shouldMigrate(currentData: Preferences): Boolean =
         legacy.hasAppPreferences()
@@ -131,9 +155,9 @@ internal class AppPreferencesSecureStorageMigration(
 }
 
 internal class AppStateSecureStorageMigration(
-    context: Context,
+    private val legacy: LegacySecureStorage,
 ) : DataMigration<Preferences> {
-    private val legacy = LegacySecureStorage(context)
+    constructor(context: Context) : this(SecureStorageLegacy(context))
 
     override suspend fun shouldMigrate(currentData: Preferences): Boolean =
         legacy.checkInCount != null || legacy.widgetStationsState != null
@@ -161,9 +185,9 @@ internal class AppStateSecureStorageMigration(
 }
 
 internal class SecretsSecureStorageMigration(
-    context: Context,
+    private val legacy: LegacySecureStorage,
 ) : DataMigration<Secrets> {
-    private val legacy = LegacySecureStorage(context)
+    constructor(context: Context) : this(SecureStorageLegacy(context))
 
     override suspend fun shouldMigrate(
         currentData: Secrets,
