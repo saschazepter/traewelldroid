@@ -108,13 +108,13 @@ fun CheckInCard(
     status: Status?,
     joinConnection: (Status) -> Unit,
     loggedInUserViewModel: LoggedInUserViewModel? = null,
+    settingsViewModel: SettingsViewModel,
     displayLongDate: Boolean = false,
     stationSelected: (Int, ZonedDateTime?) -> Unit = { _, _ -> },
     userSelected: (String, Boolean, Boolean) -> Unit = { _, _, _ -> },
     statusSelected: (Int) -> Unit = { },
     handleEditClicked: (Status) -> Unit = { },
     onDeleted: (Status) -> Unit = { },
-    settingsViewModel: SettingsViewModel,
 ) {
     if (status == null) return
 

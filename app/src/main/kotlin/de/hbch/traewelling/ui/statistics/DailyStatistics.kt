@@ -61,6 +61,7 @@ import de.hbch.traewelling.ui.user.getDurationString
 import de.hbch.traewelling.util.getLongLocalDateString
 import de.hbch.traewelling.util.performSegmentTickHaptic
 import androidx.compose.runtime.snapshotFlow
+import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.ui.composables.extractPositionsFromGeoJson
 import de.hbch.traewelling.ui.composables.toBoundingBox
 import de.hbch.traewelling.ui.composables.toInitialCameraPosition
@@ -138,6 +139,7 @@ private fun DailyStatisticsView(
     dateSelectedAction: (LocalDate) -> Unit = { }
 ) {
     val checkInCardViewModel: CheckInCardViewModel = viewModel()
+    val settingsViewModel: SettingsViewModel = viewModel()
     val checkIns = remember { mutableStateListOf<Status>().also {
         it.addAll(statistics.statuses)
     } }
@@ -280,6 +282,7 @@ private fun DailyStatisticsView(
                     status = checkIn,
                     joinConnection = { },
                     loggedInUserViewModel = loggedInUserViewModel,
+                    settingsViewModel = settingsViewModel,
                     statusSelected = statusSelectedAction,
                     handleEditClicked = statusEditAction
                 )

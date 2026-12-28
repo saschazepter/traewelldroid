@@ -30,6 +30,7 @@ import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.status.Status
 import de.hbch.traewelling.shared.FeatureFlags
 import de.hbch.traewelling.shared.LoggedInUserViewModel
+import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.theme.getBTModern
 import de.hbch.traewelling.ui.composables.ApiErrorCard
@@ -56,6 +57,7 @@ fun Dashboard(
 ) {
     val dashboardViewModel: DashboardViewModel = viewModel()
     val checkInCardViewModel: CheckInCardViewModel = viewModel()
+    val settingsViewModel: SettingsViewModel = viewModel()
     val refreshing by dashboardViewModel.isRefreshing.observeAsState(false)
     val loadError by dashboardViewModel.loadError.observeAsState()
     val checkIns = remember { dashboardViewModel.checkIns }
@@ -203,6 +205,7 @@ fun Dashboard(
                 checkIns,
                 checkInCardViewModel,
                 loggedInUserViewModel,
+                settingsViewModel,
                 joinConnection,
                 searchConnectionsAction,
                 statusSelectedAction,

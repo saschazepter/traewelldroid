@@ -44,6 +44,7 @@ import de.hbch.traewelling.api.models.status.Status
 import de.hbch.traewelling.logging.Logger
 import de.hbch.traewelling.navigation.Destination
 import de.hbch.traewelling.shared.LoggedInUserViewModel
+import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.theme.LocalFont
 import de.hbch.traewelling.ui.include.status.CheckInCard
 import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
@@ -74,6 +75,7 @@ fun LazyListScope.checkInList(
     checkIns: SnapshotStateList<Status>,
     checkInCardViewModel: CheckInCardViewModel,
     loggedInUserViewModel: LoggedInUserViewModel,
+    settingsViewModel: SettingsViewModel,
     joinConnection: (Status) -> Unit,
     stationSelectedAction: (Int, ZonedDateTime?) -> Unit = { _, _ -> },
     statusSelectedAction: (Int) -> Unit = { },
@@ -130,6 +132,7 @@ fun LazyListScope.checkInList(
             status = status,
             joinConnection = joinConnection,
             loggedInUserViewModel = loggedInUserViewModel,
+            settingsViewModel = settingsViewModel,
             stationSelected = stationSelectedAction,
             statusSelected = statusSelectedAction,
             handleEditClicked = statusEditAction,

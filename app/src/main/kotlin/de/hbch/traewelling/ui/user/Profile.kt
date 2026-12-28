@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.api.models.status.Status
 import de.hbch.traewelling.shared.LoggedInUserViewModel
+import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.PullToRefreshPushedBox
 import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
@@ -63,6 +64,7 @@ fun Profile(
     var currentPage by rememberSaveable { mutableIntStateOf(1) }
     val userStatusViewModel: UserStatusViewModel = viewModel()
     val checkInCardViewModel: CheckInCardViewModel = viewModel()
+    val settingsViewModel: SettingsViewModel = viewModel()
 
     val userState by userStatusViewModel.user.observeAsState()
     val loggedInUserState by loggedInUserViewModel.loggedInUser.observeAsState()
@@ -177,6 +179,7 @@ fun Profile(
                 userStatusViewModel.checkIns,
                 checkInCardViewModel,
                 loggedInUserViewModel,
+                settingsViewModel,
                 joinConnection,
                 stationSelectedAction,
                 statusSelectedAction,

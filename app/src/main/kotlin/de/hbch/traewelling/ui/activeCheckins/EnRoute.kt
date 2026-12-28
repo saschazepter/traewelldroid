@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hbch.traewelling.api.models.status.Status
 import de.hbch.traewelling.shared.LoggedInUserViewModel
+import de.hbch.traewelling.shared.SettingsViewModel
 import de.hbch.traewelling.ui.composables.ApiErrorCard
 import de.hbch.traewelling.ui.composables.PullToRefreshPushedBox
 import de.hbch.traewelling.ui.include.status.CheckInCardViewModel
@@ -29,6 +30,7 @@ fun EnRoute(
     statusEditAction: (Status) -> Unit = { }
 ) {
     val viewModel: ActiveCheckinsViewModel = viewModel()
+    val settingsViewModel: SettingsViewModel = viewModel()
     val checkInCardViewModel: CheckInCardViewModel = viewModel()
 
     val refreshing by viewModel.isRefreshing.observeAsState(false)
@@ -66,7 +68,8 @@ fun EnRoute(
                 viewModel.checkIns,
                 checkInCardViewModel,
                 loggedInUserViewModel,
-                joinConnection = joinConnection,
+                settingsViewModel,
+                joinConnection,
                 statusSelectedAction = statusSelectedAction,
                 statusEditAction = statusEditAction,
                 statusDeletedAction = statusDeletedAction,
