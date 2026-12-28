@@ -51,7 +51,7 @@ fun Context.publishStationShortcuts(
                 recentStations
                     .take(3)
                     .mapIndexed { index, station ->
-                        station.toShortcut(this, index.toString(), false)
+                        station.toShortcut(this, (index + 1).toString(), false)
                     }
             )
             try {
