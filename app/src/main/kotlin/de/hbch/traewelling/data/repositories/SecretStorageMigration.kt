@@ -62,6 +62,9 @@ private class LegacySecureStorage(context: Context) {
     val useSystemFont: Boolean? by lazy {
         storage.getObject(SharedValues.SS_USE_SYSTEM_FONT, Boolean::class.java)
     }
+    val notificationsEnabled: Boolean? by lazy {
+        storage.getObject(SharedValues.SS_NOTIFICATIONS_ENABLED, Boolean::class.java)
+    }
     val customTagsEnabled: Boolean? by lazy {
         storage.getObject(SharedValues.SS_CUSTOM_TAGS_ENABLED, Boolean::class.java)
     }
@@ -166,12 +169,12 @@ internal class SecretsSecureStorageMigration(
         currentData: Secrets,
     ): Boolean =
         legacy.authState != null ||
-            legacy.jwt != null ||
-            legacy.refreshToken != null ||
-            legacy.travelynxToken != null ||
-            legacy.upEndpoint != null ||
-            legacy.webhookUserId != null ||
-            legacy.trwlWebhookId != null
+                legacy.jwt != null ||
+                legacy.refreshToken != null ||
+                legacy.travelynxToken != null ||
+                legacy.upEndpoint != null ||
+                legacy.webhookUserId != null ||
+                legacy.trwlWebhookId != null
 
     override suspend fun migrate(
         currentData: Secrets,
@@ -227,11 +230,12 @@ internal class SecretsSecureStorageMigration(
 
 private fun LegacySecureStorage.hasAppPreferences(): Boolean =
     hashtag != null ||
-        travelynxAutoCheckin != null ||
-        trwlAutoLogin != null ||
-        ormLayer != null ||
-        displayTagsInCard != null ||
-        displayJourneyNumber != null ||
-        displayDivergentStop != null ||
-        useSystemFont != null ||
-        customTagsEnabled != null
+            travelynxAutoCheckin != null ||
+            trwlAutoLogin != null ||
+            ormLayer != null ||
+            notificationsEnabled != null ||
+            displayTagsInCard != null ||
+            displayJourneyNumber != null ||
+            displayDivergentStop != null ||
+            useSystemFont != null ||
+            customTagsEnabled != null

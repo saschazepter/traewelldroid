@@ -62,6 +62,7 @@ import androidx.recyclerview.widget.RecyclerView
 import de.c1710.filemojicompat_ui.views.picker.EmojiPackItemAdapter
 import de.hbch.traewelling.R
 import de.hbch.traewelling.api.models.status.TagType
+import de.hbch.traewelling.data.models.AppPreferences
 import de.hbch.traewelling.data.models.Secrets
 import de.hbch.traewelling.data.models.TagDefaultValues
 import de.hbch.traewelling.data.repositories.SecretsRepository
@@ -90,6 +91,8 @@ fun Settings(
     manageFollowerAction: () -> Unit = { }
 ) {
     val settingsViewModel: SettingsViewModel = viewModel()
+    val appPreferences by settingsViewModel.appPreferences.collectAsStateWithLifecycle()
+    val changesSavedMessage = stringResource(R.string.changes_saved)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -97,11 +100,12 @@ fun Settings(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         ProfileSettings(
-            editProfile = editProfile,
-            manageFollowerAction = manageFollowerAction
+            editProfile = editProfile, manageFollowerAction = manageFollowerAction
         )
         DisplayProviderSettings(
             snackbarHostState = snackbarHostState,
+            appPreferences = appPreferences,
+            changesSavedMessage = changesSavedMessage,
             settingsViewModel = settingsViewModel,
         )
         CheckInProviderSettings(
@@ -110,9 +114,16 @@ fun Settings(
         )
         HashtagSettings(
             snackbarHostState = snackbarHostState,
+            appPreferences = appPreferences,
+            changesSavedMessage = changesSavedMessage,
             settingsViewModel = settingsViewModel,
         )
-        TagSettings(snackbarHostState = snackbarHostState, settingsViewModel = settingsViewModel)
+        TagSettings(
+            snackbarHostState = snackbarHostState,
+            appPreferences = appPreferences,
+            changesSavedMessage = changesSavedMessage,
+            settingsViewModel = settingsViewModel,
+        )
         MapViewSettings(settingsViewModel = settingsViewModel)
         EmojiSettings(
             emojiPackItemAdapter = emojiPackItemAdapter
@@ -122,9 +133,7 @@ fun Settings(
 
 @Composable
 private fun ProfileSettings(
-    editProfile: () -> Unit,
-    manageFollowerAction: () -> Unit,
-    modifier: Modifier = Modifier
+    editProfile: () -> Unit, manageFollowerAction: () -> Unit, modifier: Modifier = Modifier
 ) {
     SettingsCard(
         modifier = modifier,
@@ -133,8 +142,7 @@ private fun ProfileSettings(
         expandable = false
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             ButtonWithIconAndText(
                 stringId = R.string.edit_profile,
@@ -153,15 +161,14 @@ private fun ProfileSettings(
     }
 }
 
-@SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 private fun DisplayProviderSettings(
     snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier,
+    appPreferences: AppPreferences,
+    changesSavedMessage: String,
     settingsViewModel: SettingsViewModel,
 ) {
-    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val appPreferences by settingsViewModel.appPreferences.collectAsStateWithLifecycle()
 
     SettingsCard(
         title = R.string.settings_display,
@@ -177,9 +184,7 @@ private fun DisplayProviderSettings(
                 onCheckedChange = {
                     settingsViewModel.updateDisplayTagsInCard(it)
                     coroutineScope.launch {
-                        snackbarHostState.showSnackbar(
-                            context.getString(R.string.changes_saved)
-                        )
+                        snackbarHostState.showSnackbar(changesSavedMessage)
                     }
                 },
                 drawableId = R.drawable.ic_tag,
@@ -191,9 +196,7 @@ private fun DisplayProviderSettings(
                 onCheckedChange = {
                     settingsViewModel.updateDisplayJourneyNumber(it)
                     coroutineScope.launch {
-                        snackbarHostState.showSnackbar(
-                            context.getString(R.string.changes_saved)
-                        )
+                        snackbarHostState.showSnackbar(changesSavedMessage)
                     }
                 },
                 drawableId = R.drawable.ic_train,
@@ -205,9 +208,7 @@ private fun DisplayProviderSettings(
                 onCheckedChange = {
                     settingsViewModel.updateDisplayDivergentStop(it)
                     coroutineScope.launch {
-                        snackbarHostState.showSnackbar(
-                            context.getString(R.string.changes_saved)
-                        )
+                        snackbarHostState.showSnackbar(changesSavedMessage)
                     }
                 },
                 drawableId = R.drawable.ic_navigation,
@@ -219,9 +220,7 @@ private fun DisplayProviderSettings(
                 onCheckedChange = {
                     settingsViewModel.updateUseSystemFont(it)
                     coroutineScope.launch {
-                        snackbarHostState.showSnackbar(
-                            context.getString(R.string.changes_saved)
-                        )
+                        snackbarHostState.showSnackbar(changesSavedMessage)
                     }
                 },
                 drawableId = R.drawable.ic_font,
@@ -426,14 +425,13 @@ private fun TravelynxProviderSettings(
 }
 
 
-@SuppressLint("LocalContextGetResourceValueCall")
 @Composable
 private fun HashtagSettings(
     snackbarHostState: SnackbarHostState, modifier: Modifier = Modifier,
+    appPreferences: AppPreferences,
+    changesSavedMessage: String,
     settingsViewModel: SettingsViewModel,
 ) {
-    val context = LocalContext.current
-    val appPreferences by settingsViewModel.appPreferences.collectAsStateWithLifecycle()
     var hashtagText by rememberSaveable(appPreferences.hashtag) {
         mutableStateOf(appPreferences.hashtag)
     }
@@ -443,7 +441,7 @@ private fun HashtagSettings(
         keyboardController?.hide()
         settingsViewModel.updateHashtag(hashtagText)
         coroutineScope.launch {
-            snackbarHostState.showSnackbar(context.getString(R.string.changes_saved))
+            snackbarHostState.showSnackbar(changesSavedMessage)
         }
     }
 
@@ -581,11 +579,11 @@ private fun EmojiSettings(
 private fun TagSettings(
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
+    appPreferences: AppPreferences,
+    changesSavedMessage: String,
     settingsViewModel: SettingsViewModel,
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val appPreferences by settingsViewModel.appPreferences.collectAsStateWithLifecycle()
-    val changesSavedMessage = stringResource(R.string.changes_saved)
 
     SettingsCard(
         modifier = modifier,
