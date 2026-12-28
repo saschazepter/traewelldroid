@@ -14,7 +14,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 
-val Context.appPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(name = "app_preferences")
+val Context.appPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "app_preferences",
+    produceMigrations = { context -> listOf(AppPreferencesSecureStorageMigration(context)) },
+)
 
 private val DISPLAY_TAGS_IN_CARD = booleanPreferencesKey("display_tags_in_card")
 private val DISPLAY_JOURNEY_NUMBER = booleanPreferencesKey("display_journey_number")
@@ -26,7 +29,6 @@ private val HASHTAG = stringPreferencesKey("hashtag")
 private val ORM_LAYER = stringPreferencesKey("orm_layer")
 private val TRAVELYNX_AUTO_CHECKIN = booleanPreferencesKey("travelynx_auto_checkin")
 private val TRWL_AUTO_LOGIN = booleanPreferencesKey("trwl_auto_login")
-
 
 class AppPreferencesRepository(private val context: Context) {
     val appPreferencesFlow: Flow<AppPreferences> = context.appPreferencesDataStore.data.map { preferences ->

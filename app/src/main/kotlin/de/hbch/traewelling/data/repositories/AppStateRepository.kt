@@ -13,7 +13,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 
-val Context.appStateDataStore: DataStore<Preferences> by preferencesDataStore(name = "app_state")
+val Context.appStateDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "app_state",
+    produceMigrations = { context -> listOf(AppStateSecureStorageMigration(context)) },
+)
 
 private val CHECK_IN_COUNT = intPreferencesKey("check_in_count")
 private val WIDGET_STATION_STATE = stringPreferencesKey("widget_station_state")

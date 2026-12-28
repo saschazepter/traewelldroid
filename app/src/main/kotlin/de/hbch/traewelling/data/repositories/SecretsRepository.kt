@@ -28,6 +28,7 @@ val Context.secretsDataStore: DataStore<Secrets> by dataStore(
         aead = getAead(),
         wrappedSerializer = Secrets.SecretsSerializer,
     ),
+    produceMigrations = { context -> listOf(SecretsSecureStorageMigration(context)) },
     scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
 )
 
