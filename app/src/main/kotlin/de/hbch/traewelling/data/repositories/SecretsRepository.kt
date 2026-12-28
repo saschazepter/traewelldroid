@@ -2,6 +2,7 @@ package de.hbch.traewelling.data.repositories
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStore
 import androidx.datastore.tink.AeadSerializer
 import com.google.crypto.tink.Aead
@@ -28,6 +29,7 @@ val Context.secretsDataStore: DataStore<Secrets> by dataStore(
         aead = getAead(),
         wrappedSerializer = Secrets.SecretsSerializer,
     ),
+    corruptionHandler = ReplaceFileCorruptionHandler { Secrets() },
     produceMigrations = { context -> listOf(SecretsSecureStorageMigration(context)) },
     scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
 )
